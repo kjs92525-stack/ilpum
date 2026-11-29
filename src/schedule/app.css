@@ -571,3 +571,9 @@ body.pm-on #pm{display:block;position:fixed;inset:0;z-index:90;background:#e9e6e
  .dw-toolbar #dw-status{flex:1;min-width:90px;width:auto;text-align:left}
  .dw-toolbar .btn{padding:9px 10px;font-size:12px}
 }
+/* 일용직 표: 열 너비·행 높이 끌어서 바꾸기 (2026-11-29) */
+.dw-grid th{position:sticky}.dw-grid thead th,.dw-grid tbody th{overflow:visible}
+.dw-rz-c{position:absolute;top:0;right:-5px;width:10px;height:100%;cursor:col-resize;z-index:5;touch-action:none}
+.dw-rz-r{position:absolute;left:0;bottom:-5px;height:10px;width:100%;cursor:row-resize;z-index:5;touch-action:none}
+.dw-rz-c:hover,.dw-rz-r:hover{background:#345d4355}
+body.dw-rz-col,body.dw-rz-col *{cursor:col-resize!important;user-select:none} body.dw-rz-row,body.dw-rz-row *{cursor:row-resize!important;user-select:none}

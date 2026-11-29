@@ -30,6 +30,25 @@ function dwRange(){ if(!DW.a||!DW.b) return null; return {r0:Math.min(DW.a.r,DW.
 function dwRangeText(){ const q=dwRange(); return q?`${dwCol(q.c0)}${q.r0+1}:${dwCol(q.c1)}${q.r1+1}`:'선택 없음'; }
 const dwNormalize=s=>String(s??'').normalize('NFKC').replace(/\s+/g,'').toLocaleLowerCase('ko-KR');
 function dwAmountCol(s){ return s.rows[0].findIndex(v=>dwNormalize(v)==='신고금액'); }
+// 열 너비·행 높이 조절(2026-11-29 사용자: 행이나 열 넓히기) — 머리글 가장자리를 끌기. 열은 widths(저장 단위), 행은 heights{행:px}. 고치면 자동 저장
+const dwColPx=(s,c)=>Math.max(40,Math.round(s.widths[c]*.92));
+function dwResizeStart(e,el){
+  if(DW.busy||!canPay()||!navAllowed('daily')) return; e.preventDefault(); e.stopPropagation(); dwCommitEditor();
+  const col=el.dataset.rzc!=null, idx=+(col?el.dataset.rzc:el.dataset.rzr), s=dwSheet();
+  const tgt=col?$(`.dw-grid col[data-dw-cw="${idx}"]`):el.closest('tr'); if(!tgt) return;
+  const start=col?e.clientX:e.clientY, base=col?dwColPx(s,idx):tgt.getBoundingClientRect().height;
+  DW.rz={col,idx,tgt,start,base,v:base,moved:false}; document.body.classList.add(col?'dw-rz-col':'dw-rz-row'); el.setPointerCapture?.(e.pointerId);
+}
+document.addEventListener('pointermove',e=>{ const z=DW.rz; if(!z) return; const d=(z.col?e.clientX:e.clientY)-z.start; if(Math.abs(d)>2) z.moved=true;
+  z.v=Math.round(Math.max(z.col?40:26,Math.min(z.col?900:400,z.base+d))); if(z.col) z.tgt.style.width=z.v+'px'; else z.tgt.style.height=z.v+'px'; });
+function dwResizeEnd(){ const z=DW.rz; if(!z) return; DW.rz=null; document.body.classList.remove('dw-rz-col','dw-rz-row'); if(!z.moved) return;
+  DW.rzClick=Date.now(); const d=dwDraft(); if(z.col) d.widths[z.idx]=Math.round(z.v/.92); else (d.heights=d.heights||{})[z.idx]=z.v; dwDirty(); }
+document.addEventListener('pointerup',dwResizeEnd); document.addEventListener('pointercancel',dwResizeEnd);
+document.addEventListener('pointerdown',e=>{ const el=e.target.closest('.dw-rz-c,.dw-rz-r'); if(el&&e.button===0) dwResizeStart(e,el); },true);
+// 끈 뒤 따라오는 클릭(열·행 전체 선택)은 무시, 두 번 누르면 원래 크기
+document.addEventListener('click',e=>{ if(e.target.closest('.dw-rz-c,.dw-rz-r')||Date.now()-(DW.rzClick||0)<300){ e.stopPropagation(); e.preventDefault(); } },true);
+document.addEventListener('dblclick',e=>{ const el=e.target.closest('.dw-rz-c,.dw-rz-r'); if(!el||DW.busy||!canPay()||!navAllowed('daily')) return; e.stopPropagation();
+  const d=dwDraft(); if(el.dataset.rzc!=null){ const c=+el.dataset.rzc, def=[90,130,140,100,100,100,220,140,250][c]||120; d.widths[c]=def; } else if(d.heights) delete d.heights[+el.dataset.rzr]; dwDirty(); render(); },true);
 function dwVisibleCols(s){ return s.widths.map((_,c)=>c).filter(c=>!DW.hideAmount||c!==dwAmountCol(s)); }
 function dwReportable(s,r){
   if(r===0) return true;
@@ -128,8 +147,8 @@ function vDaily(){
     <button class="btn" data-dw="save" ${DW.busy?'disabled':''}>저장</button><button class="btn pri" data-dw="pdf" ${DW.busy||!dwRange()?'disabled':''}>선택 범위 PDF</button></div></div></div>
     <p class="help dw-help">드래그 선택 후 Ctrl+C 복사 / Ctrl+V 붙여넣기 · 버튼으로도 복사 가능 · 더블클릭 수정 · Tab 오른쪽 / Enter 아래쪽 · Alt+Enter 줄바꿈. 사람 복사는 기본정보만 가져와요. PDF는 신고 불가능한 행과 숨긴 신고금액 열을 제외해요. 수정 후 ‘저장’을 누르세요.</p>
     <div class="dw-selection" id="dw-range" aria-live="polite">${dwRangeText()}</div>
-    <div class="dw-scroll" tabindex="0" role="region" aria-label="일용직근무자 표"><table class="dw-grid" role="grid" aria-label="${esc(s.name)} 일용직근무자"><colgroup><col style="width:44px">${visible.map(c=>`<col style="width:${Math.max(76,Math.round(s.widths[c]*.92))}px">`).join('')}</colgroup>
-    <thead><tr><th></th>${visible.map(c=>`<th data-dw-col="${c}" tabindex="0" role="button" aria-label="${dwCol(c)}열 전체 선택">${dwCol(c)}</th>`).join('')}</tr></thead><tbody>${s.rows.map((row,r)=>`<tr class="${hitRows.has(r)?'dw-search-hit':''} ${DW.target?.key===DW.sheet&&DW.target?.r===r?'dw-search-current':''}"><th data-dw-row="${r}" tabindex="0" role="button" aria-label="${r+1}행 전체 선택">${r+1}</th>${visible.map(c=>`<td data-dwr="${r}" data-dwc="${c}" style="${dwStyle(s,r,c)}" aria-selected="${dwContains(r,c)}" class="${dwContains(r,c)?'dw-selected':''} ${[2,3,7].includes(c)?'dw-compact':''}">${dwCellText(row,r,c,hitRows.has(r))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    <div class="dw-scroll" tabindex="0" role="region" aria-label="일용직근무자 표"><table class="dw-grid" role="grid" aria-label="${esc(s.name)} 일용직근무자"><colgroup><col style="width:44px">${visible.map(c=>`<col data-dw-cw="${c}" style="width:${dwColPx(s,c)}px">`).join('')}</colgroup>
+    <thead><tr><th></th>${visible.map(c=>`<th data-dw-col="${c}" tabindex="0" role="button" aria-label="${dwCol(c)}열 전체 선택">${dwCol(c)}<span class="dw-rz-c" data-rzc="${c}" title="끌어서 열 너비 바꾸기 · 두 번 누르면 원래대로" aria-hidden="true"></span></th>`).join('')}</tr></thead><tbody>${s.rows.map((row,r)=>`<tr class="${hitRows.has(r)?'dw-search-hit':''} ${DW.target?.key===DW.sheet&&DW.target?.r===r?'dw-search-current':''}" ${s.heights?.[r]?`style="height:${s.heights[r]}px"`:''}><th data-dw-row="${r}" tabindex="0" role="button" aria-label="${r+1}행 전체 선택">${r+1}<span class="dw-rz-r" data-rzr="${r}" title="끌어서 행 높이 바꾸기 · 두 번 누르면 원래대로" aria-hidden="true"></span></th>${visible.map(c=>`<td data-dwr="${r}" data-dwc="${c}" style="${dwStyle(s,r,c)}" aria-selected="${dwContains(r,c)}" class="${dwContains(r,c)?'dw-selected':''} ${[2,3,7].includes(c)?'dw-compact':''}">${dwCellText(row,r,c,hitRows.has(r))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 function dwContains(r,c){ const q=dwRange(); return !!q&&r>=q.r0&&r<=q.r1&&c>=q.c0&&c<=q.c1; }
 function dwPaint(){
