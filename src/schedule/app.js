@@ -168,7 +168,11 @@ function render(){
   if(!navAllowed(APP.view)) APP.view=canEdit()?'cards':'me';
   $$('#nav button,#mbar button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===APP.view?'page':'false'));
   const V={cards:vCards,cal:vCal,week:vWeek,month:vMonth,day:vDay,staff:vStaff,daily:vDaily,rules:vRules,me:vMe,hq:vHQ,set:vSet,acct:vAcct}[APP.view]||vCards;
+  // 일용직 표는 다시 그릴 때마다 스크롤 상자가 새로 생겨 맨 위로 튐 → 위치를 기억해 되돌림
+  // (실시간 갱신·자동 저장 반영 때 가끔 맨 위로 올라가던 문제)
+  const dwBox=APP.view==='daily'?$('.dw-scroll'):null, dwPos=dwBox?{x:dwBox.scrollLeft,y:dwBox.scrollTop}:null, winY=dwBox?window.scrollY:null;
   $('#main').innerHTML=V(); if(APP.view==='cal') calHi();
+  if(dwPos){ const box=$('.dw-scroll'); if(box) box.scrollTo(dwPos.x,dwPos.y); if(window.scrollY!==winY) window.scrollTo(0,winY); }
   if((DW.wide||DW.menuHidden)&&!$('.dw-workspace')){ DW.wide=false; dwSetMenu(false); }
   if(EMBED&&window.parent!==window){ try{ window.parent.postMessage({type:'fr-state',view:APP.view,hq:isHQ(),edit:canEdit(),role:role()},'*'); }catch(e){} }
   if(APP.view==='hq'&&!APP.sum) loadSum();
