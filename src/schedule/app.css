@@ -650,3 +650,9 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:8px;z-index:6
  clip-path:polygon(50% 0,62% 18%,56% 18%,70% 38%,62% 38%,78% 60%,68% 60%,86% 84%,58% 84%,58% 100%,42% 100%,42% 84%,14% 84%,32% 60%,22% 60%,38% 38%,30% 38%,44% 18%,38% 18%)}
 .side::before{content:"★";position:fixed;left:107px;bottom:166px;color:#F3D27A;font-size:22px;pointer-events:none;text-shadow:0 0 10px rgba(243,210,122,.9);z-index:2}
 @media(max-height:560px){.side::after,{sel}::before{display:none}}
+
+/* 왼쪽 메뉴 화려하게: 전구 반짝임 + 빛나는 선택 메뉴 */
+html:not(.orig):not(.no-fx) .nav,html:not(.orig):not(.no-fx) .side{animation:xmasNavGlow 2.2s ease-in-out infinite alternate}
+@keyframes xmasNavGlow{from{box-shadow:inset 0 0 30px rgba(243,210,122,.12)}to{box-shadow:inset 0 0 55px rgba(243,210,122,.35)}}
+html:not(.orig) .nav [aria-current="page"],html:not(.orig) .side .nav button[aria-current="page"]{background:linear-gradient(90deg,#B3261E,#D64541)!important;box-shadow:0 0 14px rgba(228,87,77,.75),inset 3px 0 0 #F3D27A!important}
+html:not(.orig):not(.no-fx) .nav::after,html:not(.orig):not(.no-fx) .side::after{animation:xmasTreeGlow 1.3s ease-in-out infinite alternate}
