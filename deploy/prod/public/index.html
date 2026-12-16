@@ -174,6 +174,20 @@ html.th-navy body{font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothi
 /* 크리스마스 메뉴: 소나무 초록 + 눈 */
 .nav{background-color:#0E3B26;background-image:radial-gradient(rgba(255,255,255,.35) 1.2px,transparent 1.3px),radial-gradient(rgba(255,255,255,.22) 1px,transparent 1.1px);background-size:46px 46px,30px 30px;background-position:0 0,14px 20px;border-right:3px solid #B3261E}
 .nav [aria-current="page"]{background:#B3261E!important;color:#FFF6E0!important;box-shadow:inset 3px 0 0 #F3D27A!important}
+
+/* 크리스마스 트리 장식 (메뉴 하단, 클릭 방해 없음) */
+.nav::after{content:"";position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:118px;height:158px;pointer-events:none;opacity:.95;
+ background:
+  radial-gradient(circle at 50% 34%,#F3D27A 0 4px,transparent 5px),
+  radial-gradient(circle at 36% 52%,#E4574D 0 4px,transparent 5px),
+  radial-gradient(circle at 64% 58%,#F3D27A 0 4px,transparent 5px),
+  radial-gradient(circle at 44% 72%,#7FC8E8 0 4px,transparent 5px),
+  radial-gradient(circle at 68% 82%,#E4574D 0 4px,transparent 5px),
+  radial-gradient(circle at 30% 86%,#F3D27A 0 4px,transparent 5px),
+  linear-gradient(#1E6B45,#14532D);
+ clip-path:polygon(50% 0,62% 18%,56% 18%,70% 38%,62% 38%,78% 60%,68% 60%,86% 84%,58% 84%,58% 100%,42% 100%,42% 84%,14% 84%,32% 60%,22% 60%,38% 38%,30% 38%,44% 18%,38% 18%)}
+.nav::before{content:"★";position:absolute;left:50%;bottom:166px;transform:translateX(-50%);color:#F3D27A;font-size:22px;pointer-events:none;text-shadow:0 0 10px rgba(243,210,122,.9);z-index:2}
+@media(max-height:640px){.nav::after,{sel}::before{display:none}}
 </style>
 </head>
 <body>
