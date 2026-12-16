@@ -636,3 +636,17 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:8px;z-index:6
 .side .nav button[aria-current="page"]{background:#B3261E;color:#FFF6E0;box-shadow:inset 3px 0 0 #F3D27A}
 .side .store{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.25);color:#FFF6E0}.side .store small{color:#A9C6B2}
 .side .nav .sep{background:rgba(255,255,255,.2)}
+
+/* 크리스마스 트리 장식 (메뉴 하단, 클릭 방해 없음) */
+.side::after{content:"";position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:118px;height:158px;pointer-events:none;opacity:.95;
+ background:
+  radial-gradient(circle at 50% 34%,#F3D27A 0 4px,transparent 5px),
+  radial-gradient(circle at 36% 52%,#E4574D 0 4px,transparent 5px),
+  radial-gradient(circle at 64% 58%,#F3D27A 0 4px,transparent 5px),
+  radial-gradient(circle at 44% 72%,#7FC8E8 0 4px,transparent 5px),
+  radial-gradient(circle at 68% 82%,#E4574D 0 4px,transparent 5px),
+  radial-gradient(circle at 30% 86%,#F3D27A 0 4px,transparent 5px),
+  linear-gradient(#1E6B45,#14532D);
+ clip-path:polygon(50% 0,62% 18%,56% 18%,70% 38%,62% 38%,78% 60%,68% 60%,86% 84%,58% 84%,58% 100%,42% 100%,42% 84%,14% 84%,32% 60%,22% 60%,38% 38%,30% 38%,44% 18%,38% 18%)}
+.side::before{content:"★";position:absolute;left:50%;bottom:166px;transform:translateX(-50%);color:#F3D27A;font-size:22px;pointer-events:none;text-shadow:0 0 10px rgba(243,210,122,.9);z-index:2}
+@media(max-height:640px){.side::after,{sel}::before{display:none}}
