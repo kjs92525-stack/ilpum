@@ -389,7 +389,7 @@ html.th-navy .chip{background:#2e3354}
 
 /* ===== 스케줄 카드 "크게" (2026-11-06 사용자: 오늘 누가 일하는지 한눈에, 하루씩 크게·스크롤 OK) =====
    하루 = 넓은 판 한 장. 왼쪽에 포지션 이름과 인원 수, 오른쪽에 이름을 큰 글씨로. 이름 칸 바탕은 포지션 색을 옅게 → 색만 봐도 어느 포지션인지 */
-.cards.big{grid-template-columns:minmax(0,920px);gap:8px}
+.cards.big{grid-template-columns:minmax(0,1fr);gap:8px}
 .cards.big .dcard{border-radius:16px}
 .cards.big .dcard.today{border-width:2.5px;box-shadow:0 0 0 4px var(--amber-soft),var(--shadow)}
 .cards.big .ch{padding:8px 14px 7px 16px;gap:10px}

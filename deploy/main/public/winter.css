@@ -68,7 +68,8 @@ html.winter #themeBtn {display:none}
 
   /* Schedule headers stay light so weekday and status colors keep their contrast. */
   html.winter #app :is(.cards,.board,.cal,.hcal) {
-    --ink:#302116; --ink2:#39281b; --sub:#513b27; --bad:#86142b; --pm:#285479;
+    --ink:#302116; --ink2:#39281b; --sub:#513b27; --bad:#823a30; --pm:#285479;
+    --amber:#a38048; --amber-soft:#f5e5c8; --amber-deep:#63451f;
   }
   html.winter #app .cards .cl {color:var(--ink);font-weight:800}
   html.winter #app .cards .dcard.past {opacity:1}
@@ -78,20 +79,12 @@ html.winter #themeBtn {display:none}
     color:color-mix(in srgb,var(--pc) 30%,var(--ink));font-weight:750;
   }
   html.winter #app :is(.cards .ch,.board .bh,.cal>.h,.hcal .hrow) {
-    background:
-      repeating-linear-gradient(120deg,#94152d 0 8px,#f2d897 8px 13px,#17604a 13px 21px,#f2d897 21px 26px) top/100% 3px no-repeat,
-      linear-gradient(#f3dfb9,var(--champagne-surface));
+    background:#f8edda;
   }
   html.winter #app .hcal .hrow .hc {background:transparent}
-  html.winter #app :is(.dcard.today .ch,.board .bh.today) {
-    background-color:#f5d4ce;
-    background-image:
-      linear-gradient(90deg,#801328,#ae2941),
-      linear-gradient(#f3cec7,#f8e3d0);
-  }
-  html.winter #app :is(.dcard.today .ch,.board .bh.today) :is(.cdate,.dt) b {color:#76162a}
+  html.winter #app :is(.dcard.today .ch,.board .bh.today) {background:#f0ddba}
   html.winter #app .dcard.today .ch .tag.amber {
-    background:#801328;color:#fff8e8;border:1px solid #d5a051;
+    background:#fcf3e1;color:#63451f;border:1px solid #b99b66;
   }
 
   html.winter #main:has(.dw-workspace) {
