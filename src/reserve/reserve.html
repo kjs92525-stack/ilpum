@@ -261,6 +261,17 @@ body.resizing iframe{pointer-events:none}
 .bar29{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
 .barrow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;max-width:66%}
 
+@media screen{
+  body{display:flex;flex-direction:column;height:100dvh}
+  body>header{flex:none}
+  main{flex:1;min-height:0;height:auto}
+  #boardPanel{container-type:inline-size}
+  .floor{flex:none}
+  :is(.cols,.barrow) .cell{min-height:clamp(66px,calc(10cqw - 7px),14vh)}
+  :is(.cols,.barrow) .cell .cn,:is(.cols,.barrow) .cell.empty .no{font-size:clamp(17px,1.5cqw,26px)}
+  :is(.cols,.barrow) .cell .ci{font-size:clamp(13px,1.15cqw,20px)}
+}
+
 /* ----- 창 ----- */
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);padding:0;width:min(560px,96vw)}
 dialog::backdrop{background:rgba(0,0,0,.4)}
@@ -1998,9 +2009,21 @@ setInterval(()=>{ if(followNow && ui.date===todayStr()){ ui.t=Math.max(600,Math.
   const max=()=>Math.max(300,main.clientWidth-32-12-360);   // 현황 쪽은 최소 360px 남김
   const clamp=w=>Math.min(max(),Math.max(280,Math.round(w)));
   const apply=w=>{ w=clamp(w); main.style.setProperty('--lw',w+'px'); sp.setAttribute('aria-valuenow',w); return w; };
-  let w0=DEF; try{ const v=+localStorage.getItem(KEY); if(v) w0=v; }catch(e){}
-  apply(w0);
-  const save=w=>{ try{ localStorage.setItem(KEY,String(w)); }catch(e){} };
+  // 이전 설정은 px, 새 설정은 목록이 차지하는 비율로 저장
+  let ratio=0;
+  const save=w=>{
+    ratio=w/main.clientWidth;
+    try{ localStorage.setItem(KEY,String(ratio)); }catch(e){}
+  };
+  const resize=()=>{
+    const width=main.clientWidth;
+    if(!width) return;
+    if(ratio>=1) save(clamp(ratio));
+    apply(ratio ? width*ratio : Math.max(DEF,width*0.29));
+  };
+  try{ const v=Number(localStorage.getItem(KEY)); if(Number.isFinite(v)&&v>0) ratio=v; }catch(e){}
+  resize();
+  new ResizeObserver(resize).observe(main);
   sp.addEventListener('pointerdown',e=>{
     e.preventDefault(); sp.setPointerCapture(e.pointerId); sp.classList.add('on'); document.body.classList.add('resizing');
     const left=main.getBoundingClientRect().left+16;
@@ -2009,10 +2032,9 @@ setInterval(()=>{ if(followNow && ui.date===todayStr()){ ui.t=Math.max(600,Math.
       sp.classList.remove('on'); document.body.classList.remove('resizing'); save(apply(ev.clientX-left-6)); };
     sp.addEventListener('pointermove',move); sp.addEventListener('pointerup',up); sp.addEventListener('pointercancel',up);
   });
-  sp.addEventListener('dblclick',()=>{ save(apply(DEF)); });
+  sp.addEventListener('dblclick',()=>{ ratio=0; try{ localStorage.removeItem(KEY); }catch(e){} resize(); });
   sp.addEventListener('keydown',e=>{ if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight') return; e.preventDefault();
     const cur=document.getElementById('listPanel').getBoundingClientRect().width; save(apply(cur+(e.key==='ArrowRight'?1:-1)*(e.shiftKey?60:20))); });
-  window.addEventListener('resize',()=>apply(document.getElementById('listPanel').getBoundingClientRect().width));
 })();
 </script>
 </body>
