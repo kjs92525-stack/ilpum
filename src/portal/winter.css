@@ -66,7 +66,12 @@ html.winter #themeBtn {display:none}
     --amber:var(--accent); --amber-ink:#fff; --amber-soft:#fce7e8; --amber-deep:#801328;
   }
 
-  html.winter .winter-art.schedule-holiday {display:none}
+  html.winter .winter-art.schedule-holiday,
+  html.winter #schedule-string-lights {display:none}
+  html.winter body:has(.schedule-card-layout)>#schedule-string-lights {
+    display:block;width:100%;height:35px;
+    background:linear-gradient(#143d32,#102c26);
+  }
   html.winter #main:has(>.schedule-card-layout) {container:schedule / inline-size}
   @container schedule (min-width:1120px) {
     html.winter .schedule-card-layout {
@@ -74,11 +79,35 @@ html.winter #themeBtn {display:none}
       gap:18px;align-items:start;
     }
     html.winter .winter-art.schedule-holiday {
-      display:block;width:100%;max-width:360px;aspect-ratio:320/440;justify-self:center;
-      border:1px solid #c5a571;border-radius:18px;overflow:hidden;
-      background:#12362f var(--schedule-holiday-art,none) center / cover no-repeat;
-      box-shadow:0 6px 18px #50391f18;
+      display:block;position:relative;width:100%;max-width:430px;aspect-ratio:320/440;
+      justify-self:center;overflow:hidden;border-radius:50% 50% 0 0 / 25% 25% 0 0;
+      background:var(--schedule-holiday-art,none) center / cover no-repeat;
+      mask-image:linear-gradient(#000 0 86%,transparent 100%);
     }
+    @media (prefers-reduced-motion:no-preference) {
+      html.winter.schedule-sparkling .schedule-holiday::before {
+        content:"";position:absolute;inset:-100px -32px 0 0;
+        background:
+          radial-gradient(circle at 10px 18px,#fff9e9 1px,transparent 2px) 0 0/47px 83px,
+          radial-gradient(circle at 20px 38px,#f7fffcad 1.5px,transparent 2.4px) 0 0/71px 100px,
+          radial-gradient(circle at 39px 44px,#fff8ea 1.7px,transparent 2.8px) 0 0/101px 97px;
+        animation:schedule-snow 12s linear infinite;
+      }
+      html.winter.schedule-sparkling .schedule-holiday::after {
+        content:"";position:absolute;inset:0;
+        background:
+          radial-gradient(circle at 34% 40%,#ffe895c7,transparent 11%),
+          radial-gradient(circle at 73% 65%,#ffcc6880,transparent 9%);
+        animation:schedule-light-glow 3.8s ease-in-out infinite alternate;
+      }
+    }
+  }
+  @keyframes schedule-snow {
+    to {background-position:-16px 83px,-27px 200px,-32px 194px}
+  }
+  @keyframes schedule-light-glow {
+    from {opacity:.14}
+    to {opacity:.8}
   }
 
   /* Schedule headers stay light so weekday and status colors keep their contrast. */

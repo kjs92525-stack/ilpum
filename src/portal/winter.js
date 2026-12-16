@@ -56,6 +56,8 @@
     });
     reserveBrand.after(reserveEffects);
   }
+  const schedulePage = root.hasAttribute('data-schedule');
+  if (schedulePage) scene('schedule-string-lights', document.body, document.querySelector('#app'));
   if (document.querySelector('#stage #art')) {
     scene('intro-snow', document.querySelector('#stage'));
     scene('eve', document.querySelector('#stage'));
@@ -217,7 +219,7 @@
       cottage(274,297,38,32,'#729083');
       ridge(350,'#deded0');
       ridge(392,'#f3ecdb');
-      tree(109,192,168);
+      tree(109,171,193);
       gift(75,350,25,'#b53e35');
       gift(117,350,28,'#386e57');
       gift(134,364,18,'#b98347');
@@ -226,7 +228,7 @@
       }
       return;
     }
-    if (canvas.id==='reserve-string-lights') {
+    if (canvas.id==='reserve-string-lights' || canvas.id==='schedule-string-lights') {
       const span = w / Math.max(1,Math.round(w/245));
       const cordY = x => 3 + 10*Math.abs(Math.sin(Math.PI*x/span));
       c.beginPath();
@@ -360,7 +362,8 @@
       effects.hidden=!active;
       effects.textContent=read(effectKey)==='off'?'반짝임 켜기':'반짝임 끄기';
     }
-    if (active && root.hasAttribute('data-schedule') && !root.style.getPropertyValue('--schedule-holiday-art')) {
+    if (schedulePage) root.classList.toggle('schedule-sparkling',active && read(effectKey)!=='off');
+    if (active && schedulePage && !root.style.getPropertyValue('--schedule-holiday-art')) {
       const artwork = document.createElement('canvas');
       artwork.id = 'schedule-holiday-art';
       draw(artwork,0,320,440);
