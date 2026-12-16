@@ -47,7 +47,7 @@
     const treeSlot = document.createElement('span');
     treeSlot.className = 'winter-art reserve-tree-slot';
     treeSlot.setAttribute('aria-hidden', 'true');
-    reserveBrand.prepend(treeSlot);
+    reserveBrand.closest('header').prepend(treeSlot);
     scene('reserve-tree', treeSlot);
     reserveEffects = control('reserveFxToggle', () => {
       save(reserveEffectKey, reserveEffectsOn() ? 'off' : 'on');
@@ -163,7 +163,11 @@
       }
     }
     if (canvas.id==='reserve-tree') {
-      tree(w/2,5,h-7);
+      c.fillStyle='#765238';
+      c.fillRect(w/2-4,h-20,8,13);
+      tree(w/2,10,h-19);
+      gift(w/2-24,h-18,14,'#af203b');
+      gift(w/2+10,h-21,17,'#c83a43');
       return;
     }
     if (canvas.id==='pine'||canvas.id==='festive-band') {
