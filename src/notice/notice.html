@@ -6,7 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-:root{--bg:#f6f6f4;--panel:#fff;--ink:#1c2420;--sub:#68736d;--line:#e2e5e1;--accent:#14524a;--accent-ink:#fff;--warn:#c0392b;--ok:#2e7d4f;--soft:#eef2ef;--gold:#b88a2a}
+:root{--bg:#fffbf4;--panel:#fff;--ink:#1a2e22;--sub:#5a6b5e;--line:#e7dfc8;--accent:#14532d;--accent-ink:#fff;--warn:#c0392b;--ok:#2e7d4f;--soft:#f6efdb;--gold:#b3261e}
 @media (prefers-color-scheme:dark){:root{--bg:#121816;--panel:#1b2420;--ink:#e8ede9;--sub:#9aa7a0;--line:#2c3732;--accent:#2f8f82;--soft:#222d28;--warn:#ff7a6b;--ok:#6fcf97}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
@@ -51,6 +51,8 @@ html.th-navy body{font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothi
 .mi2 img{width:100%;height:100%;object-fit:cover}
 .mi2 button{position:absolute;top:2px;right:2px;border:0;background:rgba(0,0,0,.65);color:#fff;border-radius:999px;width:22px;height:22px;cursor:pointer}
 .nt .acts{margin-top:10px;display:flex;gap:6px}
+
+/* 크리스마스 테마 (가시성 우선) */body::before{content:"";position:fixed;top:0;left:0;right:0;height:8px;z-index:999;background:repeating-linear-gradient(90deg,#B3261E 0 28px,#F3D27A 28px 42px,#14532D 42px 70px,#F3D27A 70px 84px);pointer-events:none}
 </style>
 </head>
 <body>

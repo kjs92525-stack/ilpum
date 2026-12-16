@@ -6,7 +6,7 @@
 <title>일품집 · 발주</title>
 <script>/* 남색 테마 (2026-10-25 사용자: 고르게) — 이 기기 설정 ilpum-theme, 통합관리 위쪽 "테마" 버튼으로 바꿈 */(function(){var d=document.documentElement,f=function(){var on=false;try{on=localStorage.getItem("ilpum-theme")==="navy"}catch(e){}d.classList.toggle("th-navy",on);if(on&&!document.getElementById("thFont")){var l=document.createElement("link");l.id="thFont";l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Poppins:wght@500;600;700&display=swap";document.head.appendChild(l)}var m=document.querySelector('meta[name="theme-color"]');if(m){if(!m.dataset.c)m.dataset.c=m.content;m.content=on?"#191C2E":m.dataset.c}};f();addEventListener("storage",function(e){if(e.key==="ilpum-theme")f()});addEventListener("DOMContentLoaded",f);window.themeApply=f})();</script>
 <style>
-:root{--bg:#f6f6f4;--panel:#fff;--ink:#1c2420;--sub:#68736d;--line:#e2e5e1;--accent:#14524a;--accent-ink:#fff;--warn:#c0392b;--ok:#2e7d4f;--soft:#eef2ef;--gold:#b88a2a}
+:root{--bg:#fffbf4;--panel:#fff;--ink:#1a2e22;--sub:#5a6b5e;--line:#e7dfc8;--accent:#14532d;--accent-ink:#fff;--warn:#c0392b;--ok:#2e7d4f;--soft:#f6efdb;--gold:#b3261e}
 @media (prefers-color-scheme:dark){:root{--bg:#121816;--panel:#1b2420;--ink:#e8ede9;--sub:#9aa7a0;--line:#2c3732;--accent:#2f8f82;--soft:#222d28;--warn:#ff7a6b;--ok:#6fcf97}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
@@ -78,6 +78,8 @@ html.th-navy{--bg:#22253d!important;--panel:#272b47!important;--ink:#eef0ff!impo
 html.th-navy header{background:#1d2036!important;border-bottom:1px solid #3a4068}
 /* (2026-10-25 사용자가 보낸 앱 대시보드 참고로 다시) 바탕 #22253d·판 #272b47·칸 #2e3354, 글꼴 Noto Sans KR */
 html.th-navy body{font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+
+/* 크리스마스 테마 (가시성 우선) */body::before{content:"";position:fixed;top:0;left:0;right:0;height:8px;z-index:999;background:repeating-linear-gradient(90deg,#B3261E 0 28px,#F3D27A 28px 42px,#14532D 42px 70px,#F3D27A 70px 84px);pointer-events:none}
 </style>
 </head>
 <body>
