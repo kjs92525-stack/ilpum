@@ -111,7 +111,7 @@ html.winter #stage .overlay {z-index:1}
   html.winter .welcome {padding:20px 0 95px}
   html.winter #stage #caption {font-size:14px}
 }
-@media print {html.winter .winter-art,#xmasToggle,#xmasFxToggle {display:none!important}}
+@media print {html.winter .winter-art,#xmasToggle,#xmasFxToggle,#reserveFxToggle {display:none!important}}
 
 /* The register uses light spreadsheet cells even in navy and system dark mode. */
 html #main:has(.dw-workspace) {

@@ -2,6 +2,7 @@
   const root = document.documentElement;
   const modeKey = 'ilpum-theme-mode';
   const effectKey = 'ilpum-fx';
+  const reserveEffectKey = 'ilpum-reserve-fx';
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const scenes = [];
   const parentMenu = document.querySelector('#main>.bar #themeBtn');
@@ -40,7 +41,19 @@
     scene('festive-band', document.querySelector('#main'), document.querySelector('#pages'));
   }
   const reserveBrand = document.querySelector('#reserveBrand');
-  if (reserveBrand) scene('reserve-tree', reserveBrand, reserveBrand.firstChild);
+  const reserveEffectsOn = () => (read(reserveEffectKey) ?? read(effectKey)) !== 'off';
+  let reserveEffects;
+  if (reserveBrand) {
+    const treeSlot = document.createElement('span');
+    treeSlot.className = 'winter-art reserve-tree-slot';
+    treeSlot.setAttribute('aria-hidden', 'true');
+    reserveBrand.prepend(treeSlot);
+    scene('reserve-tree', treeSlot);
+    reserveEffects = control('reserveFxToggle', () => {
+      save(reserveEffectKey, reserveEffectsOn() ? 'off' : 'on');
+    });
+    reserveBrand.after(reserveEffects);
+  }
   if (document.querySelector('#stage #art')) {
     scene('intro-snow', document.querySelector('#stage'));
     scene('eve', document.querySelector('#stage'));
@@ -235,6 +248,12 @@
       effects.hidden=!active;
       effects.textContent=read(effectKey)==='off'?'반짝임 켜기':'반짝임 끄기';
     }
+    if (reserveEffects) {
+      const sparkling = reserveEffectsOn();
+      root.classList.toggle('reserve-sparkling', active && sparkling);
+      reserveEffects.hidden = !active;
+      reserveEffects.textContent = sparkling ? '반짝임 끄기' : '반짝임 켜기';
+    }
     refresh();
   }
   const observer=new IntersectionObserver(entries=>{
@@ -243,7 +262,7 @@
   });
   scenes.forEach(canvas=>observer.observe(canvas));
   addEventListener('storage',e=>{
-    if(!e.key || e.key===modeKey || e.key===effectKey || e.key==='ilpum-theme') apply();
+    if(!e.key || e.key===modeKey || e.key===effectKey || e.key===reserveEffectKey || e.key==='ilpum-theme') apply();
   });
   motion.addEventListener('change',refresh);
   document.addEventListener('visibilitychange',refresh);
