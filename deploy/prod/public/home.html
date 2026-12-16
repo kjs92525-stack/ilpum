@@ -22,6 +22,10 @@ canvas,#grain,.overlay{position:absolute;inset:0;width:100%;height:100%}
 .shortcuts button[hidden]{display:none}
 .welcome::before{content:'炭';display:grid;place-items:center;justify-self:center;width:2em;height:2em;margin-bottom:24px;border:2px solid #bf3d25;color:#bf3d25;transform:rotate(-9deg);font-weight:bold;font-size:22px}
 @media(prefers-reduced-motion:reduce){#intro{height:100svh}}
+#stage #eve {
+  opacity:var(--trees,0);
+  transform:translateY(calc((1 - var(--trees,0)) * 8%));
+}
 </style>
 <link rel="stylesheet" href="winter.css">
 <script defer src="winter.js"></script>
@@ -141,6 +145,7 @@ document.querySelector('#next').onclick = () => {
   else scrollTo({top: introTravel(), behavior});
 };
 document.querySelector('#replay').onclick = () => {
+  progress = reduced ? 1 : 0;
   document.querySelector('#skip').focus({preventScroll: true});
   scrollTo({top: 0, behavior: 'instant'});
 };
@@ -149,10 +154,17 @@ onpointermove = e => {
   py = e.clientY / innerHeight - .5;
 };
 
+let lastTrees;
 function tick(t) {
   if (scrollY < intro.offsetHeight) {
     const target = reduced ? 1 : min(1, max(0, scrollY / introTravel()));
     progress += (target - progress) * (reduced ? 1 : .13);
+    // Bring the trees in with the neon sign, using the same eased scroll position.
+    const trees = ease(.84, .98, progress);
+    if (trees !== lastTrees) {
+      stage.style.setProperty('--trees', trees);
+      lastTrees = trees;
+    }
     draw(progress, reduced ? 0 : t / 1000);
   }
   requestAnimationFrame(tick);

@@ -40,6 +40,7 @@
     scene('festive-band', document.querySelector('#main'), document.querySelector('#pages'));
   }
   if (document.querySelector('#stage #art')) {
+    scene('intro-snow', document.querySelector('#stage'));
     scene('eve', document.querySelector('#stage'));
     scene('grove', document.querySelector('#home'));
   }
@@ -152,17 +153,21 @@
     const menu=canvas.id==='village';
     const intro=canvas.id==='eve';
 
-    for(let i=0;i<w*h/3900+12;i++) {
-      const x=random()*w, y=(random()*h+time*(10+random()*17))%h;
-      const r=random()*1.8+.6;
-      if (menu || intro || y>h*.8 || Math.abs(x-w/2)>w*.31) disk(x,y,r,'#ffffffbd');
+    const snowOnly = canvas.id === 'intro-snow';
+    if (!intro) {
+      for(let i=0;i<w*h/3900+12;i++) {
+        const x=random()*w, y=(random()*h+time*(10+random()*17))%h;
+        const r=random()*1.8+.6;
+        if (menu || snowOnly || y>h*.8 || Math.abs(x-w/2)>w*.31) disk(x,y,r,'#ffffffbd');
+      }
+      if (snowOnly) return;
     }
     // Reuse the detailed foliage while the snow moves.
     if (canvas.forest) {
       c.drawImage(canvas.forest,0,0,w,h);
       return;
     }
-    const forest = document.createElement('canvas');
+    const forest = intro ? canvas : document.createElement('canvas');
     forest.width = canvas.width;
     forest.height = canvas.height;
     const backdrop = c;
@@ -188,13 +193,14 @@
     if (!intro) {
       for(let x=0;x<w+10;x+=7) disk(x,h+6,13+random()*6,snow);
     }
+    if (intro) return;
     canvas.forest = forest;
     backdrop.drawImage(forest,0,0,w,h);
   }
   function animate(t) {
     if(t-last>80) {
       for(const canvas of scenes) {
-        if(!canvas._visible) continue;
+        if(!canvas._visible || canvas.id==='eve') continue;
         draw(canvas,t/1000);
       }
       last=t;
