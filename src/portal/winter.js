@@ -57,7 +57,10 @@
     reserveBrand.after(reserveEffects);
   }
   const schedulePage = root.hasAttribute('data-schedule');
-  if (schedulePage) scene('schedule-string-lights', document.body, document.querySelector('#app'));
+  if (schedulePage) {
+    scene('schedule-string-lights', document.body, document.querySelector('#app'));
+    window.drawScheduleStringLights = drawStringLights;
+  }
   if (document.querySelector('#stage #art')) {
     scene('intro-snow', document.querySelector('#stage'));
     scene('eve', document.querySelector('#stage'));
@@ -65,6 +68,55 @@
   }
 
   const animatedScenes = scenes.filter(canvas=>!['eve','reserve-tree'].includes(canvas.id));
+
+  function drawStringLights(c,w,time=0) {
+    const span = w / Math.max(1,Math.round(w/245));
+    const cordY = x => 3 + 10*Math.abs(Math.sin(Math.PI*x/span));
+    c.beginPath();
+    c.moveTo(0,cordY(0));
+    for (let x=2; x<=w; x+=2) c.lineTo(x,cordY(x));
+    c.lineWidth = 2;
+    c.strokeStyle = '#a69465';
+    c.stroke();
+
+    const count = Math.max(1,Math.round(w/31));
+    const gap = w/count;
+    for (let index=0; index<count; index++) {
+      const x = (index+.5)*gap;
+      const socketY = cordY(x)+1;
+      const bulbY = socketY+10;
+      const brightness = .82 + .18*Math.sin(time*1.8+index*1.6);
+      c.strokeStyle = '#a69465';
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.moveTo(x,socketY);
+      c.lineTo(x,socketY+5);
+      c.stroke();
+
+      const halo = c.createRadialGradient(x,bulbY,2,x,bulbY,13);
+      halo.addColorStop(0,`rgba(255,182,77,${brightness*.66})`);
+      halo.addColorStop(1,'rgba(255,143,44,0)');
+      c.fillStyle = halo;
+      c.beginPath();
+      c.arc(x,bulbY,13,0,Math.PI*2);
+      c.fill();
+
+      c.fillStyle = '#b68957';
+      c.fillRect(x-2.65,socketY+3,5.3,4);
+      const glass = c.createLinearGradient(x-4,bulbY-4,x+4,bulbY+6);
+      glass.addColorStop(0,'#fff8d1');
+      glass.addColorStop(.58,index%3===0?'#ffda91':'#ffcb75');
+      glass.addColorStop(1,'#e3933d');
+      c.fillStyle = glass;
+      c.beginPath();
+      c.ellipse(x,bulbY,4,5.8,0,0,Math.PI*2);
+      c.fill();
+      c.fillStyle = '#fff9e3';
+      c.beginPath();
+      c.arc(x-1,bulbY-1,1,0,Math.PI*2);
+      c.fill();
+    }
+  }
 
   function draw(canvas, time, w = canvas.clientWidth, h = canvas.clientHeight) {
     if (!w || !h) return;
@@ -253,46 +305,7 @@
       return;
     }
     if (canvas.id==='reserve-string-lights' || canvas.id==='schedule-string-lights') {
-      const span = w / Math.max(1,Math.round(w/245));
-      const cordY = x => 3 + 10*Math.abs(Math.sin(Math.PI*x/span));
-      c.beginPath();
-      c.moveTo(0,cordY(0));
-      for (let x=2; x<=w; x+=2) c.lineTo(x,cordY(x));
-      c.lineWidth = 2;
-      c.strokeStyle = '#a69465';
-      c.stroke();
-
-      const count = Math.max(1,Math.round(w/31));
-      const gap = w/count;
-      for (let index=0; index<count; index++) {
-        const x = (index+.5)*gap;
-        const socketY = cordY(x)+1;
-        const bulbY = socketY+10;
-        const brightness = .82 + .18*Math.sin(time*1.8+index*1.6);
-        c.strokeStyle = '#a69465';
-        c.lineWidth = 1.5;
-        c.beginPath();
-        c.moveTo(x,socketY);
-        c.lineTo(x,socketY+5);
-        c.stroke();
-
-        const halo = c.createRadialGradient(x,bulbY,2,x,bulbY,13);
-        halo.addColorStop(0,`rgba(255,182,77,${brightness*.66})`);
-        halo.addColorStop(1,'rgba(255,143,44,0)');
-        disk(x,bulbY,13,halo);
-
-        c.fillStyle = '#b68957';
-        c.fillRect(x-2.65,socketY+3,5.3,4);
-        const glass = c.createLinearGradient(x-4,bulbY-4,x+4,bulbY+6);
-        glass.addColorStop(0,'#fff8d1');
-        glass.addColorStop(.58,index%3===0?'#ffda91':'#ffcb75');
-        glass.addColorStop(1,'#e3933d');
-        c.fillStyle = glass;
-        c.beginPath();
-        c.ellipse(x,bulbY,4,5.8,0,0,Math.PI*2);
-        c.fill();
-        disk(x-1,bulbY-1,1,'#fff9e3');
-      }
+      drawStringLights(c,w,time);
       return;
     }
     if (canvas.id==='reserve-tree') {

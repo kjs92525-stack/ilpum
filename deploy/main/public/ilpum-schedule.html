@@ -1538,21 +1538,42 @@ async function loadFonts(){ try{ if(document.fonts){ await Promise.race([Promise
 /* ---------- 하루 ---------- */
 function drawDay(key){
   const D=APP.D, st=D.store, R=resolve(D,pd(key)), d=pd(key); const W=720, P=30, sc=2;
+  const festive=document.documentElement.classList.contains('winter');
+  const headerHeight=festive ? 48 : 0;
+  const labelColor=festive ? '#63451f' : '#777';
   const rows=D.positions.map(p=>({p,items:R.list.filter(x=>x.pos===p.name).map(x=>imgItem(x,st))})).filter(r=>r.items.length);
   const g0=scratch(), labelW=128, fs=32, lh=46, pad=16;
   const nameW=W-2*P-labelW-26-16;   // 줄 높이 계산과 그릴 때 같은 폭(2026-11-06: 달라서 그릴 때만 한 줄 더 넘어가 아래 칸과 겹쳤음)
   const laid=rows.map(r=>({r,f:flow(g0,r.items,0,0,nameW,fs,lh,24)}));
-  const bodyH=rows.length?laid.reduce((a,l)=>a+l.f.h+pad*2,0):120, top=P+134, H=top+bodyH+P+8;
+  const bodyH=rows.length?laid.reduce((a,l)=>a+l.f.h+pad*2,0):120, top=P+134+headerHeight, H=top+bodyH+P+8;
   const {c,g}=mkCanvas(W,H,sc); g.textBaseline='alphabetic';
-  g.font=`600 20px ${IMG_FONT}`; g.fillStyle='#777'; g.fillText('일품집 근무표',P,P+18); g.textAlign='right'; g.fillText(`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`,W-P,P+18); g.textAlign='left';
-  g.font=`800 54px ${IMG_FONT}`; g.fillStyle='#111'; g.fillText(`${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`,P,P+78);
-  g.font=`600 22px ${IMG_FONT}`; g.fillStyle='#777'; g.fillText(`${st.name} · 근무 ${R.list.filter(x=>!x.vac).length}명${R.list.some(x=>x.vac)?` · 빈자리 ${R.list.filter(x=>x.vac).length}`:''}`,P,P+110);
-  rr(g,P,top,W-2*P,bodyH,14); g.lineWidth=3; g.strokeStyle='#555'; g.stroke();
+  if(festive){
+    g.fillStyle='#f5e7cd';
+    g.fillRect(0,0,W,H);
+    const band=g.createLinearGradient(0,0,0,headerHeight);
+    band.addColorStop(0,'#173f35');
+    band.addColorStop(1,'#0f2d26');
+    g.fillStyle=band;
+    g.fillRect(0,0,W,headerHeight);
+    window.drawScheduleStringLights?.(g,W);
+    g.fillStyle='#c8a369';
+    g.fillRect(0,headerHeight-2,W,2);
+    g.fillRect(P,H-17,W-2*P,2);
+
+    rr(g,P,top,W-2*P,bodyH,14);
+    g.fillStyle='#fffaf0';
+    g.fill();
+  }
+  const headerY=P+headerHeight;
+  g.font=`600 20px ${IMG_FONT}`; g.fillStyle=labelColor; g.fillText('일품집 근무표',P,headerY+18); g.textAlign='right'; g.fillText(`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`,W-P,headerY+18); g.textAlign='left';
+  g.font=`800 54px ${IMG_FONT}`; g.fillStyle=festive ? '#302116' : '#111'; g.fillText(`${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`,P,headerY+78);
+  g.font=`600 22px ${IMG_FONT}`; g.fillStyle=labelColor; g.fillText(`${st.name} · 근무 ${R.list.filter(x=>!x.vac).length}명${R.list.some(x=>x.vac)?` · 빈자리 ${R.list.filter(x=>x.vac).length}`:''}`,P,headerY+110);
+  rr(g,P,top,W-2*P,bodyH,14); g.lineWidth=3; g.strokeStyle=festive ? '#b9955e' : '#555'; g.stroke();
   if(!rows.length){ g.font=`600 28px ${IMG_FONT}`; g.fillStyle='#888'; g.textAlign='center'; g.fillText('근무자가 없어요',W/2,top+70); g.textAlign='left'; }
   let y=top; laid.forEach((l,i)=>{ const h=l.f.h+pad*2;
     g.save(); rr(g,P,top,W-2*P,bodyH,14); g.clip(); g.fillStyle=l.r.p.color; g.fillRect(P,y,10,h); g.restore();
-    if(i){ g.save(); g.setLineDash([7,6]); g.strokeStyle='#bbb'; g.lineWidth=2; g.beginPath(); g.moveTo(P+14,y); g.lineTo(W-P-14,y); g.stroke(); g.restore(); }
-    g.font=`800 28px ${IMG_FONT}`; g.fillStyle=l.r.p.color; g.fillText(l.r.p.name,P+26,y+pad+fs*.9);
+    if(i){ g.save(); g.setLineDash([7,6]); g.strokeStyle=festive ? '#d5bb92' : '#bbb'; g.lineWidth=2; g.beginPath(); g.moveTo(P+14,y); g.lineTo(W-P-14,y); g.stroke(); g.restore(); }
+    g.font=`800 28px ${IMG_FONT}`; g.fillStyle=festive ? '#39281b' : l.r.p.color; g.fillText(l.r.p.name,P+26,y+pad+fs*.9);
     const f=flow(g,l.r.items,P+26+labelW,y+pad,nameW,fs,lh,24); paintFlow(g,f); y+=h; });
   return c;
 }
