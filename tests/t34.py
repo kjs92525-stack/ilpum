@@ -32,7 +32,7 @@ async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch(executable_path='/opt/pw-browsers/chromium-1194/chrome-linux/chrome')
     ctx,pg,errs=await open_page(b,['6','8','3'])
-    chk('처음엔 큰 자리 안내(인원 미지정)', '몇 인석인지' in await pg.evaluate("freeHtml(ui.t)"))
+    chk('현황판에 큰 자리 안내 없음', await pg.locator('#boardPanel .freebox').count()==0 and await pg.locator('#boardPanel .btop').is_visible())
     await pg.click('[data-led="start"]'); await pg.wait_for_timeout(200)
     btns=pg.locator('[data-led="tseat"]'); n=await btns.count(); chk('칸 배치 수정 중 테이블마다 인원 버튼', n>5)
     await btns.nth(0).click(); await btns.nth(0).wait_for(state='attached'); await pg.wait_for_timeout(150)
@@ -42,7 +42,7 @@ async def main():
     await pg.click('[data-led="save"]'); await pg.wait_for_timeout(500)
     chk('저장 내용에 seats 포함', POSTS and set(POSTS[-1]['data']['seats'].values())=={3,6,8})
     chk('현황판 칸에 배지 표시', await pg.locator('.seatb').count()==3)
-    html=await pg.evaluate("freeHtml(ui.t)"); chk('큰 자리 줄: 6인석·8인석 나옴(3인은 제외)', '6인석' in html and '8인석' in html and '3인석' not in html)
+    chk('좌석 설정 후에도 빈자리 상자 없음', '기준 비어 있는 큰 자리' not in await pg.inner_text('#boardPanel'))
     st=await pg.inner_text('#seatStat'); chk('예약 목록 위에 남은 6인석·8인석 표시', '6인석' in st and '8인석' in st and '3인석' not in st and '/1' in st)
     await ctx.close()
     ctx,pg,errs=await open_page(b,[])   # 다시 열기
@@ -71,7 +71,7 @@ async def rooms():
     chk('저장 통과(오류 없음)', await pg.evaluate("layoutEdit")==None and 'R1' in await pg.evaluate("ALL_TABLES"))
     chk('입력 "룸1" → R1 칸', await pg.evaluate("JSON.stringify(parseTables('룸1'))")=='["R1"]' and await pg.evaluate("tablesText(['R1','R2'])")==['룸1','룸2'])
     await pg.evaluate("ui.t=780; render()"); await pg.wait_for_timeout(200)
-    h=await pg.evaluate("freeHtml(ui.t)"); chk('큰 자리 상자의 룸 칸에 R1·R2 나옴', '룸1' in h and '룸2' in h and '룸 <b>6</b>' in h)
+    chk('룸 저장 후에도 현황판 유지', await pg.locator('#boardPanel .btop').is_visible() and await pg.locator('#boardPanel .freebox').count()==0)
     chk('오류 없음', not errs)
     print('룸 전체','OK' if ok else 'FAIL')
 asyncio.run(rooms())
