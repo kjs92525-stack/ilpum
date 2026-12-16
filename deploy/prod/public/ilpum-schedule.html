@@ -1183,7 +1183,17 @@ function vCards(){
     ${payToggle()}${EMBED&&window.parent!==window?'<button class="btn" data-a="tores">예약 보기 ›</button>':''}<button class="btn" data-a="pmode" title="하루치를 A4 가로로 인쇄">하루 인쇄</button></div>
     <div class="schedule-card-layout">
       <div class="cards ${cardBig()?'big':''}">${cards}</div>
-      <aside class="winter-art schedule-holiday" aria-hidden="true"></aside>
+      <aside class="winter-art schedule-holiday" aria-hidden="true">
+        <i class="schedule-spark" style="--x:50%;--y:16.8%;--size:50px;--delay:-.8s"></i>
+        <i class="schedule-spark" style="--x:28%;--y:28%;--size:25px;--delay:-3.1s"></i>
+        <i class="schedule-spark" style="--x:74%;--y:36%;--size:32px;--delay:-1.6s"></i>
+        <i class="schedule-spark" style="--x:44%;--y:40%;--size:28px;--delay:-3.9s"></i>
+        <i class="schedule-spark" style="--x:59%;--y:52%;--size:33px;--delay:-2.4s"></i>
+        <i class="schedule-spark" style="--x:31%;--y:58%;--size:28px;--delay:-.4s"></i>
+        <i class="schedule-spark" style="--x:68%;--y:65%;--size:39px;--delay:-3.5s"></i>
+        <i class="schedule-spark" style="--x:42%;--y:72%;--size:33px;--delay:-1.2s"></i>
+        <i class="schedule-spark" style="--x:55%;--y:82%;--size:29px;--delay:-2.9s"></i>
+      </aside>
     </div>
     <div class="legend"><span><span class="chip">이름</span> 기본</span><span><span class="chip g-add">이름</span> 추가 출근</span><span><span class="chip g-chg">이름</span> 포지션 변경</span><span><span class="chip t-spot">이름</span> 단기·당일</span><span><span class="chip t-weekly">이름</span> 매주 변동</span><span><span class="chip">이름<i class="pmb">오후</i></span><span class="chip">이름<i class="tm soft">11시</i></span> 출근 시간</span></div>`;
 }

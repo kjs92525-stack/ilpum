@@ -84,7 +84,18 @@ html.winter #themeBtn {display:none}
       background:var(--schedule-holiday-art,none) center / cover no-repeat;
       mask-image:linear-gradient(#000 0 91%,transparent 100%);
     }
+    .schedule-spark {display:none}
     @media (prefers-reduced-motion:no-preference) {
+      html.winter.schedule-sparkling .schedule-holiday .schedule-spark {
+        display:block;position:absolute;left:var(--x);top:var(--y);z-index:1;
+        width:var(--size);aspect-ratio:1;pointer-events:none;
+        background:radial-gradient(circle,#ffeb9ec9 0%,#ffcc6366 24%,transparent 68%);
+        animation:schedule-star-twinkle 4.8s ease-in-out var(--delay) infinite;
+      }
+      .schedule-spark::before {
+        content:"";position:absolute;inset:23%;background:#fff8d6;
+        clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);
+      }
       html.winter.schedule-sparkling .schedule-holiday::before {
         content:"";position:absolute;inset:-100px -32px 0 0;
         background:
@@ -105,6 +116,11 @@ html.winter #themeBtn {display:none}
   }
   @keyframes schedule-snow {
     to {background-position:-16px 83px,-27px 200px,-32px 194px}
+  }
+  @keyframes schedule-star-twinkle {
+    0%,58%,100% {opacity:0;transform:translate(-50%,-50%) scale(.45) rotate(-18deg)}
+    20% {opacity:1;transform:translate(-50%,-50%) scale(1.2) rotate(12deg)}
+    38% {opacity:.56;transform:translate(-50%,-50%) scale(.84) rotate(24deg)}
   }
   @keyframes schedule-light-glow {
     from {opacity:.14}
