@@ -219,6 +219,9 @@
   function apply() {
     const active=read(modeKey)!=='orig';
     root.classList.toggle('winter',active);
+    // Restore the selected original theme when the Christmas theme is turned off.
+    if (active) root.classList.remove('th-navy');
+    else window.themeApply?.();
     if(toggle) {
       toggle.textContent=active?'원래 테마':'크리스마스';
       effects.hidden=!active;
@@ -232,9 +235,10 @@
   });
   scenes.forEach(canvas=>observer.observe(canvas));
   addEventListener('storage',e=>{
-    if(!e.key || e.key===modeKey || e.key===effectKey) apply();
+    if(!e.key || e.key===modeKey || e.key===effectKey || e.key==='ilpum-theme') apply();
   });
   motion.addEventListener('change',refresh);
   document.addEventListener('visibilitychange',refresh);
+  addEventListener('DOMContentLoaded',apply,{once:true});
   apply();
 })();

@@ -1,7 +1,7 @@
 /* Keep festive decorations in their own layout boxes, never above work areas. */
 .winter-art {display:none; pointer-events:none}
 html.winter .winter-art {display:block}
-html.winter:not(.th-navy) {
+html.winter {
   --nav:#073a32; --nav-h:#125447; --nav-ink:#fff9ea; --nav-sub:#f6deab;
   --gold:#f6d183; --brand:#135344; --brand-soft:#e1efe6;
 }
@@ -24,7 +24,7 @@ html.winter #nav .brand {padding-bottom:2px}
 #festive-band {width:100%;height:30px;flex:none;background:#07382f}
 #village {width:100%;height:116px;flex:none}
 html.winter #nav .nfoot {margin-top:0}
-html.winter #main>.bar {background:#fff8e7;color:#301e1b;border-bottom:2px solid #b48736}
+html.winter #main>.bar {background:var(--champagne-surface,#fbf2df);color:#513b27;border-bottom:2px solid #b48736}
 html.winter #main>.bar .crumb small {color:#674336}
 html.winter #main>.bar :is(.ib,.lk) {background:#fffdf7;color:#143e32;border-color:#ae9260}
 #xmasToggle,#xmasFxToggle {font:700 13px/1.2 sans-serif;white-space:nowrap;min-height:35px;padding:0 10px;border:1px solid #d0ab62;border-radius:9px;background:#0c493a;color:#fffbea}
@@ -46,17 +46,49 @@ html.winter #themeBtn {display:none}
   #main>.bar .crumb {min-width:56px}
 }
 @media(max-height:600px){html.winter #festive-band {display:none}}
-@media(prefers-color-scheme:light){
-  html.winter:not(.th-navy) {
-    --bg:#f7f3e9;--ink:#182e29;--ink2:#37483f;--sub:#515e58;
-    --amber:#94152d;--amber-ink:#fff;--amber-soft:#fce7e8;--amber-deep:#801328;
-    --accent:#92132c;--accent-ink:#fff;--past:#53645e;--tight:#804600;
-    --ok:#146043;--bad:#ae1731;--warn:#904300;--soon:#785000;
+@media screen {
+  html:root.winter {
+    color-scheme:light;
+    --champagne-background:#f4e5cb; --champagne-top:#ecd5af; --champagne-surface:#fbf2df; --champagne-border:#c4a16d;
+    --bg:var(--champagne-background); --card:var(--champagne-surface); --panel:var(--champagne-surface);
+    --ink:#513b27; --ink2:#513b27; --sub:#61482e; --soft:#f4e5cb;
+    --line:var(--champagne-border); --line2:#ac8753; --field:#fffaf0; --field-line:#a28257;
+    --chip:#f2dfc1; --spot:#ffe9bc; --spot-ink:#713e0d;
+    --amber:var(--accent); --amber-ink:#fff; --amber-soft:#fce7e8; --amber-deep:#801328;
+    --accent:#92132c; --accent-ink:#fff; --past:#595444; --tight:#804600;
+    --ok:#146043; --ok-soft:#e3f2e9; --bad:#a0192e; --bad-soft:#fce9e9;
+    --warn:#904300; --warn-soft:#fff1ce; --warn-bg:#fbe3e0; --soon:#785000;
+    --tm:#1f6169; --pm:#3c5a86; --edit:#fff3d6; --edit-line:#a56e19; --alba:#8a4a00;
+  }
+
+  html.winter.embed body {
+    --bg:var(--champagne-background); --line:var(--champagne-border);
+    --amber:var(--accent); --amber-ink:#fff; --amber-soft:#fce7e8; --amber-deep:#801328;
+  }
+
+  html.winter #main:has(.dw-workspace) {
+    background:var(--bg); color:var(--ink);
+    --ink:#513b27; --ink2:#513b27; --sub:#61482e;
+    --field:#fffaf0; --card:var(--champagne-surface); --line:var(--champagne-border);
+  }
+  html.winter #main .dw-heading h1 {background:var(--bg);color:var(--ink)}
+  html.winter #main .dw-guide :is(summary,.help) {color:var(--ink)}
+  html.winter #main .dw-tools .dw-yearbar button,
+  html.winter #main .dw-info .dw-history {background:var(--field);color:var(--ink);border-color:var(--line)}
+  html.winter :is(.dw-tools,.dw-toolbar,.dw-scroll) {
+    background:var(--champagne-surface);border-color:var(--line);
+  }
+  html.winter .dw-scroll {scrollbar-color:var(--line) var(--champagne-surface)}
+  html.winter .dw-grid {color:var(--ink)}
+  html.winter .dw-grid :is(th,td) {border-color:var(--line)}
+  html.winter .dw-grid th {color:var(--ink);background:var(--champagne-top)}
+  html.winter .dw-grid thead th {background:#76162a;color:white}
+  html.winter .dw-grid th[role=button]:is(:hover,:focus-visible) {color:var(--ink);background:#ffe3a6}
+  html.winter .dw-grid td.dw-selected {box-shadow:inset 0 0 0 2px var(--accent)}
+  html.winter #main .dw-grid .dw-editor {
+    background:var(--field);color:var(--ink);caret-color:currentColor;-webkit-text-fill-color:currentColor;
   }
 }
-html.winter .dw-grid th {color:#163e32;background:#e6efe6}
-html.winter .dw-grid thead th {background:#76162a;color:white}
-html.winter .dw-grid th[role=button]:is(:hover,:focus-visible) {color:#17352b;background:#ffe3a6}
 html.winter input::placeholder,html.winter textarea::placeholder {opacity:1;color:color-mix(in srgb,currentColor 78%,transparent)}
 html.winter #stage .overlay :is(strong,time,#caption,button) {
   background:#083a32;color:#fff7dc;border:1px solid #eed397;padding:6px 10px;border-radius:6px
@@ -69,7 +101,7 @@ html.winter #home:before {background:repeating-linear-gradient(120deg,#b01432 0 
 html.winter .home-nav {border-color:#d7af6d}
 html.winter .welcome:before {content:'✦';color:#ffd273;border:0;font-size:36px;margin:0;transform:none}
 html.winter .welcome h1 {color:#fff0c5;text-shadow:0 5px #ad1731,0 9px #60182b}
-html.winter .shortcuts button {background:#fff1d1;color:#14392e;border:2px solid #ebbf69;border-radius:6px;font-weight:bold}
+html.winter .shortcuts button {background:var(--champagne-surface,#fbf2df);color:#513b27;border:2px solid #ebbf69;border-radius:6px;font-weight:bold}
 html.winter .shortcuts button:is(:first-child,:hover,:focus-visible) {background:#a60f2f;color:#fff}
 #grove,#eve {position:absolute;inset:0;width:100%;height:100%}
 #grove {z-index:-1}
