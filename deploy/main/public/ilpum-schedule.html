@@ -535,7 +535,10 @@ body.pm-on #pm{display:block;position:fixed;inset:0;z-index:90;background:#e9e6e
 .dw-grid td{position:relative;user-select:none;touch-action:none;cursor:cell}
 .dw-grid td.dw-selected{box-shadow:inset 0 0 0 1.5px #83a38b}
 .dw-grid td.dw-selected:after{content:'';position:absolute;inset:0;background:#6f947815;pointer-events:none}
-.dw-editor{position:relative;z-index:1;width:100%;min-height:28px;border:1.5px solid #83a38b;border-radius:6px;resize:vertical;font:inherit;padding:6px;background:#fff;color:#34413c;outline:0;box-shadow:0 0 0 3px #83a38b12;user-select:text;touch-action:auto}
+.dw-grid td:has(.dw-editor){padding:0;z-index:2;overflow:visible}
+.dw-grid .dw-editor{display:block;box-sizing:border-box;width:100%;min-width:108px;min-height:36px;border:2px solid #347354;border-radius:2px;resize:none;font:inherit;font-size:16px;line-height:22px;padding:4px 5px;background:#f4fff6;color:#142e20;caret-color:#142e20;outline:0;user-select:text;touch-action:auto;overflow:auto}
+.dw-editor::selection{background:#b5dfc7;color:#142e20}
+.dw-grid td{scroll-margin:40px 0 0 46px}
 @media(max-width:700px){.dw-toolbar{gap:8px;padding:14px}.dw-toolbar .sp{display:none}.dw-scroll{max-height:65dvh;border-radius:12px}.dw-toolbar .btn{font-size:12px;padding:9px 11px}.dw-grid th,.dw-grid td{padding:5px 6px}.dw-help{font-size:11px}}
 .dw-tools{padding:16px 18px;margin-bottom:12px;border:1px solid #e5ebe5;border-radius:16px;background:#fff}
 .dw-searchbar{display:flex;align-items:center;flex-wrap:wrap;gap:10px}.dw-searchbar label{font-size:13px;font-weight:700;color:#526b59}.dw-searchbar input{width:310px;max-width:100%;padding:10px 12px;border:1px solid #dce5dc;border-radius:10px;background:#f8faf7;color:#26362d;font-size:14px}.dw-searchbar input:focus{outline:2px solid #9db4a2;outline-offset:1px}.dw-searchbar>span{font-size:12px;color:#819184}
@@ -1820,17 +1823,23 @@ function dwEdit(td,initial){
   if(!td||DW.busy||!canPay()||!navAllowed('daily')||$('.dw-editor')) return;
   const r=+td.dataset.dwr,c=+td.dataset.dwc,old=dwSheet().rows[r][c]||'';
   const input=document.createElement('textarea'); input.className='dw-editor'; input.value=initial??old; input.setAttribute('aria-label',`${dwCol(c)}${r+1} 수정`);
-  const height=Math.max(28,td.clientHeight-10);
-  td.textContent=''; td.append(input); input.style.height=height+'px'; input.focus({preventScroll:true}); if(initial==null) input.select();
+  const height=Math.max(36,td.clientHeight);
+  input.rows=1;
+  function fit(){
+    input.style.height=height+'px';
+    input.style.height=Math.max(height,Math.min(180,input.scrollHeight+4))+'px';
+  }
+  input.addEventListener('input',fit);
+  td.textContent=''; td.append(input); fit(); input.scrollIntoView({block:'nearest',inline:'nearest'}); input.focus({preventScroll:true}); if(initial==null) input.select();
   let done=false;
   const finish=cancel=>{ if(done) return; done=true; const v=cancel?old:input.value; if(v!==old){ dwDraft().rows[r][c]=v; dwDirty(); } input.remove(); td.textContent=v; td.setAttribute('style',dwStyle(dwSheet(),r,c)); };
   input.dwCommit=()=>finish(false);
   input.addEventListener('blur',()=>finish(false));
   input.addEventListener('keydown',e=>{
-    e.stopPropagation(); if(e.isComposing||e.keyCode===229) return; // 한글 조합 확정 Enter는 이동하지 않음
+    e.stopPropagation(); if(e.key!=='Tab'&&(e.isComposing||e.keyCode===229)) return; // 한글 조합 확정 Enter는 이동하지 않음
     if(e.key==='Escape'){ e.preventDefault(); finish(true); $('.dw-scroll')?.focus({preventScroll:true}); }
     else if((e.key==='Enter'&&!e.altKey)||e.key==='Tab'){ e.preventDefault(); finish(false); dwStep(r,c,e.key,e.shiftKey,true); }
-    else if(e.key==='Enter'&&e.altKey){ e.preventDefault(); input.setRangeText('\n',input.selectionStart,input.selectionEnd,'end'); }
+    else if(e.key==='Enter'&&e.altKey){ e.preventDefault(); input.setRangeText('\n',input.selectionStart,input.selectionEnd,'end'); fit(); }
   });
 }
 async function dwSave(){

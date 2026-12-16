@@ -409,6 +409,8 @@ html.th-navy .grp{border-left-color:#3f4675}
     <button class="btn" id="xlsxBtn">엑셀 내보내기</button>
     <label class="btn" style="cursor:pointer" title="구글 시트를 엑셀(.xlsx)로 받아서 불러오기">시트 가져오기<input type="file" id="importIn" accept=".xlsx" hidden></label>
     <button class="btn" id="dedupeBtn" title="저장된 모든 날짜에서 같은 예약이 중복돼 있으면 정리해요">중복 정리</button>
+    <button class="btn" id="resUndo" disabled title="Ctrl+Z">↶ 실행 취소</button>
+    <button class="btn" id="resRedo" disabled title="Ctrl+Y / Ctrl+Shift+Z">↷ 다시 실행</button>
     <span class="trashwrap"><button class="btn" id="trashBtn" title="지운 예약을 다시 볼 수 있어요">휴지통</button><button class="battg" id="battBtn" type="button"><span class="bbody"><span class="bfill"></span></span><span class="blbl">배터리</span></button></span>
     <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 /*BUILD*/</small>
   </div>
@@ -674,7 +676,7 @@ async function pushDay(d){
       if(r.status===409){ continue; }                 // 동시에 처음 만든 경우 → 다시
       if(!r.ok) throw new Error('HTTP '+r.status);
       const rows=await r.json(); if(!rows.length) continue;   // 그사이 다른 사람이 저장 → 합쳐서 다시
-      doc.items=merged; doc.rev=rev; cacheDay(d); fails[d]=0; needRetry[d]=false;
+      doc.items=dirty[d]?mergeItems(merged,doc.items):merged; doc.rev=rev; cacheDay(d); fails[d]=0; needRetry[d]=false;
       const t=new Date(); setSync(`저장됨 ${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}`,'ok');
       if(d===ui.date) render();
       saved=true;
@@ -712,7 +714,81 @@ async function pullDay(d){
     pullFails=0;
   }catch(e){ pullFails++; pullNextAt=Date.now()+Math.min(300000,30000*2**pullFails); setSync(e.auth||/HTTP 40[13]/.test(e.message)? '로그인이 필요해요 — 통합관리에서 다시 로그인한 뒤 새로고침하세요' : `연결 실패(${e.message})`,'err'); }
 }
-function saveItem(d,item){ item.u=Date.now(); const doc=dayDoc(d); const i=doc.items.findIndex(x=>x.id===item.id); if(i>=0) doc.items[i]=item; else doc.items.push(item); cacheDay(d); render(); pushDay(d); }
+// 변경 전 객체는 그대로 두고 복사본만 편집한다. 날짜 이동은 두 날짜를 한 번에 되돌린다.
+let lastQuickAdd;
+const redoHistory=[], redoBtn=document.getElementById('resRedo');
+const resHistory=[], undoBtn=document.getElementById('resUndo');
+function editableItem(d,id){
+  const item=dayDoc(d).items.find(x=>x.id===id);
+  return item && {...item};
+}
+function updateUndo(){
+  const next=redoHistory.at(-1)?.at(-1);
+  redoBtn.disabled=!next;
+  redoBtn.title=(next?`${next.d} ${next.after.time} ${next.after.name} `:'')+'다시 실행 (Ctrl+Y / Ctrl+Shift+Z)';
+  const last=resHistory.at(-1)?.at(-1);
+  undoBtn.disabled=!last;
+  undoBtn.title=last?`${last.d} ${last.after.time} ${last.after.name} 실행 취소 (Ctrl+Z)`:'실행 취소 (Ctrl+Z)';
+}
+function saveItem(d,item,group){
+  const doc=dayDoc(d), i=doc.items.findIndex(x=>x.id===item.id), before=doc.items[i];
+  item.u=Math.max(Date.now(),Number(before?.u||0)+1);
+  if(i>=0) doc.items[i]=item; else doc.items.push(item);
+  if(group!==null){
+    redoHistory.length=0;
+    if(!group){ group=[]; resHistory.push(group); if(resHistory.length>30) resHistory.shift(); }
+    group.push({d,before,after:item});
+    updateUndo();
+  }
+  cacheDay(d); render(); pushDay(d);
+  return group;
+}
+function undoReservation(group=resHistory.at(-1)){
+  if(!group) return;
+  if(group!==resHistory.at(-1)){ toast('최근 변경부터 되돌려 주세요'); return; }
+  return replayReservation(false);
+}
+function replayReservation(redo){
+  const source=redo?redoHistory:resHistory, target=redo?resHistory:redoHistory;
+  const expected=redo?'before':'after', desired=redo?'after':'before';
+  const group=source.pop();
+  if(!group) return;
+  if(group.some(a=>canon(editableItem(a.d,a.after.id))!==canon(a[expected]))){
+    updateUndo(); toast('이후 변경된 예약이라 작업을 건너뛰었어요'); return;
+  }
+  for(const action of redo?group:[...group].reverse()){
+    const {d,after}=action, snapshot=action[desired];
+    const restored=snapshot?{...snapshot}:{...after,deleted:true};
+    saveItem(d,restored,null);
+    // 반대 방향과 같은 방향의 다음 작업 모두 새 저장 시각으로 비교한다.
+    action[desired]=restored;
+    for(let i=source.length-1;i>=0;i--){
+      const prior=source[i].find(a=>a.d===d&&a.after.id===after.id);
+      if(prior){ if(canon(prior[expected])===canon(snapshot)) prior[expected]=restored; break; }
+    }
+  }
+  target.push(group); updateUndo();
+  const {d,after}=group.at(-1);
+  toast(`${d} ${after.time} ${after.name} 변경을 ${redo?"다시 실행했어요":"되돌렸어요"}`); return true;
+}
+redoBtn.onclick=()=>replayReservation(true);
+undoBtn.onclick=()=>undoReservation();
+document.addEventListener('keydown',e=>{
+  if(!(e.ctrlKey||e.metaKey)||e.altKey||e.isComposing||e.defaultPrevented||dlg.open) return;
+  const z=e.code==='KeyZ'||e.key?.toLowerCase()==='z';
+  const y=e.code==='KeyY'||e.key?.toLowerCase()==='y';
+  if(!z&&!(y&&!e.shiftKey)) return;
+  const redo=y||e.shiftKey;
+  const group=(redo?redoHistory:resHistory).at(-1);
+  if(!group) return;
+  // 입력 중에는 브라우저의 글자 편집 단축키를 유지한다.
+  if(e.target.isContentEditable||e.target.closest('input,textarea,select')){
+    if(e.target.id!=='qName'||e.target.value||lastQuickAdd!==group) return;
+  }
+  e.preventDefault();
+  if(!e.repeat) replayReservation(redo);
+});
+
 
 /* ---------- 현황판 상태 계산 ---------- */
 function stateOf(it,T){
@@ -1076,10 +1152,30 @@ document.getElementById('boardPanel').addEventListener('click',async e=>{
 /* ---------- 예약 입력 창 ---------- */
 const dlg=document.getElementById('dlg'), dlgBody=document.getElementById('dlgBody');
 let draft=null;
-function openForm(it){
-  draft = it? JSON.parse(JSON.stringify(it)) : {id:uid(), name:'', phone:'', time:'', pp:'', tables:[], req:'', done:false, isNew:true};
+// 현재 화면에서만 보관. 다른 예약과 섞이지 않도록 원래 날짜와 예약 ID로 구분한다.
+const formDrafts=new Map();
+let formKey,formBase;
+function formFields(){ return Object.fromEntries([...dlgBody.querySelectorAll('.fgrid input,.fgrid textarea')].map(el=>[el.id,el.value])); }
+function keepForm(){
+  if(!dlgBody.querySelector('#fName')) return;
+  const changes=Object.entries(formFields()).filter(([id,value])=>formBase[id]!==value);
+  if(!changes.length){ formDrafts.delete(formKey); return; }
+  formDrafts.set(formKey,changes);
+  toast('임시 저장했어요. 다시 열면 이어서 수정할 수 있어요');
+}
+dlg.addEventListener('cancel',keepForm);
+function openForm(it,table='',time=''){
+  formKey=SID+'|'+(it?.origDate||ui.date)+'|'+(it?.id||'new:'+table);
+  draft = it? JSON.parse(JSON.stringify(it)) : {id:uid(), name:'', phone:'', time, pp:'', tables:table?[table]:[], req:'', done:false, isNew:true};
   draft.date = draft.date || ui.date;
-  drawForm(); dlg.showModal();
+  drawForm(); formBase=formFields();
+  const saved=formDrafts.get(formKey);
+  if(saved){
+    const restore=()=>saved.forEach(([id,value])=>document.getElementById(id).value=value);
+    restore(); readForm(); drawForm(); restore();
+    dlgBody.querySelector('h3').append(' · 임시 저장 복원');
+  }
+  dlg.showModal();
   setTimeout(()=>document.getElementById('fName')?.focus(),30);
 }
 function busyTables(date,time,exceptId){
@@ -1160,21 +1256,21 @@ function readForm(){
 dlg.addEventListener('click',e=>{
   if(e.target===dlg){ const r=dlg.getBoundingClientRect();
     const outside = e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom;
-    if(outside) dlg.close();
+    if(outside){ keepForm(); dlg.close(); }
     return; }
   const b=e.target.closest('button'); if(!b) return; const d=b.dataset;
-  if(d.pout||d.pin){ const it=dayDoc(ui.date).items.find(x=>x.id===(d.pout||d.pin)); if(it){ if(d.pout){ it.outT=nowHM(); it.done=true; toast(`${it.name} 나감 ${it.outT} — 중복 표시를 뺐어요`); } else { delete it.outT; toast('나감 표시를 지웠어요'); } saveItem(ui.date,it); pickDialog(d.pt); } return; }
+  if(d.pout||d.pin){ const it=editableItem(ui.date,(d.pout||d.pin)); if(it){ if(d.pout){ it.outT=nowHM(); it.done=true; toast(`${it.name} 나감 ${it.outT} — 중복 표시를 뺐어요`); } else { delete it.outT; toast('나감 표시를 지웠어요'); } saveItem(ui.date,it); pickDialog(d.pt); } return; }
   // 테이블 창 10% 버튼(2026-11-07 사용자: 수정 창 말고 테이블 눌렀을 때 뜨는 창에) — 목록의 10% 버튼과 같게 바로 저장
-  if(d.ppct){ const it=dayDoc(ui.date).items.find(x=>x.id===d.ppct); if(it){ if(hasPct(it)){ it.req=String(it.req||'').replace(/(^|[^0-9])10\s*[%％]/g,'$1').replace(/\s+/g,' ').trim(); toast('10% 뺐어요'); } else { it.req=((it.req||'')+' 10%').trim(); toast('요청사항에 10% 넣었어요'); } saveItem(ui.date,it); pickDialog(d.pt); } return; }
+  if(d.ppct){ const it=editableItem(ui.date,d.ppct); if(it){ if(hasPct(it)){ it.req=String(it.req||'').replace(/(^|[^0-9])10\s*[%％]/g,'$1').replace(/\s+/g,' ').trim(); toast('10% 뺐어요'); } else { it.req=((it.req||'')+' 10%').trim(); toast('요청사항에 10% 넣었어요'); } saveItem(ui.date,it); pickDialog(d.pt); } return; }
   if(d.pe){ const it=items(ui.date).find(x=>x.id===d.pe); if(it){ dlg.close(); openForm({...it,origDate:ui.date}); } return; }
-  if(d.restore){ const x=dayDoc(ui.date).items.find(y=>y.id===d.restore); if(x){ x.deleted=false; x.u=Date.now(); saveItem(ui.date,x); toast(`${x.name||'예약'}을(를) 복원했어요`); trashDialog(); } return; }
+  if(d.restore){ const x=editableItem(ui.date,d.restore); if(x){ x.deleted=false; x.u=Date.now(); saveItem(ui.date,x); toast(`${x.name||'예약'}을(를) 복원했어요`); trashDialog(); } return; }
   if(d.tb){ readForm(); const i=draft.tables.indexOf(d.tb); if(i>=0) draft.tables.splice(i,1); else draft.tables.push(d.tb); drawForm(); return; }
-  if(d.d==='close'){ dlg.close(); return; }
-  if(d.d==='add'){ const t=d.addT; dlg.close(); openForm(); if(t){ draft.tables=[t]; drawForm(); } return; }
-  if(d.d==='del'){ dlg.close(); confirmBox(`${draft.name||'이'} 예약을 삭제할까요?`,'삭제',()=>{
-      const dt=draft.origDate||draft.date, x=dayDoc(dt).items.find(y=>y.id===draft.id);
-      if(x){ x.deleted=true; saveItem(dt,x);
-        toast(`${x.name||'예약'}을(를) 지웠어요`, '되돌리기', ()=>{ x.deleted=false; x.u=Date.now(); saveItem(dt,x); render(); toast('되돌렸어요'); });
+  if(d.d==='close'){ if(dlgBody.querySelector('#fName')) formDrafts.delete(formKey); dlg.close(); return; }
+  if(d.d==='add'){ const t=d.addT; dlg.close(); openForm(null,t); return; }
+  if(d.d==='del'){ keepForm(); dlg.close(); confirmBox(`${draft.name||'이'} 예약을 삭제할까요?`,'삭제',()=>{
+      const dt=draft.origDate||draft.date, x=editableItem(dt,draft.id);
+      if(x){ formDrafts.delete(formKey); x.deleted=true; const action=saveItem(dt,x);
+        toast(`${x.name||'예약'}을(를) 지웠어요`, '되돌리기', ()=>undoReservation(action));
       }
     }); return; }
   if(d.d==='yes'){ const f=confirmCb; confirmCb=null; dlg.close(); if(f) f(); return; }
@@ -1186,10 +1282,10 @@ dlg.addEventListener('click',e=>{
     if(!draft.name){ document.getElementById('fName').focus(); toast('이름을 넣어주세요'); return; }
     if(!normTime(draft.time)){ document.getElementById('fTime').focus(); toast('예약 시간을 확인해 주세요 (예: 1830)'); return; }
     const it={id:draft.id,c:draft.c||(draft.isNew?ds(new Date()):undefined),name:draft.name,phone:draft.phone,time:normTime(draft.time),pp:draft.pp,tables:draft.tables,tnote:draft.tnote||'',req:draft.req,done:!!draft.done};
-    const orig=draft.origDate;
-    if(orig && orig!==draft.date){ const old=dayDoc(orig).items.find(y=>y.id===draft.id); if(old){ old.deleted=true; saveItem(orig,old); } it.id=uid(); }
-    if(draft.isNew){ const same=sameNameRes(draft.date,it); if(same){ const dd=draft.date; dupAsk(dd,it,same,()=>{ if(dd!==ui.date){ ui.date=dd; loadDate(); } }); return; } }
-    saveItem(draft.date,it); dlg.close();
+    const orig=draft.origDate; let move;
+    if(orig && orig!==draft.date){ const old=editableItem(orig,draft.id); if(old){ old.deleted=true; move=saveItem(orig,old); } it.id=uid(); }
+    if(draft.isNew){ const same=sameNameRes(draft.date,it); if(same){ keepForm(); const dd=draft.date; dupAsk(dd,it,same,()=>{ formDrafts.delete(formKey); if(dd!==ui.date){ ui.date=dd; loadDate(); } }); return; } }
+    formDrafts.delete(formKey); saveItem(draft.date,it,move); dlg.close();
     if(draft.date!==ui.date){ ui.date=draft.date; loadDate(); }
     toast(draft.isNew?'예약을 추가했어요':'저장했어요'); }
 });
@@ -1202,7 +1298,7 @@ dlg.addEventListener('keydown',e=>{ if(e.key==='Enter' && e.target.tagName==='IN
 let confirmCb=null, dupCb=null;
 // 손으로 넣는 예약이 같은 날 같은 이름(취소·삭제 아님)과 겹치면 물어봄 (2026-10-25 사용자: 네이버 자동 입력이 이미 있는데 또 입력해서 중복)
 function sameNameRes(d,it){ return dayDoc(d).items.find(x=>!x.deleted&&!isCxl(x)&&x.id!==it.id&&String(x.name||'').replace(/\s+/g,'')===String(it.name||'').replace(/\s+/g,'')); }
-function mergeInto(x,it){ x.time=it.time; if(it.pp) x.pp=it.pp; if(it.tables&&it.tables.length){ x.tables=it.tables; x.tnote=it.tnote||''; } if(it.phone) x.phone=it.phone; if(it.req) x.req=it.req; delete x.auto; return x; }
+function mergeInto(x,it){ x={...x}; x.time=it.time; if(it.pp) x.pp=it.pp; if(it.tables&&it.tables.length){ x.tables=it.tables; x.tnote=it.tnote||''; } if(it.phone) x.phone=it.phone; if(it.req) x.req=it.req; delete x.auto; return x; }
 function dupAsk(d,it,x,done){ dupCb={d,it,x,done};
   dlgBody.innerHTML=`<h3>같은 이름 예약이 이미 있어요</h3><div class="hint" style="margin:6px 0 12px">${esc(mdLbl(d))} <b>${esc(x.name)}</b> ${esc(x.time)} · ${esc(x.pp||'?')}명${(x.tables||[]).length?' · '+esc(tablesText(x.tables)):''}${x.auto?' · <b>네이버 자동 입력</b>':''}<br>같은 손님이면 <b>그 예약 고치기</b>를 눌러 주세요 (지금 넣은 시간·인원·테이블·전화로 바뀌어요).</div><div class="dfoot"><button class="btn" data-d="close">취소</button><span class="spacer"></span><button class="btn" data-d="dupnew">다른 손님 — 따로 추가</button><button class="btn primary" data-d="dupfix">그 예약 고치기</button></div>`; dlg.showModal(); }
 function confirmBox(title,yes,fn){ confirmCb=fn; dlgBody.innerHTML=`<h3>${esc(title)}</h3><div class="dfoot"><span class="spacer"></span><button class="btn" data-d="close">취소</button><button class="btn primary" data-d="yes">${esc(yes)}</button></div>`; dlg.showModal(); }
@@ -1246,23 +1342,23 @@ function noticeFind(r,src){
 }
 function noticeLbl(c){ return `${mdLbl(c.d)} ${c.x.time} ${c.x.name} ${c.x.pp||''}명${(c.x.tables||[]).length?' · '+tablesText(c.x.tables).join(','):''}`; }
 function noticeCancel(c){
-  const it=dayDoc(c.d).items.find(y=>y.id===c.x.id)||c.x; const before=JSON.parse(JSON.stringify(it));
+  const it=editableItem(c.d,c.x.id)||{...c.x};
   it.tnote=((it.tnote||'').replace(/(네이버)?취소/g,'').trim()+' 네이버취소').trim(); it.auto='cxl'; saveItem(c.d,it);
-  noticeUndo={label:'취소',acts:[{d:c.d,item:before}]}; return `<b>취소 처리했어요:</b> ${esc(noticeLbl(c))}`;
+  noticeUndo={label:'취소',group:resHistory.at(-1)}; return `<b>취소 처리했어요:</b> ${esc(noticeLbl(c))}`;
 }
 function noticeChange(c,r){
-  const it=dayDoc(c.d).items.find(y=>y.id===c.x.id)||c.x; const before=JSON.parse(JSON.stringify(it));
+  const it=editableItem(c.d,c.x.id)||{...c.x};
   const nd=r.date||c.d, nt=r.time||it.time; const nx=Object.assign({},it,{time:nt,auto:'chg'}); if(r.pp) nx.pp=r.pp; if(r.req) nx.req=r.req; if(r.phone) nx.phone=r.phone;
   const busy=busyTables(nd,nt,it.id); const lost=(it.tables||[]).filter(t=>busy[t]);
   if(lost.length){ nx.tables=[]; }
   const was=noticeLbl(c);
-  if(nd!==c.d){ const old=dayDoc(c.d).items.find(y=>y.id===it.id); if(old){ old.deleted=true; saveItem(c.d,old); } nx.id=uid(); delete nx.deleted; saveItem(nd,nx);
-    noticeUndo={label:'변경',acts:[{d:c.d,item:before},{d:nd,item:Object.assign({},nx,{deleted:true})}]}; }
-  else { Object.assign(it,nx); saveItem(nd,it); noticeUndo={label:'변경',acts:[{d:c.d,item:before}]}; }
+  if(nd!==c.d){ let move; const old=editableItem(c.d,it.id); if(old){ old.deleted=true; move=saveItem(c.d,old); } nx.id=uid(); delete nx.deleted; saveItem(nd,nx,move);
+    noticeUndo={label:'변경',group:resHistory.at(-1)}; }
+  else { Object.assign(it,nx); saveItem(nd,it); noticeUndo={label:'변경',group:resHistory.at(-1)}; }
   return `<b>변경했어요:</b> ${esc(was)} → <b>${esc(mdLbl(nd))} ${esc(nt)} ${esc(nx.pp||'')}명</b>${lost.length?` <span class="bad">· ${esc(tablesText(lost).join(','))} 자리가 그 시간에 차 있어서 테이블을 비웠어요</span>`:''}`;
 }
-function noticeUndoDo(){ const u=noticeUndo; if(!u) return; u.acts.forEach(a=>{ const doc=dayDoc(a.d); const i=doc.items.findIndex(y=>y.id===a.item.id); const v=JSON.parse(JSON.stringify(a.item)); if(i>=0) doc.items[i]=v; else doc.items.push(v); saveItem(a.d,v); });
-  noticeUndo=null; quickPasteMsg=`${u.label}을(를) 되돌렸어요`; const b=document.getElementById('qPasteRes'); if(b) b.innerHTML=quickPasteMsg; toast(`${u.label}을(를) 되돌렸어요`); }
+function noticeUndoDo(){ const u=noticeUndo; if(!u) return; if(!undoReservation(u.group)) return;
+  noticeUndo=null; quickPasteMsg=`${u.label}을(를) 되돌렸어요`; const b=document.getElementById('qPasteRes'); if(b) b.textContent=quickPasteMsg; }
 async function noticeApply(r,kind){
   const box=()=>document.getElementById('qPasteRes'); const show=h=>{ quickPasteMsg=h; const b=box(); if(b) b.innerHTML=h; };
   show(`${kind==='cancel'?'취소':'변경'} 알림이에요 · 해당 예약 찾는 중…`); await loadAll(true); const src=searchSource();
@@ -1309,14 +1405,14 @@ function quickAdd(){
     document.getElementById('qName').focus(); };
   const same=sameNameRes(ui.date,it);
   if(same){ dupAsk(ui.date,it,same,clear); return; }   // 취소하면 입력한 칸은 그대로
-  clear(); saveItem(ui.date,it); toast(`${it.name} ${it.time} 예약 추가`);
+  clear(); lastQuickAdd=saveItem(ui.date,it); toast(`${it.name} ${it.time} 예약 추가`);
 }
 document.getElementById('listPanel').addEventListener('keydown',e=>{ if(e.key==='Enter' && e.target.closest('#quick') && !e.isComposing){ e.preventDefault(); quickAdd(); } });
 document.getElementById('listPanel').addEventListener('click',e=>{
   const b=e.target.closest('button');
-  if(b&&b.dataset.pcttog){ const it=dayDoc(ui.date).items.find(y=>y.id===b.dataset.pcttog); if(it){ if(hasPct(it)){ it.req=String(it.req||'').replace(/(^|[^0-9])10\s*[%％]/g,'$1').replace(/\s+/g,' ').trim(); toast('10% 뺐어요'); } else { it.req=((it.req||'')+' 10%').trim(); toast('메모에 10% 넣었어요'); } saveItem(ui.date,it); } return; }
-  if(b&&b.dataset.outq){ const it=dayDoc(ui.date).items.find(y=>y.id===b.dataset.outq); if(it){ it.outT=nowHM(); it.done=true; saveItem(ui.date,it); toast(`${it.name} 나감 ${it.outT} — 중복 표시를 뺐어요 (잘못 눌렀으면 현황판 칸을 눌러 "나감 취소")`); } return; }
-  if(b&&b.dataset.autook){ const it=dayDoc(ui.date).items.find(y=>y.id===b.dataset.autook); if(it){ delete it.auto; saveItem(ui.date,it); toast('확인했어요'); } return; }
+  if(b&&b.dataset.pcttog){ const it=editableItem(ui.date,b.dataset.pcttog); if(it){ if(hasPct(it)){ it.req=String(it.req||'').replace(/(^|[^0-9])10\s*[%％]/g,'$1').replace(/\s+/g,' ').trim(); toast('10% 뺐어요'); } else { it.req=((it.req||'')+' 10%').trim(); toast('메모에 10% 넣었어요'); } saveItem(ui.date,it); } return; }
+  if(b&&b.dataset.outq){ const it=editableItem(ui.date,b.dataset.outq); if(it){ it.outT=nowHM(); it.done=true; saveItem(ui.date,it); toast(`${it.name} 나감 ${it.outT} — 중복 표시를 뺐어요 (잘못 눌렀으면 현황판 칸을 눌러 "나감 취소")`); } return; }
+  if(b&&b.dataset.autook){ const it=editableItem(ui.date,b.dataset.autook); if(it){ delete it.auto; saveItem(ui.date,it); toast('확인했어요'); } return; }
   if(b&&b.dataset.nundo){ noticeUndoDo(); return; }
   if(b&&b.dataset.ncand!=null){ const k=noticeCands[+b.dataset.ncand]; if(!k) return; const h=k.kind==='cancel'?noticeCancel(k.c):noticeChange(k.c,k.r); noticeCands=[]; noticeGo(k.kind==='cancel'?k.c.d:(k.r.date||k.c.d)); quickPasteMsg=h+' <button class="sugchip" data-nundo="1">되돌리기</button>'; const bx=document.getElementById('qPasteRes'); if(bx) bx.innerHTML=quickPasteMsg; return; }
   if(b&&b.dataset.sug){ const ts=b.dataset.sug.split(' '); quick.tables=tablesInput(ts); const qt=document.getElementById('qTables'); if(qt){ qt.value=quick.tables; qt.dispatchEvent(new Event('input',{bubbles:true})); }
@@ -1332,7 +1428,7 @@ document.getElementById('listPanel').addEventListener('click',e=>{
     renderBoard();
     if(t) setTimeout(()=>document.querySelectorAll(`.cell[data-cell="${t}"]`).forEach(c=>c.classList.add('flash')),30);
     toast(`현황판을 ${fromMin(ui.t)} 기준으로 옮겼어요`); return; }
-  if(b.dataset.del){ const it=dayDoc(ui.date).items.find(x=>x.id===b.dataset.del); if(!it) return;
+  if(b.dataset.del){ const it=editableItem(ui.date,b.dataset.del); if(!it) return;
     confirmBox(`${it.name} ${it.time} 예약을 삭제할까요?`,'삭제',()=>{ it.deleted=true; saveItem(ui.date,it); toast('삭제했어요'); }); return; }
   if(b.dataset.f){ ui.filter=b.dataset.f; renderList(); return; }
   if(b.dataset.edit){ const it=items(ui.date).find(x=>x.id===b.dataset.edit); if(it){ openForm({...it,origDate:ui.date}); } }
@@ -1342,9 +1438,11 @@ document.getElementById('listPanel').addEventListener('focusout',e=>{
   if(e.target.id==='qTime'&&normTime(e.target.value)) e.target.value=normTime(e.target.value);
 });
 document.getElementById('listPanel').addEventListener('change',e=>{
-  if(e.target.dataset.done){ const it=dayDoc(ui.date).items.find(x=>x.id===e.target.dataset.done); if(it){ it.done=e.target.checked; saveItem(ui.date,it); } }
+  if(e.target.dataset.done){ const it=editableItem(ui.date,e.target.dataset.done); if(it){ it.done=e.target.checked; const action=saveItem(ui.date,it);
+    toast(`${it.time} ${it.name} · ${it.done?'도착 처리':'도착 해제'}`,'되돌리기',()=>undoReservation(action)); } }
 });
 document.getElementById('listPanel').addEventListener('input',e=>{
+  if(e.target.id==='qName') lastQuickAdd=null;
   if(e.target.id==='qPaste'){ clearTimeout(window._qpT); const v=e.target.value; window._qpT=setTimeout(()=>quickPaste(v),400); return; }
   if(e.target.closest && e.target.closest('#quick')){ quickRead(); syncBoardFromInput(quick.time, quick.tables); const t=normTime(quick.time); const ts=parseTables(quick.tables);
     const busy=t? busyTables(ui.date,t,null):{}; document.getElementById('qprev').innerHTML=quickPrev(t,ts,ts.filter(x=>busy[x]).map(x=>`${tLabel(x)}(${busy[x].name} ${busy[x].time})`)); return; }
@@ -1369,7 +1467,7 @@ document.getElementById('boardPanel').addEventListener('click',e=>{
   if(b&&b.dataset.act==='now'){ followNow=true; ui.t=Math.max(600,Math.min(1320,Math.round(nowMin()/10)*10)); renderBoard(); return; }
   const c=e.target.closest('.cell'); if(!c||c.classList.contains('blank')) return;
   if(c.dataset.pick){ pickDialog(c.dataset.pick); return; }
-  else { openForm(null); draft.tables=[c.dataset.cell]; draft.time=fromMin(Math.round(ui.t/30)*30); drawForm(); }
+  else { openForm(null,c.dataset.cell,fromMin(Math.round(ui.t/30)*30)); }
 });
 function shiftT(d){ followNow=false; ui.t=Math.max(600,Math.min(1320, Math.round((ui.t+d)/30)*30)); renderBoard(); document.getElementById('tRange')?.focus(); }
 document.getElementById('boardPanel').addEventListener('input',e=>{ if(e.target.id==='tRange'){ followNow=false; ui.t=+e.target.value; renderBoard(); const r=document.getElementById('tRange'); r.focus(); } });

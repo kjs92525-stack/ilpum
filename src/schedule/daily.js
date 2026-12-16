@@ -178,17 +178,23 @@ function dwEdit(td,initial){
   if(!td||DW.busy||!canPay()||!navAllowed('daily')||$('.dw-editor')) return;
   const r=+td.dataset.dwr,c=+td.dataset.dwc,old=dwSheet().rows[r][c]||'';
   const input=document.createElement('textarea'); input.className='dw-editor'; input.value=initial??old; input.setAttribute('aria-label',`${dwCol(c)}${r+1} 수정`);
-  const height=Math.max(28,td.clientHeight-10);
-  td.textContent=''; td.append(input); input.style.height=height+'px'; input.focus({preventScroll:true}); if(initial==null) input.select();
+  const height=Math.max(36,td.clientHeight);
+  input.rows=1;
+  function fit(){
+    input.style.height=height+'px';
+    input.style.height=Math.max(height,Math.min(180,input.scrollHeight+4))+'px';
+  }
+  input.addEventListener('input',fit);
+  td.textContent=''; td.append(input); fit(); input.scrollIntoView({block:'nearest',inline:'nearest'}); input.focus({preventScroll:true}); if(initial==null) input.select();
   let done=false;
   const finish=cancel=>{ if(done) return; done=true; const v=cancel?old:input.value; if(v!==old){ dwDraft().rows[r][c]=v; dwDirty(); } input.remove(); td.textContent=v; td.setAttribute('style',dwStyle(dwSheet(),r,c)); };
   input.dwCommit=()=>finish(false);
   input.addEventListener('blur',()=>finish(false));
   input.addEventListener('keydown',e=>{
-    e.stopPropagation(); if(e.isComposing||e.keyCode===229) return; // 한글 조합 확정 Enter는 이동하지 않음
+    e.stopPropagation(); if(e.key!=='Tab'&&(e.isComposing||e.keyCode===229)) return; // 한글 조합 확정 Enter는 이동하지 않음
     if(e.key==='Escape'){ e.preventDefault(); finish(true); $('.dw-scroll')?.focus({preventScroll:true}); }
     else if((e.key==='Enter'&&!e.altKey)||e.key==='Tab'){ e.preventDefault(); finish(false); dwStep(r,c,e.key,e.shiftKey,true); }
-    else if(e.key==='Enter'&&e.altKey){ e.preventDefault(); input.setRangeText('\n',input.selectionStart,input.selectionEnd,'end'); }
+    else if(e.key==='Enter'&&e.altKey){ e.preventDefault(); input.setRangeText('\n',input.selectionStart,input.selectionEnd,'end'); fit(); }
   });
 }
 async function dwSave(){

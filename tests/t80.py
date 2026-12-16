@@ -1,5 +1,5 @@
 # 현황판 테이블 창의 10% 버튼 (2026-11-07) + 도착 옆 '취소 N' → 취소·노쇼 예약만 보기 (2026-11-08): 누르면 요청사항에 10% 넣고 바로 저장, 다시 누르면 뺌 (가짜 서버, 본점)
-import asyncio, json, time
+import asyncio, json, time, shutil
 from playwright.async_api import async_playwright
 NEW='bdqcrbnbuoujozlpttbe.supabase.co'; HQ='0134d989-757a-4b60-9cb3-93245de2cac8'
 ITEMS=[{"id":"i1","c":"x","u":1,"pp":"4","req":"아기의자","done":False,"name":"홍길동","time":"18:00","phone":"","tnote":"","tables":["1"]},{"id":"i2","c":"x","u":1,"pp":"2","req":"","done":False,"name":"취소손님","time":"19:00","phone":"","tnote":"전화 취소","tables":[]},{"id":"i3","c":"x","u":1,"pp":"3","req":"노쇼","done":False,"name":"노쇼손님","time":"18:30","phone":"","tnote":"","tables":["2"]},{"id":"i4","c":"x","u":1,"pp":"4","req":"예약금 취소 불가","done":False,"name":"안내손님","time":"20:00","phone":"","tnote":"","tables":["2"]}]
@@ -22,7 +22,7 @@ async def main():
   def chk(n,c,x=''):
     nonlocal ok; ok&=bool(c); print('OK  ' if c else 'FAIL',n,x)
   async with async_playwright() as p:
-    b=await p.chromium.launch(executable_path='/opt/pw-browsers/chromium-1194/chrome-linux/chrome')
+    b=await p.chromium.launch(executable_path=shutil.which('chromium') or '/opt/pw-browsers/chromium-1194/chrome-linux/chrome')
     pg=await (await b.new_context(viewport={'width':1280,'height':900})).new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
     await pg.route('**/*',handler); await pg.route_web_socket(f'wss://{NEW}/**',lambda ws: None)
     await pg.add_init_script(f"try{{ localStorage.setItem('ilpum-fr-conf',{json.dumps(json.dumps(S))}); }}catch(e){{}}")
@@ -50,4 +50,4 @@ async def main():
     chk('다음 손님 10%가 지금 손님 칸에 안 뜸(다음 손님이 보일 땐 뜸)', r==[False,True], r)
     chk('오류 없음', not errs, errs); await b.close()
   print('전체 OK' if ok else '실패 있음')
-asyncio.run(main())
+if __name__=='__main__': asyncio.run(main())

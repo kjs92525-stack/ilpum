@@ -136,6 +136,12 @@ async def main():
         hall_color = await role_cell.evaluate('(e)=>getComputedStyle(e).backgroundColor')
         await role_cell.dblclick()
         await pg.locator('.dw-editor').fill('주방')
+        assert await pg.locator('.dw-editor').evaluate('''el => {
+            const style = getComputedStyle(el);
+            return document.activeElement === el && el.clientWidth >= 100 &&
+                el.clientHeight >= parseFloat(style.lineHeight) + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) &&
+                el.scrollHeight <= el.clientHeight && style.color !== style.backgroundColor;
+        }''')
         await pg.locator('.dw-editor').press('Tab')
         assert await role_cell.evaluate('(e)=>getComputedStyle(e).textAlign') == 'center'
         assert await pg.evaluate('dwCellTheme(dwSheet(),1,0).align') == 'center'
