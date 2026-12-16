@@ -528,19 +528,24 @@ window.addEventListener('hashchange',()=>{ const h=location.hash.slice(1); if(RO
 <!-- 크리스마스 테마 효과 + 원래 테마 전환 -->
 <style>
 html:not(.orig) body{background:
- radial-gradient(420px 300px at 8% 0%,rgba(179,38,30,.16),transparent 70%),
- radial-gradient(520px 360px at 96% 6%,rgba(20,83,45,.20),transparent 70%),
- radial-gradient(600px 420px at 50% 110%,rgba(243,210,122,.28),transparent 70%),
- radial-gradient(circle at 12% 22%,rgba(243,210,122,.5) 0 6px,transparent 14px),
- radial-gradient(circle at 88% 30%,rgba(228,87,77,.45) 0 5px,transparent 12px),
- radial-gradient(circle at 78% 72%,rgba(63,164,106,.4) 0 6px,transparent 14px),
- radial-gradient(circle at 20% 82%,rgba(127,200,232,.4) 0 5px,transparent 12px),
- linear-gradient(180deg,#FFF3DC 0,#FFFBF4 260px,#F7EBD2 100%)!important;background-attachment:fixed!important}
+ radial-gradient(560px 380px at 6% 0%,rgba(179,38,30,.30),transparent 70%),
+ radial-gradient(640px 440px at 98% 4%,rgba(20,83,45,.34),transparent 70%),
+ radial-gradient(720px 480px at 50% 112%,rgba(243,210,122,.42),transparent 70%),
+ radial-gradient(circle at 14% 24%,rgba(243,210,122,.65) 0 7px,transparent 16px),
+ radial-gradient(circle at 90% 34%,rgba(228,87,77,.55) 0 6px,transparent 14px),
+ radial-gradient(circle at 80% 76%,rgba(63,164,106,.5) 0 7px,transparent 16px),
+ radial-gradient(circle at 18% 86%,rgba(179,38,30,.4) 0 6px,transparent 14px),
+ linear-gradient(135deg,#F9DFC0 0,#F6EBCB 42%,#D9E7CC 100%)!important;background-attachment:fixed!important}
 html:not(.orig) body::after{content:"";position:fixed;top:0;left:0;right:0;height:14px;z-index:998;opacity:.85;pointer-events:none;
  background:radial-gradient(circle at 10px 8px,#E4574D 0 4px,transparent 5px),radial-gradient(circle at 34px 14px,#F3D27A 0 4px,transparent 5px),radial-gradient(circle at 58px 8px,#3FA46A 0 4px,transparent 5px),radial-gradient(circle at 82px 14px,#7FC8E8 0 4px,transparent 5px);
  background-size:96px 14px;animation:xmasTwinkle 1.6s ease-in-out infinite alternate}
 @keyframes xmasTwinkle{from{opacity:.55;filter:brightness(.9)}to{opacity:1;filter:brightness(1.25) drop-shadow(0 0 6px rgba(243,210,122,.8))}}
 #xmasSnow{position:fixed;inset:0;z-index:997;pointer-events:none}
+#xmasTree{position:fixed;right:18px;bottom:56px;width:104px;height:140px;z-index:996;pointer-events:none;filter:drop-shadow(0 6px 14px rgba(14,59,38,.35));
+ background:radial-gradient(circle at 50% 32%,#F3D27A 0 4px,transparent 5px),radial-gradient(circle at 36% 52%,#E4574D 0 4px,transparent 5px),radial-gradient(circle at 64% 58%,#F3D27A 0 4px,transparent 5px),radial-gradient(circle at 44% 72%,#7FC8E8 0 4px,transparent 5px),radial-gradient(circle at 68% 82%,#E4574D 0 4px,transparent 5px),radial-gradient(circle at 30% 86%,#F3D27A 0 4px,transparent 5px),linear-gradient(#1E6B45,#0E3B26);
+ clip-path:polygon(50% 0,62% 18%,56% 18%,70% 38%,62% 38%,78% 60%,68% 60%,86% 84%,58% 84%,58% 100%,42% 100%,42% 84%,14% 84%,32% 60%,22% 60%,38% 38%,30% 38%,44% 18%,38% 18%)}
+#xmasTree::before{content:"★";position:absolute;left:50%;top:-24px;transform:translateX(-50%);color:#F3D27A;font-size:24px;text-shadow:0 0 12px rgba(243,210,122,.95)}
+html.orig #xmasTree{display:none}
 #xmasToggle{position:fixed;right:14px;bottom:14px;z-index:1000;border:2px solid #B3261E;background:#14532D;color:#FFF6E0;border-radius:99px;padding:8px 14px;font-weight:800;font-size:13px;cursor:pointer;box-shadow:0 4px 14px rgba(20,83,45,.35)}
 html.orig #xmasToggle{background:#fff;color:#1E2622;border-color:#D5DCD8;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 /* 원래 테마로 되돌리기 */
@@ -562,7 +567,7 @@ html.orig .nav [aria-current="page"]{background:#2A5E49!important;color:#fff!imp
    var c=document.getElementById('xmasSnow');if(c)c.style.display=orig()?'none':'block';}
  var btn=document.createElement('button');btn.id='xmasToggle';btn.type='button';
  btn.onclick=function(){try{localStorage.setItem(KEY,orig()?'xmas':'orig')}catch(e){}apply();};
- if(window.top===window)document.body.appendChild(btn);
+ if(window.top===window){document.body.appendChild(btn);var tr=document.createElement('div');tr.id='xmasTree';document.body.appendChild(tr);}
  // 눈 내리기
  var cv=document.createElement('canvas');cv.id='xmasSnow';document.body.appendChild(cv);
  var ctx=cv.getContext('2d'),flakes=[];
