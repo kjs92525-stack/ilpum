@@ -628,3 +628,11 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:8px;z-index:6
 .nav button[aria-current="page"]{background:#14532D;color:#FFF3D6}
 .btn.ink{background:#14532D;border-color:#14532D;color:#FFF3D6}
 .vh h1{color:#1A2E22}
+
+/* 크리스마스 메뉴 */
+.side{background-color:#0E3B26;background-image:radial-gradient(rgba(255,255,255,.35) 1.2px,transparent 1.3px),radial-gradient(rgba(255,255,255,.22) 1px,transparent 1.1px);background-size:46px 46px,30px 30px;background-position:0 0,14px 20px;border-right:3px solid #B3261E;color:#FFF6E0}
+.side .brand b{color:#FFF6E0}.side .brand small,.side .foot{color:#A9C6B2}
+.side .nav button{color:#EAF3E4}.side .nav button:hover{background:rgba(255,255,255,.12)}
+.side .nav button[aria-current="page"]{background:#B3261E;color:#FFF6E0;box-shadow:inset 3px 0 0 #F3D27A}
+.side .store{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.25);color:#FFF6E0}.side .store small{color:#A9C6B2}
+.side .nav .sep{background:rgba(255,255,255,.2)}
