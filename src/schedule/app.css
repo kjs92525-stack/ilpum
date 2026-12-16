@@ -580,3 +580,37 @@ body.pm-on #pm{display:block;position:fixed;inset:0;z-index:90;background:#e9e6e
 .dw-rz-r{position:absolute;left:0;bottom:-5px;height:10px;width:100%;cursor:row-resize;z-index:5;touch-action:none}
 .dw-rz-c:hover,.dw-rz-r:hover{background:#345d4355}
 body.dw-rz-col,body.dw-rz-col *{cursor:col-resize!important;user-select:none} body.dw-rz-row,body.dw-rz-row *{cursor:row-resize!important;user-select:none}
+
+/* 원장에 남은 화면 높이를 모두 배정한다. */
+#main:has(.dw-workspace){padding:8px 10px;max-width:none}
+.dw-workspace{display:flex;flex-direction:column;height:calc(100dvh - 16px);gap:6px}
+.dw-workspace>*{flex:none;min-width:0}
+.dw-workspace .dw-scroll{flex:1;max-height:none;border-radius:8px}
+.dw-workspace .dw-heading{margin:0;gap:6px}
+.dw-heading h1 small{font-size:14px;color:#496652}
+.dw-workspace .dw-tools,.dw-workspace .dw-toolbar{padding:6px 9px;margin:0;gap:6px;border-radius:10px}
+.dw-workspace .dw-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.dw-workspace .dw-tools>*{margin:0}
+.dw-workspace .dw-months,.dw-workspace .dw-results{flex-basis:100%}
+.dw-workspace .dw-months button{flex:1;padding:6px 4px;white-space:nowrap}
+.dw-workspace .dw-tool-bottom{padding-top:5px}
+.dw-workspace .btn,.dw-workspace .dw-searchbar input,.dw-workspace .dw-yearbar select{min-height:34px;padding:6px 10px}
+.dw-workspace .dw-searchbar input{width:220px}
+.dw-info{display:flex;align-items:start;gap:12px;font-size:13px}
+.dw-info .dw-selection{order:-1;margin:0;white-space:nowrap}
+.dw-guide summary{cursor:pointer;color:#345d43;line-height:25px}
+.dw-guide p{margin:2px 0}
+.dw-workspace [data-dw=wide]{background:#345d43;color:white}
+.dw-workspace [data-dw=tools],.dw-wide [data-dw=menu],.dw-wide .dw-tools,.dw-wide .dw-tool-row:first-child,.dw-wide .dw-tool-group{display:none}
+.dw-wide .dw-tool-bottom{border:0;padding:0}
+.dw-wide .dw-toolbar{padding:0;border:0;background:none;box-shadow:none}
+@media(max-width:860px){
+  html:not(.embed) .dw-workspace{height:calc(100dvh - 90px)}
+  .dw-workspace:not(.dw-wide) [data-dw=tools]{display:inline-flex}
+  .dw-workspace:not(.dw-expanded) .dw-tools,.dw-workspace:not(.dw-expanded) .dw-tool-row:first-child,.dw-workspace:not(.dw-expanded) .dw-tool-group{display:none}
+  .dw-workspace .dw-tool-bottom{border:0;padding:0}
+  .dw-workspace .dw-heading>div:first-child{flex-basis:100%}
+  .dw-workspace .dw-heading .btn{padding:7px;font-size:12px}
+  .dw-workspace .dw-months{display:grid;grid-template-columns:repeat(6,1fr)}
+  .dw-workspace .dw-save-group{width:100%}
+}

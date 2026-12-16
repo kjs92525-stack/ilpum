@@ -42,13 +42,17 @@ async def main():
         assert not await pg.locator('.side').is_visible()
         await pg.locator('[data-dw=menu]').click()
         assert await pg.locator('.side').is_visible()
-        # 빈 곳을 누르면 왼쪽 메뉴 숨김(버튼·표 칸은 아님)
+        # 빈 곳을 누르면 넓게 보기(버튼·표 칸은 아님)
         await pg.locator('[data-dwr="1"][data-dwc="1"]').click()
         assert await pg.locator('.side').is_visible()
-        await pg.locator('.dw-heading h1').click()
+        await pg.locator('.dw-scroll').click(position={'x':80,'y':350})
         assert not await pg.locator('.side').is_visible()
-        assert '보이기' in await pg.locator('[data-dw=menu]').inner_text()
-        await pg.locator('[data-dw=menu]').click()
+        assert not await pg.is_visible('#dw-search')
+        assert await pg.inner_text('[data-dw=wide]') == '기본 보기'
+        await pg.locator('.dw-heading h1').click()
+        assert await pg.get_attribute('[data-dw=wide]', 'aria-pressed') == 'true'
+        await pg.click('[data-dw=wide]')
+        assert await pg.is_visible('#dw-search')
         assert await pg.locator('.side').is_visible()
         assert await pg.locator('[data-dwr="1"][data-dwc="1"]').evaluate('(e)=>getComputedStyle(e).fontSize')=='17px'
         await pg.evaluate("()=>{window.pdfTexts=[];const old=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...a){pdfTexts.push(t);return old.call(this,t,...a)}}")
@@ -93,7 +97,23 @@ async def main():
         assert await pg.evaluate('dwSheet().rows[1][4]')=='120,000'
         await pg.locator('[data-dw=amount]').click()
         assert await pg.locator('[data-dwr="1"][data-dwc="4"]').inner_text()=='120,000'
+        await pg.set_viewport_size({'width':1366,'height':768})
+        grid = pg.locator('.dw-scroll')
+        normal = await grid.bounding_box()
+        assert normal['height'] > 400
+        await pg.click('[data-dw=wide]')
+        wide = await grid.bounding_box()
+        assert wide['height'] > 600 and wide['width'] > normal['width']
+        assert await pg.is_visible('[data-dw=save]')
+        await pg.click('[data-dw=wide]')
+        assert await pg.is_visible('.side') and await pg.is_visible('#dw-search')
         await pg.set_viewport_size({'width':390,'height':844})
+        assert (await grid.bounding_box())['height'] > 500
+        assert not await pg.is_visible('#dw-search')
+        await pg.click('[data-dw=tools]')
+        assert await pg.is_visible('#dw-search') and await pg.is_visible('[data-dw=add]')
+        assert await pg.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        await pg.click('[data-dw=tools]')
         assert await pg.evaluate('document.documentElement.scrollWidth<=innerWidth')
         assert not errors,errors
         await b.close()

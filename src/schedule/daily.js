@@ -1,5 +1,5 @@
 /* 일용직 원장: 개인정보는 공개 HTML 대신 기존 pay RLS로 보호되는 행에만 보관. */
-const DW={sheet:null,year:null,store:null,a:null,b:null,drag:null,drafts:new Map(),busy:false,auto:{timer:null,saving:false,fail:0,at:''},search:'',hits:[],target:null,searchTimer:null,hideAmount:false,people:null,menuHidden:false};
+const DW={sheet:null,year:null,store:null,a:null,b:null,drag:null,drafts:new Map(),busy:false,auto:{timer:null,saving:false,fail:0,at:''},search:'',hits:[],target:null,searchTimer:null,hideAmount:false,people:null,menuHidden:false,wide:false,mobileTools:false};
 const dwClone=x=>JSON.parse(JSON.stringify(x));
 const dwKey=()=>APP.sid+'|'+DW.sheet;
 const dwSheets=()=>Object.keys(APP.D.pay||{}).filter(k=>k.startsWith('daily:')).sort();
@@ -139,16 +139,22 @@ function vDaily(){
   if(!s) return `<div class="vh dw-heading"><h1>일용직근무자</h1>${payToggle()}</div>${dwMonthTools()}<div class="card empty"><b>${DW.year}년에 등록된 원장이 없어요</b>원하는 월의 + 버튼을 눌러 새로 만든 뒤 필요한 사람만 복사해 추가하세요.</div>`;
   const visible=dwVisibleCols(s);
   const hitRows=new Set(DW.hits.filter(h=>h.key===DW.sheet).map(h=>h.r));
-  return `<div class="vh dw-heading"><div><h1>일용직근무자</h1><div class="sub">월별 근무 기록 · 칸을 두 번 누르면 수정할 수 있어요</div></div><span class="sp"></span>${payToggle()}<button class="btn" data-dw="menu" aria-pressed="${DW.menuHidden}">${DW.menuHidden?'왼쪽 메뉴 보이기':'왼쪽 메뉴 숨기기'}</button></div>
+  return `<section class="dw-workspace ${DW.wide?'dw-wide':''} ${DW.mobileTools?'dw-expanded':''}">
+    <div class="vh dw-heading"><div><h1>일용직근무자 <small>${esc(s.name)}</small></h1></div>
+      ${payToggle()}
+      <button class="btn" data-dw="menu" aria-pressed="${DW.menuHidden}">${DW.menuHidden?'왼쪽 메뉴 보이기':'왼쪽 메뉴 숨기기'}</button>
+      <button class="btn" data-dw="tools" aria-expanded="${DW.mobileTools}">${DW.mobileTools?'도구 접기':'검색·월·편집'}</button>
+      <button class="btn" data-dw="wide" aria-pressed="${DW.wide}">${DW.wide?'기본 보기':'표 넓게 보기'}</button>
+    </div>
     ${dwMonthTools()}
     <div class="card dw-toolbar">
     <div class="dw-tool-row"><div class="dw-tool-group" role="group" aria-label="범위 선택과 편집"><button class="btn" data-dw="all">전체 선택</button><button class="btn" data-dw="clear">선택 해제</button><button class="btn" data-dw="copy" ${DW.busy||!dwRange()?'disabled':''}>선택 범위 복사</button><button class="btn" data-dw="add" ${DW.busy?'disabled':''}>+ 행 추가</button></div><div class="dw-tool-group dw-view-group"><button class="btn" data-dw="amount" aria-pressed="${DW.hideAmount}">${DW.hideAmount?'신고금액 보이기':'신고금액 숨기기'}</button></div></div>
     <div class="dw-tool-row dw-tool-bottom"><div class="dw-tool-group" role="group" aria-label="사람 복사"><button class="btn" data-dw="copypeople" ${DW.busy||!dwRange()?'disabled':''}>선택한 사람 복사</button><button class="btn" data-dw="pastepeople" ${DW.busy||!DW.people||DW.people.sid!==APP.sid?'disabled':''}>복사한 사람 추가${DW.people?.sid===APP.sid?' ('+DW.people.rows.length+'명)':''}</button></div><div class="dw-save-group"><span id="dw-status" role="status">${DW.busy?'저장 중…':DW.auto.saving?'자동 저장 중…':DW.drafts.has(dwKey())?(DW.auto.fail?'저장 실패 · 잠시 뒤 다시 저장해요':'수정됨 · 곧 자동 저장'):DW.auto.at?`자동 저장됨 ${DW.auto.at}`:'저장됨'}</span>
     <button class="btn" data-dw="save" ${DW.busy?'disabled':''}>저장</button><button class="btn pri" data-dw="pdf" ${DW.busy||!dwRange()?'disabled':''}>선택 범위 PDF</button></div></div></div>
-    <p class="help dw-help">드래그 선택 후 Ctrl+C 복사 / Ctrl+V 붙여넣기 · 버튼으로도 복사 가능 · 더블클릭 수정 · Tab 오른쪽 / Enter 아래쪽 · Alt+Enter 줄바꿈. 사람 복사는 기본정보만 가져와요. PDF는 신고 불가능한 행과 숨긴 신고금액 열을 제외해요. 수정 후 ‘저장’을 누르세요.</p>
-    <div class="dw-selection" id="dw-range" aria-live="polite">${dwRangeText()}</div>
+    <div class="dw-info"><details class="dw-guide"><summary>사용법</summary><p class="help dw-help">드래그 선택 후 Ctrl+C 복사 / Ctrl+V 붙여넣기 · 버튼으로도 복사 가능 · 더블클릭 수정 · Tab 오른쪽 / Enter 아래쪽 · Alt+Enter 줄바꿈. 사람 복사는 기본정보만 가져와요. PDF는 신고 불가능한 행과 숨긴 신고금액 열을 제외해요. 편집을 마치면 자동 저장됩니다.</p></details>
+    <div class="dw-selection" id="dw-range" aria-live="polite">${dwRangeText()}</div></div>
     <div class="dw-scroll" tabindex="0" role="region" aria-label="일용직근무자 표"><table class="dw-grid" role="grid" aria-label="${esc(s.name)} 일용직근무자"><colgroup><col style="width:44px">${visible.map(c=>`<col data-dw-cw="${c}" style="width:${dwColPx(s,c)}px">`).join('')}</colgroup>
-    <thead><tr><th></th>${visible.map(c=>`<th data-dw-col="${c}" tabindex="0" role="button" aria-label="${dwCol(c)}열 전체 선택">${dwCol(c)}<span class="dw-rz-c" data-rzc="${c}" title="끌어서 열 너비 바꾸기 · 두 번 누르면 원래대로" aria-hidden="true"></span></th>`).join('')}</tr></thead><tbody>${s.rows.map((row,r)=>`<tr class="${hitRows.has(r)?'dw-search-hit':''} ${DW.target?.key===DW.sheet&&DW.target?.r===r?'dw-search-current':''}" ${s.heights?.[r]?`style="height:${s.heights[r]}px"`:''}><th data-dw-row="${r}" tabindex="0" role="button" aria-label="${r+1}행 전체 선택">${r+1}<span class="dw-rz-r" data-rzr="${r}" title="끌어서 행 높이 바꾸기 · 두 번 누르면 원래대로" aria-hidden="true"></span></th>${visible.map(c=>`<td data-dwr="${r}" data-dwc="${c}" style="${dwStyle(s,r,c)}" aria-selected="${dwContains(r,c)}" class="${dwContains(r,c)?'dw-selected':''} ${[2,3,7].includes(c)?'dw-compact':''}">${dwCellText(row,r,c,hitRows.has(r))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    <thead><tr><th></th>${visible.map(c=>`<th data-dw-col="${c}" tabindex="0" role="button" aria-label="${dwCol(c)}열 전체 선택">${dwCol(c)}<span class="dw-rz-c" data-rzc="${c}" title="끌어서 열 너비 바꾸기 · 두 번 누르면 원래대로" aria-hidden="true"></span></th>`).join('')}</tr></thead><tbody>${s.rows.map((row,r)=>`<tr class="${hitRows.has(r)?'dw-search-hit':''} ${DW.target?.key===DW.sheet&&DW.target?.r===r?'dw-search-current':''}" ${s.heights?.[r]?`style="height:${s.heights[r]}px"`:''}><th data-dw-row="${r}" tabindex="0" role="button" aria-label="${r+1}행 전체 선택">${r+1}<span class="dw-rz-r" data-rzr="${r}" title="끌어서 행 높이 바꾸기 · 두 번 누르면 원래대로" aria-hidden="true"></span></th>${visible.map(c=>`<td data-dwr="${r}" data-dwc="${c}" style="${dwStyle(s,r,c)}" aria-selected="${dwContains(r,c)}" class="${dwContains(r,c)?'dw-selected':''} ${[2,3,7].includes(c)?'dw-compact':''}">${dwCellText(row,r,c,hitRows.has(r))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
 }
 function dwContains(r,c){ const q=dwRange(); return !!q&&r>=q.r0&&r<=q.r1&&c>=q.c0&&c<=q.c1; }
 function dwPaint(){
@@ -367,10 +373,12 @@ function dwSetMenu(hidden){
   else document.documentElement.classList.toggle('dw-menu-hidden',hidden);
   const b=$('[data-dw="menu"]'); if(b){ b.setAttribute('aria-pressed',String(hidden)); b.textContent=hidden?'왼쪽 메뉴 보이기':'왼쪽 메뉴 숨기기'; }
 }
-// 빈 곳을 누르면 왼쪽 메뉴 숨김(2026-11-15 사용자: 보이게 하는 버튼은 있으니). 버튼·입력칸·표 칸·창 위는 제외
-const DW_NOT_BLANK='button,a,input,select,textarea,label,summary,[role="button"],[data-dw],[data-dw-month],[data-dw-hit],[data-dw-year],.dw-grid td,.dw-grid th,.dw-editor,.drawer,#drawer,dialog,.toast,.side,.mbar';
+// 빈 곳을 누르면 표 넓게 보기로 전환한다. 버튼·입력칸·표 칸·창 위는 제외
+const DW_NOT_BLANK='button,a,input,select,textarea,label,summary,[role="button"],[data-dw],[data-dw-month],[data-dw-hit],[data-dw-year],.dw-grid,.dw-editor,.drawer,#drawer,dialog,.toast,.side,.mbar';
 document.addEventListener('click',e=>{
-  if(APP.view==='daily'&&e.button===0&&e.target.closest('#main')&&!e.target.closest(DW_NOT_BLANK)&&!getSelection().toString()&&(!DW.menuHidden||EMBED)) dwSetMenu(true);
+  if(APP.view==='daily'&&e.button===0&&e.target.closest('#main')&&!e.target.closest(DW_NOT_BLANK)&&!getSelection().toString()&&!DW.wide&&!DW.busy){
+    $('.dw-workspace [data-dw="wide"]')?.click();
+  }
 },true);
 document.addEventListener('click',e=>{
   const header=e.target.closest('[data-dw-row],[data-dw-col]');
@@ -382,6 +390,19 @@ document.addEventListener('click',e=>{
   const a=e.target.closest('[data-dw]')?.dataset.dw; if(!a||DW.busy||!canPay()||!navAllowed('daily')) return;
   dwCommitEditor();
   if(a==='menu') dwSetMenu(!DW.menuHidden);
+  if(a==='wide'||a==='tools'){
+    const wide=a==='wide', key=wide?'wide':'mobileTools';
+    DW[key]=!DW[key];
+    if(wide){
+      if(DW.wide) DW.previousMenuHidden=DW.menuHidden;
+      dwSetMenu(DW.wide||DW.previousMenuHidden);
+    }
+    $('.dw-workspace').classList.toggle(wide?'dw-wide':'dw-expanded',DW[key]);
+    const btn=e.target.closest('[data-dw]');
+    btn.setAttribute(wide?'aria-pressed':'aria-expanded',String(DW[key]));
+    btn.textContent=wide?(DW.wide?'기본 보기':'표 넓게 보기'):(DW.mobileTools?'도구 접기':'검색·월·편집');
+    $('.dw-heading').scrollIntoView({block:'nearest'});
+  }
   if(a==='copypeople') dwCopyPeople();
   if(a==='pastepeople') dwPastePeople();
   if(a==='amount'){ DW.hideAmount=!DW.hideAmount; DW.a=DW.b=null; render(); }

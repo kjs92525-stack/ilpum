@@ -169,6 +169,7 @@ function render(){
   $$('#nav button,#mbar button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===APP.view?'page':'false'));
   const V={cards:vCards,cal:vCal,week:vWeek,month:vMonth,day:vDay,staff:vStaff,daily:vDaily,rules:vRules,me:vMe,hq:vHQ,set:vSet,acct:vAcct}[APP.view]||vCards;
   $('#main').innerHTML=V(); if(APP.view==='cal') calHi();
+  if((DW.wide||DW.menuHidden)&&!$('.dw-workspace')){ DW.wide=false; dwSetMenu(false); }
   if(EMBED&&window.parent!==window){ try{ window.parent.postMessage({type:'fr-state',view:APP.view,hq:isHQ(),edit:canEdit(),role:role()},'*'); }catch(e){} }
   if(APP.view==='hq'&&!APP.sum) loadSum();
 }
