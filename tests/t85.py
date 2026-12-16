@@ -25,7 +25,7 @@ async def main():
         w=[x for x in fixture.WRITES[before:] if x['id']=='daily:2026-11']
         assert w and w[-1]['data']['rows'][1][4]=='170,000', w
         assert '자동 저장됨' in await pg.locator('#dw-status').inner_text()
-        assert await pg.evaluate('document.activeElement.matches(".dw-scroll")')   # 화면을 다시 그리지 않아 키보드 그대로
+        assert await pg.evaluate('document.activeElement.matches(".dw-ready") && document.activeElement.closest("td").ariaSelected==="true"')   # 화면을 다시 그리지 않아 키보드 그대로
         # 실패하면 내용 유지 → 서버가 돌아오면 다시 저장
         fixture.FAIL=True
         await cell.dblclick(); await pg.locator('.dw-editor').fill('180,000'); await pg.locator('.dw-editor').press('Escape')

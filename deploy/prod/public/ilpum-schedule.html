@@ -535,6 +535,7 @@ body.pm-on #pm{display:block;position:fixed;inset:0;z-index:90;background:#e9e6e
 .dw-grid td{position:relative;user-select:none;touch-action:none;cursor:cell}
 .dw-grid td.dw-selected{box-shadow:inset 0 0 0 1.5px #83a38b}
 .dw-grid td.dw-selected:after{content:'';position:absolute;inset:0;background:#6f947815;pointer-events:none}
+.dw-grid .dw-ready{position:absolute;inset:0;width:1px;height:1px;min-height:0;padding:0;border:0;opacity:0;pointer-events:none;resize:none}
 .dw-grid td:has(.dw-editor){padding:0;z-index:2;overflow:visible}
 .dw-grid .dw-editor{display:block;box-sizing:border-box;width:100%;min-width:108px;min-height:36px;border:2px solid #347354;border-radius:2px;resize:none;font:inherit;font-size:16px;line-height:22px;padding:4px 5px;background:#f4fff6;color:#142e20;caret-color:#142e20;outline:0;user-select:text;touch-action:auto;overflow:auto}
 .dw-editor::selection{background:#b5dfc7;color:#142e20}
@@ -1848,7 +1849,7 @@ function vDaily(){
     <div class="dw-tool-row"><div class="dw-tool-group" role="group" aria-label="범위 선택과 편집"><button class="btn" data-dw="all">전체 선택</button><button class="btn" data-dw="clear">선택 해제</button><button class="btn" data-dw="copy" ${DW.busy||!dwRange()?'disabled':''}>선택 범위 복사</button><button class="btn" data-dw="add" ${DW.busy?'disabled':''}>+ 행 추가</button></div><div class="dw-tool-group dw-view-group"><button class="btn" data-dw="amount" aria-pressed="${DW.hideAmount}">${DW.hideAmount?'신고금액 보이기':'신고금액 숨기기'}</button></div></div>
     <div class="dw-tool-row dw-tool-bottom"><div class="dw-tool-group" role="group" aria-label="사람 복사"><button class="btn" data-dw="copypeople" ${DW.busy||!dwRange()?'disabled':''}>선택한 사람 복사</button><button class="btn" data-dw="pastepeople" ${DW.busy||!DW.people||DW.people.sid!==APP.sid?'disabled':''}>복사한 사람 추가${DW.people?.sid===APP.sid?' ('+DW.people.rows.length+'명)':''}</button></div><div class="dw-save-group"><span id="dw-status" role="status">${DW.busy?'저장 중…':DW.auto.saving?'자동 저장 중…':DW.drafts.has(dwKey())?(DW.auto.fail?'저장 실패 · 잠시 뒤 다시 저장해요':'수정됨 · 곧 자동 저장'):DW.auto.at?`자동 저장됨 ${DW.auto.at}`:'저장됨'}</span>
     <button class="btn" data-dw="save" ${DW.busy?'disabled':''}>저장</button><button class="btn pri" data-dw="pdf" ${DW.busy||!dwRange()?'disabled':''}>선택 범위 PDF</button></div></div></div>
-    <div class="dw-info"><details class="dw-guide"><summary>사용법</summary><p class="help dw-help">드래그 선택 후 Ctrl+C 복사 / Ctrl+V 붙여넣기 · 버튼으로도 복사 가능 · 아래 빈 행에 입력하면 새 행이 자동으로 생겨요 · 더블클릭 수정 · Tab 오른쪽 / Enter 아래쪽 · Alt+Enter 줄바꿈. 사람 복사는 기본정보만 가져와요. PDF는 신고 불가능한 행과 숨긴 신고금액 열을 제외해요. 편집을 마치면 자동 저장됩니다.</p></details>
+    <div class="dw-info"><details class="dw-guide"><summary>사용법</summary><p class="help dw-help">드래그 선택 후 Ctrl+C 복사 / Ctrl+V 붙여넣기 · 버튼으로도 복사 가능 · 아래 빈 행에 입력하면 새 행이 자동으로 생겨요 · 더블클릭 수정 · 방향키로 입력 확정 후 셀 이동 · Tab 오른쪽 / Enter 아래쪽 · Alt+Enter 줄바꿈. 사람 복사는 기본정보만 가져와요. PDF는 신고 불가능한 행과 숨긴 신고금액 열을 제외해요. 편집을 마치면 자동 저장됩니다.</p></details>
     <div class="dw-selection" id="dw-range" aria-live="polite">${dwRangeText()}</div></div>
     <div class="dw-scroll" tabindex="0" role="region" aria-label="일용직근무자 표"><table class="dw-grid" role="grid" aria-label="${esc(s.name)} 일용직근무자"><colgroup><col style="width:44px">${visible.map(c=>`<col data-dw-cw="${c}" style="width:${dwColPx(s,c)}px">`).join('')}</colgroup>
     <thead><tr><th></th>${visible.map(c=>`<th data-dw-col="${c}" tabindex="0" role="button" aria-label="${dwCol(c)}열 전체 선택">${dwCol(c)}<span class="dw-rz-c" data-rzc="${c}" title="끌어서 열 너비 바꾸기 · 두 번 누르면 원래대로" aria-hidden="true"></span></th>`).join('')}</tr></thead><tbody>${Array.from({length:dwRowCount(s)},(_,r)=>dwRowHtml(s,r,visible,hitRows.has(r))).join('')}</tbody></table></div></section>`;
@@ -1861,11 +1862,20 @@ function dwPaint(){
 }
 function dwDirty(){ dwAutoSoon(); dwStatus(); }
 function dwCommitEditor(){ $('.dw-editor')?.dwCommit?.(); }
-function dwFocusCell(r,c,edit=false){
-  DW.a=DW.b={r,c}; dwPaint();
+const DW_ARROWS={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]};
+function dwMoveArrow(r,c,key,extend=false){
+  const [dr,dc]=DW_ARROWS[key], s=dwSheet(), cols=dwVisibleCols(s);
+  const row=Math.max(0,Math.min(dwRowCount(s)-1,r+dr));
+  const col=Math.max(0,Math.min(cols.length-1,cols.indexOf(c)+dc));
+  dwFocusCell(row,cols[col],false,extend);
+}
+function dwFocusCell(r,c,edit=false,extend=false){
+  DW.b={r,c};
+  if(!extend) DW.a=DW.b;
+  dwPaint();
   const td=$(`.dw-grid td[data-dwr="${r}"][data-dwc="${c}"]`);
   td?.scrollIntoView({block:'nearest',inline:'nearest'});
-  if(edit) dwEdit(td); else $('.dw-scroll')?.focus({preventScroll:true});
+  if(edit) dwEdit(td); else dwReady();
 }
 function dwStep(r,c,key,reverse,edit){
   const s=dwSheet(),cols=dwVisibleCols(s),last=cols.length-1,dir=reverse?-1:1;
@@ -1877,25 +1887,46 @@ function dwStep(r,c,key,reverse,edit){
   }else r=Math.max(0,Math.min(dwRowCount(s)-1,r+dir));
   dwFocusCell(r,c,edit);
 }
-function dwEdit(td,initial){
+// 첫 글자를 keydown의 물리 키로 추측하지 않고, 선택 시부터 실제 입력칸으로 IME 조합을 받는다.
+function dwReady(){
+  const box=$('.dw-scroll');
+  if(!box||!DW.b) return;
+  const td=box.querySelector(`td[data-dwr="${DW.b.r}"][data-dwc="${DW.b.c}"]`);
+  if(!td||DW.touch||DW.busy||!canPay()){ box.focus({preventScroll:true}); return; }
+  if(td.querySelector('.dw-ready')) return;
+  const input=document.createElement('textarea');
+  input.className='dw-ready'; input.tabIndex=-1; input.spellcheck=false;
+  input.setAttribute('aria-label',dwCol(DW.b.c)+(DW.b.r+1)+' 입력');
+  input.addEventListener('blur',()=>{ if(input.matches('.dw-ready')) input.remove(); });
+  input.addEventListener('input',()=>{ if(input.matches('.dw-ready')&&input.value) dwEdit(td,input); });
+  td.append(input); input.focus({preventScroll:true});
+}
+function dwEdit(td,pending){
   if(!td||DW.busy||!canPay()||!navAllowed('daily')||$('.dw-editor')) return;
   const r=+td.dataset.dwr,c=+td.dataset.dwc,old=dwSheet().rows[r]?.[c]||'';
-  const input=document.createElement('textarea'); input.className='dw-editor'; input.value=initial??old; input.setAttribute('aria-label',`${dwCol(c)}${r+1} 수정`);
   const height=Math.max(36,td.clientHeight);
+  const input=pending||document.createElement('textarea');
+  if(!pending){ input.value=old; td.textContent=''; td.append(input); }
+  else for(const node of [...td.childNodes]) if(node!==input) node.remove();
+  input.className='dw-editor'; input.setAttribute('aria-label',`${dwCol(c)}${r+1} 수정`);
+
   input.rows=1;
   function fit(){
     input.style.height=height+'px';
     input.style.height=Math.max(height,Math.min(180,input.scrollHeight+4))+'px';
   }
   input.addEventListener('input',fit);
-  td.textContent=''; td.append(input); fit(); input.scrollIntoView({block:'nearest',inline:'nearest'}); input.focus({preventScroll:true}); if(initial==null) input.select();
+  fit(); input.scrollIntoView({block:'nearest',inline:'nearest'}); input.focus({preventScroll:true}); if(!pending) input.select();
   let done=false;
   const finish=cancel=>{ if(done) return; done=true; const v=cancel?old:input.value; if(v!==old){ const s=dwDraft(); dwEnsureRow(s,r)[c]=v; dwExtendGrid(s); dwDirty(); } input.remove(); td.textContent=v; td.setAttribute('style',dwStyle(dwSheet(),r,c)); };
   input.dwCommit=()=>finish(false);
   input.addEventListener('blur',()=>finish(false));
   input.addEventListener('keydown',e=>{
     e.stopPropagation(); if(e.key!=='Tab'&&(e.isComposing||e.keyCode===229)) return; // 한글 조합 확정 Enter는 이동하지 않음
-    if(e.key==='Escape'){ e.preventDefault(); finish(true); $('.dw-scroll')?.focus({preventScroll:true}); }
+    if(e.key==='Escape'){ e.preventDefault(); finish(true); dwReady(); }
+    else if(DW_ARROWS[e.key]&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+      e.preventDefault(); finish(false); dwMoveArrow(r,c,e.key);
+    }
     else if((e.key==='Enter'&&!e.altKey)||e.key==='Tab'){ e.preventDefault(); finish(false); dwStep(r,c,e.key,e.shiftKey,true); }
     else if(e.key==='Enter'&&e.altKey){ e.preventDefault(); input.setRangeText('\n',input.selectionStart,input.selectionEnd,'end'); fit(); }
   });
@@ -1990,7 +2021,7 @@ function dwPasteRows(rows){
     s.rows[r][c]=single?rows[0][0]:(rows[r-q.r0][i]??'');
   }
 
-  DW.a={r:q.r0,c:q.c0}; DW.b={r:r1,c:c1}; render(); dwPaint(); $('.dw-scroll')?.focus({preventScroll:true});
+  DW.a={r:q.r0,c:q.c0}; DW.b={r:r1,c:c1}; render(); dwPaint(); dwReady();
 }
 
 // PDF는 브라우저 안에서만 생성. 외부 변환 서버로 개인정보를 보내지 않음.
@@ -2058,7 +2089,7 @@ function dwSelectHeader(el,extend=false){
     const c=+el.dataset.dwCol,anchor=extend&&q?q.c0:c;
     DW.a={r:0,c:anchor}; DW.b={r:s.rows.length-1,c};
   }
-  dwPaint(); $('.dw-scroll')?.focus({preventScroll:true});
+  dwPaint(); dwReady();
 }
 document.addEventListener('keydown',e=>{
   const h=e.target.closest('[data-dw-row],[data-dw-col]');
@@ -2111,7 +2142,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('dblclick',e=>{ const td=e.target.closest('.dw-grid td'); if(td) dwEdit(td); });
 document.addEventListener('pointerdown',e=>{
   const td=e.target.closest('.dw-grid td'); if(!td||e.target.closest('.dw-editor')||e.button!==0||DW.busy) return;
-  e.preventDefault(); const p={r:+td.dataset.dwr,c:+td.dataset.dwc}; if(!e.shiftKey||!DW.a) DW.a=p; DW.b=p; DW.drag={id:e.pointerId,x:e.clientX,y:e.clientY}; $('.dw-scroll').focus({preventScroll:true}); dwPaint(); requestAnimationFrame(dwDragFrame);
+  e.preventDefault(); DW.touch=e.pointerType==='touch'; const p={r:+td.dataset.dwr,c:+td.dataset.dwc}; if(!e.shiftKey||!DW.a) DW.a=p; DW.b=p; DW.drag={id:e.pointerId,x:e.clientX,y:e.clientY}; $('.dw-scroll').focus({preventScroll:true}); dwPaint(); requestAnimationFrame(dwDragFrame);
 });
 function dwDragFrame(){
   const d=DW.drag,box=$('.dw-scroll'); if(!d||!box) return;
@@ -2122,11 +2153,12 @@ function dwDragFrame(){
   requestAnimationFrame(dwDragFrame);
 }
 document.addEventListener('pointermove',e=>{ if(DW.drag&&DW.drag.id===e.pointerId){ DW.drag.x=e.clientX; DW.drag.y=e.clientY; } });
-document.addEventListener('pointerup',()=>DW.drag=null);
+document.addEventListener('pointerup',()=>{ if(DW.drag){ DW.drag=null; dwReady(); } });
 document.addEventListener('pointercancel',()=>DW.drag=null);
 window.addEventListener('blur',()=>DW.drag=null);
 document.addEventListener('keydown',e=>{
-  if(!e.target.matches('.dw-scroll')||DW.busy||!canPay()) return;
+  if(!e.target.matches('.dw-scroll,.dw-ready')||DW.busy||!canPay()) return;
+  if(e.isComposing||e.keyCode===229) return;
   if((e.ctrlKey||e.metaKey)&&e.key==='a'){ e.preventDefault(); $('[data-dw="all"]').click(); return; }
   if(!DW.b) return;
   // 스프레드시트처럼: Shift+Space = 선택한 행 전체, Ctrl+Space = 선택한 열 전체 (2026-11-15 사용자)
@@ -2135,18 +2167,35 @@ document.addEventListener('keydown',e=>{
     else if(!e.shiftKey){ DW.a={r:0,c:q.c0}; DW.b={r:s.rows.length-1,c:q.c1}; }
     else { DW.a={r:0,c:cols[0]}; DW.b={r:s.rows.length-1,c:cols.at(-1)}; }   // Ctrl+Shift+Space = 전체
     dwPaint(); return; }
-  const s=dwSheet(),arrows={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]};
-  if(arrows[e.key]){ e.preventDefault(); const [r,c]=arrows[e.key]; DW.b={r:Math.max(0,Math.min(dwRowCount(s)-1,DW.b.r+r)),c:dwVisibleCols(s)[Math.max(0,Math.min(dwVisibleCols(s).length-1,dwVisibleCols(s).indexOf(DW.b.c)+c))]}; if(!e.shiftKey) DW.a=DW.b; dwPaint(); $(`.dw-grid td[data-dwr="${DW.b.r}"][data-dwc="${DW.b.c}"]`)?.scrollIntoView({block:'nearest',inline:'nearest'}); }
+  const s=dwSheet();
+  if(DW_ARROWS[e.key]){ e.preventDefault(); dwMoveArrow(DW.b.r,DW.b.c,e.key,e.shiftKey); }
   else if(e.key==='Tab'||e.key==='Enter'){ e.preventDefault(); dwStep(DW.b.r,DW.b.c,e.key,e.shiftKey,true); }
-  else if(e.key==='F2'||(e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey)){ e.preventDefault(); dwEdit($(`.dw-grid td[data-dwr="${DW.b.r}"][data-dwc="${DW.b.c}"]`),e.key.length===1?e.key:undefined); }
-  else if(e.key==='Delete'||e.key==='Backspace'){ e.preventDefault(); const q=dwRange(); if(q.r0>=s.rows.length) return; const d=dwDraft(); for(let r=q.r0;r<=q.r1&&r<d.rows.length;r++) for(const c of dwVisibleCols(d).filter(c=>c>=q.c0&&c<=q.c1)) d.rows[r][c]=''; render(); }
+  else if(e.key==='F2'){ e.preventDefault(); dwEdit($(`.dw-grid td[data-dwr="${DW.b.r}"][data-dwc="${DW.b.c}"]`)); }
+  else if(e.key==='Delete'||e.key==='Backspace'){
+    e.preventDefault();
+    const q=dwRange();
+    if(q.r0>=s.rows.length) return;
+    // 기존 표와 포커스를 유지해 가로·세로 스크롤이 초기화되지 않도록 한다.
+    const d=dwDraft();
+    for(const td of $$('.dw-grid td.dw-selected')){
+      const r=+td.dataset.dwr,c=+td.dataset.dwc;
+      if(!d.rows[r]) continue;
+      d.rows[r][c]='';
+      for(const node of [...td.childNodes]) if(node!==e.target) node.remove();
+      td.setAttribute('style',dwStyle(d,r,c));
+    }
+    dwDirty();
+  }
+  else if(e.target.matches('.dw-scroll')&&e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+    dwEdit($(`.dw-grid td[data-dwr="${DW.b.r}"][data-dwc="${DW.b.c}"]`));
+  }
 });
 document.addEventListener('copy',e=>{
-  if(!e.target.matches('.dw-scroll')||!canPay()||!navAllowed('daily')||DW.busy) return;
+  if(!e.target.matches('.dw-scroll,.dw-ready')||!canPay()||!navAllowed('daily')||DW.busy) return;
   const data=dwCopyData(); if(!data) return; e.preventDefault(); e.clipboardData.setData('text/plain',data.text); e.clipboardData.setData('text/html',data.html);
 });
 document.addEventListener('paste',e=>{
-  if(!e.target.matches('.dw-scroll,.dw-editor')||!DW.b||DW.busy||!canPay()||!navAllowed('daily')) return;
+  if(!e.target.matches('.dw-scroll,.dw-ready,.dw-editor')||!DW.b||DW.busy||!canPay()||!navAllowed('daily')) return;
   const rows=dwParseTsv(e.clipboardData.getData('text/plain'));
   if(e.target.matches('.dw-editor')&&rows.length===1&&rows[0].length===1) return;
   e.preventDefault(); dwCommitEditor(); dwPasteRows(rows);

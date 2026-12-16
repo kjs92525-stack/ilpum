@@ -25,13 +25,24 @@ async def main():
         await editor.press('Enter')
         assert await editor.get_attribute('aria-label')=='B5 수정'
         assert await rows.count()==24
-        await editor.press('Escape')
+        await editor.dispatch_event('keydown', {'key':'ArrowRight','isComposing':True})
+        assert await editor.get_attribute('aria-label')=='B5 수정'
+        await editor.press('ArrowUp')
+        assert await pg.inner_text('#dw-range')=='B4:B4'
+        for key,ref in [('ArrowRight','C4'),('ArrowDown','C5'),('ArrowLeft','B5')]:
+            await pg.keyboard.press(key)
+            assert await pg.inner_text('#dw-range')==f'{ref}:{ref}'
+        await pg.keyboard.press('ArrowUp')
+        await pg.keyboard.press('F2')
+        await editor.fill('신규직원2')
+        await editor.press('ArrowRight')
+        assert await pg.inner_text('#dw-range')=='C4:C4'
         await pg.wait_for_function('DW.drafts.size===0',timeout=7000)
         saved=fixture.WRITES[-1]['data']['rows']
-        assert len(saved)==4 and saved[3][1]=='신규직원'
+        assert len(saved)==4 and saved[3][1]=='신규직원2'
         await pg.reload()
         await cell.wait_for()
-        assert await cell.inner_text()=='신규직원'
+        assert await cell.inner_text()=='신규직원2'
         assert await rows.count()==24
         await pg.click('[data-dwr="23"][data-dwc="1"]')
         await pg.keyboard.press('Delete')
