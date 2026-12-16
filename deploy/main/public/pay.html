@@ -10,10 +10,10 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#EEF1EF; --panel:#FFFFFF; --ink:#1E2622; --sub:#5E6B65; --line:#D5DCD8;
-  --accent:#7A3E12; --accent-ink:#FFFFFF; --warn:#B3261E; --warn-bg:#FBE3E0; --ok:#2F6B3F;
+  --bg:#FFFBF4; --panel:#FFFFFF; --ink:#1A2E22; --sub:#5A6B5E; --line:#E7DFC8;
+  --accent:#B3261E; --accent-ink:#FFFFFF; --warn:#B3261E; --warn-bg:#FBE3E0; --ok:#2F6B3F;
   --pm:#3C5A86; --edit:#FFF3D6; --edit-line:#C58A2A; --alba:#8A4A00;
-  --field:#FFFFFF; --field-line:#B9C4BE; color-scheme:light;
+  --field:#FFFFFF; --field-line:#D8C69A; color-scheme:light;
 }
 @media (prefers-color-scheme: dark){
   :root{
@@ -1377,6 +1377,8 @@ tfoot td{font-weight:700;border-top:2px solid #1E2622;border-bottom:0}
 a{color:inherit}
 .pbtn{position:fixed;right:16px;bottom:16px;padding:10px 18px;border:0;border-radius:8px;background:#7A3E12;color:#fff;font-size:15px;font-weight:600;cursor:pointer}
 @media print{body{background:#fff}.pbtn{display:none}.box{border:0;padding:0}.person{break-inside:avoid;margin-top:14px}}
+
+/* 크리스마스 테마 (가시성 우선) */body::before{content:"";position:fixed;top:0;left:0;right:0;height:8px;z-index:999;background:repeating-linear-gradient(90deg,#B3261E 0 28px,#F3D27A 28px 42px,#14532D 42px 70px,#F3D27A 70px 84px);pointer-events:none}
 </style></head><body><main>
 <h1>일품집 ${y}년 ${+m}월 급여 명세</h1>
 <p class="meta">선택한 ${names.length}명 · 만든 날 ${ds(new Date())} · 종일 ${pay.fullH}시간 / 오후 ${pay.pmH}시간 기준</p>

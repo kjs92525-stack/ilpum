@@ -10,8 +10,8 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#EEF1EF; --panel:#FFFFFF; --ink:#1E2622; --sub:#5E6B65; --line:#D5DCD8; --soft:#F4F6F5;
-  --accent:#7A3E12; --accent-ink:#FFFFFF; --warn:#B3261E; --warn-bg:#FBE3E0; --ok:#2F6B3F; --ok-bg:#E1F0E4; --tight:#B36B00; --tight-bg:#FFF1D6;
+  --bg:#FFFBF4; --panel:#FFFFFF; --ink:#1A2E22; --sub:#5A6B5E; --line:#E7DFC8; --soft:#F6EFDB;
+  --accent:#B3261E; --accent-ink:#FFFFFF; --warn:#B3261E; --warn-bg:#FBE3E0; --ok:#2F6B3F; --ok-bg:#E1F0E4; --tight:#B36B00; --tight-bg:#FFF1D6;
   --res:#B3261E; --res-bg:#FFF1EF; --soon:#9A6A00; --soon-bg:#FFF8E6; --use:#2F6B3F; --use-bg:#E4F2E7; --past:#8A9690;
   --field:#FFFFFF; --field-line:#B9C4BE; color-scheme:light;
 }
@@ -411,7 +411,7 @@ html.th-navy .grp{border-left-color:#3f4675}
     <button class="btn" id="resUndo" disabled title="Ctrl+Z">↶ 실행 취소</button>
     <button class="btn" id="resRedo" disabled title="Ctrl+Y / Ctrl+Shift+Z">↷ 다시 실행</button>
     <button class="btn" id="trashBtn" title="지운 예약을 다시 볼 수 있어요">휴지통</button>
-    <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 1216-1332</small>
+    <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 1216-1636</small>
     <button class="battg" id="battBtn" type="button"><span class="bbody"><span class="bfill"></span></span><span class="blbl">배터리</span></button>
   </div>
 
@@ -1787,7 +1787,9 @@ function printDay(from,to,fitOne){
     #printRoot .c{text-align:center} #printRoot .tb{font-weight:700}
     #printRoot tr.done td{color:#777;text-decoration:line-through} #printRoot tr.done td:last-child{text-decoration:none}
     #printRoot tr{break-inside:avoid}
-  </style><div class="pg">
+  
+/* 크리스마스 테마 (가시성 우선) */body::before{content:"";position:fixed;top:0;left:0;right:0;height:8px;z-index:999;background:repeating-linear-gradient(90deg,#B3261E 0 28px,#F3D27A 28px 42px,#14532D 42px 70px,#F3D27A 70px 84px);pointer-events:none}
+</style><div class="pg">
   <h1>일품집 예약 — ${dd.getMonth()+1}월 ${dd.getDate()}일 (${DOW[dd.getDay()]})${rng}</h1>
   <div class="sub">전체 ${list.filter(x=>!isCxl(x)).length}팀 · ${list.filter(x=>!isCxl(x)).reduce((a,x)=>a+people(x.pp),0)}명 · 도착 ${list.filter(x=>x.done).length}팀${list.some(isCxl)?` · 취소 ${list.filter(isCxl).length}팀`:''} · 출력 ${fromMin(nowMin())}</div>
   <table><colgroup><col class="w1"><col class="w2"><col class="w3"><col class="w4"><col><col class="w6"></colgroup><thead><tr><th>시간</th><th>이름</th><th>인원</th><th>테이블</th><th>요청사항</th><th>도착</th></tr></thead><tbody>${rows}</tbody></table></div>`;
