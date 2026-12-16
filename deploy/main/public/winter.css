@@ -66,6 +66,21 @@ html.winter #themeBtn {display:none}
     --amber:var(--accent); --amber-ink:#fff; --amber-soft:#fce7e8; --amber-deep:#801328;
   }
 
+  html.winter .winter-art.schedule-holiday {display:none}
+  html.winter #main:has(>.schedule-card-layout) {container:schedule / inline-size}
+  @container schedule (min-width:1120px) {
+    html.winter .schedule-card-layout {
+      display:grid;grid-template-columns:minmax(0,920px) minmax(205px,1fr);
+      gap:18px;align-items:start;
+    }
+    html.winter .winter-art.schedule-holiday {
+      display:block;width:100%;max-width:360px;aspect-ratio:320/440;justify-self:center;
+      border:1px solid #c5a571;border-radius:18px;overflow:hidden;
+      background:#12362f var(--schedule-holiday-art,none) center / cover no-repeat;
+      box-shadow:0 6px 18px #50391f18;
+    }
+  }
+
   /* Schedule headers stay light so weekday and status colors keep their contrast. */
   html.winter #app :is(.cards,.board,.cal,.hcal) {
     --ink:#302116; --ink2:#39281b; --sub:#513b27; --bad:#823a30; --pm:#285479;

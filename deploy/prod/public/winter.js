@@ -64,8 +64,7 @@
 
   const animatedScenes = scenes.filter(canvas=>!['eve','reserve-tree'].includes(canvas.id));
 
-  function draw(canvas, time) {
-    const w = canvas.clientWidth, h = canvas.clientHeight;
+  function draw(canvas, time, w = canvas.clientWidth, h = canvas.clientHeight) {
     if (!w || !h) return;
     const scale = Math.min(2, devicePixelRatio);
     if (canvas.width !== Math.round(w * scale)) canvas.width = Math.round(w * scale);
@@ -163,6 +162,69 @@
         }
         jewel(x,y,4,false);
       }
+    }
+    if (canvas.id==='schedule-holiday-art') {
+      const sky = c.createLinearGradient(0,0,0,h);
+      sky.addColorStop(0,'#102a29');
+      sky.addColorStop(.67,'#37615a');
+      sky.addColorStop(1,'#bbd0c1');
+      c.fillStyle = sky;
+      c.fillRect(0,0,w,h);
+      const moon = c.createRadialGradient(215,79,19,215,79,65);
+      moon.addColorStop(0,'#fce3ad82');
+      moon.addColorStop(1,'#fce3ad00');
+      disk(215,79,65,moon);
+      disk(215,79,24,'#ffe8bb');
+      for (let i=0;i<125;i++) {
+        disk(random()*w,random()*275,.35+random()*1.2,i%7===0?'#ffde98':'#dcebe2a8');
+      }
+      const ridge = (y,fill) => {
+        c.fillStyle = fill;
+        c.beginPath();
+        c.moveTo(0,y);
+        c.bezierCurveTo(115,y-78,179,y+35,w,y-42);
+        c.lineTo(w,h);
+        c.lineTo(0,h);
+        c.fill();
+      };
+      ridge(239,'#789d91');
+      for (let x=1;x<w;x+=17) {
+        const floor = 248+Math.sin(x/38)*13;
+        const height = 20+random()*43;
+        polygon([[x,floor-height],[x-11,floor],[x+11,floor]],'#315a50');
+      }
+      ridge(298,'#adc9bd');
+      const cottage = (x,y,width,height,wall) => {
+        c.fillStyle = wall;
+        c.fillRect(x,y-height,width,height);
+        polygon([[x-7,y-height+2],[x+width/2,y-height-width*.47],[x+width+7,y-height+2]],'#26463d');
+        polygon([[x-8,y-height],[x+width/2,y-height-width*.51],[x+width+8,y-height],[x+width+3,y-height+4],[x+width/2,y-height-width*.42],[x-4,y-height+4]],'#f1f2e7');
+        c.fillStyle = '#284139';
+        c.fillRect(x+width*.43,y-15,width*.15,15);
+        for (const pos of [.18,.67]) {
+          const winX=x+width*pos, winY=y-height+8;
+          c.shadowColor='#ffbb59';
+          c.shadowBlur=12;
+          c.fillStyle='#ffd988';
+          c.fillRect(winX,winY,width*.14,height*.3);
+          c.shadowBlur=0;
+          c.fillStyle='#98643c';
+          c.fillRect(winX+width*.06,winY,1,height*.3);
+        }
+      };
+      cottage(27,297,41,25,'#9c7661');
+      cottage(202,311,81,50,'#a57652');
+      cottage(274,297,38,32,'#729083');
+      ridge(350,'#deded0');
+      ridge(392,'#f3ecdb');
+      tree(109,192,168);
+      gift(75,350,25,'#b53e35');
+      gift(117,350,28,'#386e57');
+      gift(134,364,18,'#b98347');
+      for (let i=0;i<54;i++) {
+        disk(random()*w,42+random()*h,1+random()*1.3,'#fff6dfb0');
+      }
+      return;
     }
     if (canvas.id==='reserve-string-lights') {
       const span = w / Math.max(1,Math.round(w/245));
@@ -297,6 +359,12 @@
       toggle.textContent=active?'원래 테마':'크리스마스';
       effects.hidden=!active;
       effects.textContent=read(effectKey)==='off'?'반짝임 켜기':'반짝임 끄기';
+    }
+    if (active && root.hasAttribute('data-schedule') && !root.style.getPropertyValue('--schedule-holiday-art')) {
+      const artwork = document.createElement('canvas');
+      artwork.id = 'schedule-holiday-art';
+      draw(artwork,0,320,440);
+      root.style.setProperty('--schedule-holiday-art',`url("${artwork.toDataURL()}")`);
     }
     if (reserveEffects) {
       const sparkling = reserveEffectsOn();
