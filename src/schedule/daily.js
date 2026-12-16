@@ -128,6 +128,23 @@ function dwMonthTools(){
   return `<div class="card dw-tools">${dwSearchBox()}<div class="dw-yearbar"><button class="btn sm" data-dw-year="${DW.year-1}" ${DW.busy?'disabled':''} aria-label="이전 연도">‹</button><label>연도 <select id="dw-year" ${DW.busy?'disabled':''}>${years.map(y=>`<option value="${y}" ${y===DW.year?'selected':''}>${y}년</option>`).join('')}</select></label><button class="btn sm" data-dw-year="${DW.year+1}" ${DW.busy?'disabled':''} aria-label="다음 연도">›</button><button class="btn sm" data-dw="newmonth" ${DW.busy?'disabled':''}>+ 월 만들기</button></div>
     <div class="dw-months" role="group" aria-label="월 선택">${Array.from({length:12},(_,i)=>{ const key=dwMonthKey(DW.year,i+1),exists=dwSheets().includes(key); return `<button type="button" ${exists?`data-dw-month="${key}"`:`data-dw-newmonth="${i+1}" class="dw-month-empty"`} aria-pressed="${key===DW.sheet}" ${DW.busy?'disabled':''}>${exists?'':'+ '}${i+1}월</button>`; }).join('')}</div></div>`;
 }
+// 화면에만 여분의 칸을 두고 입력한 행까지만 원장에 추가한다.
+const dwRowCount=s=>s.rows.length+20;
+function dwEnsureRow(s,r){
+  while(s.rows.length<=r) s.rows.push(s.widths.map(()=>''));
+  return s.rows[r];
+}
+function dwRowHtml(s,r,visible,hit=false){
+  const row=s.rows[r]||[];
+  return `<tr class="${hit?'dw-search-hit':''} ${DW.target?.key===DW.sheet&&DW.target?.r===r?'dw-search-current':''}" ${s.heights?.[r]?`style="height:${s.heights[r]}px"`:''}><th data-dw-row="${r}" tabindex="0" role="button" aria-label="${r+1}행 전체 선택">${r+1}<span class="dw-rz-r" data-rzr="${r}" title="끌어서 행 높이 바꾸기 · 두 번 누르면 원래대로" aria-hidden="true"></span></th>${visible.map(c=>`<td data-dwr="${r}" data-dwc="${c}" style="${dwStyle(s,r,c)}" aria-selected="${dwContains(r,c)}" class="${dwContains(r,c)?'dw-selected':''} ${[2,3,7].includes(c)?'dw-compact':''}">${dwCellText(row,r,c,hit)}</td>`).join('')}</tr>`;
+}
+function dwExtendGrid(s){
+  const body=$('.dw-grid tbody'), visible=dwVisibleCols(s);
+  if(!body) return;
+  // 편집 종료 시 표 전체를 다시 그리면 다음 칸의 포커스와 스크롤이 사라진다.
+  for(let r=body.rows.length;r<dwRowCount(s);r++)
+    body.insertAdjacentHTML('beforeend',dwRowHtml(s,r,visible));
+}
 function vDaily(){
   if(!navAllowed('daily')) return '';
   const sheets=dwSheets();
@@ -151,10 +168,10 @@ function vDaily(){
     <div class="dw-tool-row"><div class="dw-tool-group" role="group" aria-label="범위 선택과 편집"><button class="btn" data-dw="all">전체 선택</button><button class="btn" data-dw="clear">선택 해제</button><button class="btn" data-dw="copy" ${DW.busy||!dwRange()?'disabled':''}>선택 범위 복사</button><button class="btn" data-dw="add" ${DW.busy?'disabled':''}>+ 행 추가</button></div><div class="dw-tool-group dw-view-group"><button class="btn" data-dw="amount" aria-pressed="${DW.hideAmount}">${DW.hideAmount?'신고금액 보이기':'신고금액 숨기기'}</button></div></div>
     <div class="dw-tool-row dw-tool-bottom"><div class="dw-tool-group" role="group" aria-label="사람 복사"><button class="btn" data-dw="copypeople" ${DW.busy||!dwRange()?'disabled':''}>선택한 사람 복사</button><button class="btn" data-dw="pastepeople" ${DW.busy||!DW.people||DW.people.sid!==APP.sid?'disabled':''}>복사한 사람 추가${DW.people?.sid===APP.sid?' ('+DW.people.rows.length+'명)':''}</button></div><div class="dw-save-group"><span id="dw-status" role="status">${DW.busy?'저장 중…':DW.auto.saving?'자동 저장 중…':DW.drafts.has(dwKey())?(DW.auto.fail?'저장 실패 · 잠시 뒤 다시 저장해요':'수정됨 · 곧 자동 저장'):DW.auto.at?`자동 저장됨 ${DW.auto.at}`:'저장됨'}</span>
     <button class="btn" data-dw="save" ${DW.busy?'disabled':''}>저장</button><button class="btn pri" data-dw="pdf" ${DW.busy||!dwRange()?'disabled':''}>선택 범위 PDF</button></div></div></div>
-    <div class="dw-info"><details class="dw-guide"><summary>사용법</summary><p class="help dw-help">드래그 선택 후 Ctrl+C 복사 / Ctrl+V 붙여넣기 · 버튼으로도 복사 가능 · 더블클릭 수정 · Tab 오른쪽 / Enter 아래쪽 · Alt+Enter 줄바꿈. 사람 복사는 기본정보만 가져와요. PDF는 신고 불가능한 행과 숨긴 신고금액 열을 제외해요. 편집을 마치면 자동 저장됩니다.</p></details>
+    <div class="dw-info"><details class="dw-guide"><summary>사용법</summary><p class="help dw-help">드래그 선택 후 Ctrl+C 복사 / Ctrl+V 붙여넣기 · 버튼으로도 복사 가능 · 아래 빈 행에 입력하면 새 행이 자동으로 생겨요 · 더블클릭 수정 · Tab 오른쪽 / Enter 아래쪽 · Alt+Enter 줄바꿈. 사람 복사는 기본정보만 가져와요. PDF는 신고 불가능한 행과 숨긴 신고금액 열을 제외해요. 편집을 마치면 자동 저장됩니다.</p></details>
     <div class="dw-selection" id="dw-range" aria-live="polite">${dwRangeText()}</div></div>
     <div class="dw-scroll" tabindex="0" role="region" aria-label="일용직근무자 표"><table class="dw-grid" role="grid" aria-label="${esc(s.name)} 일용직근무자"><colgroup><col style="width:44px">${visible.map(c=>`<col data-dw-cw="${c}" style="width:${dwColPx(s,c)}px">`).join('')}</colgroup>
-    <thead><tr><th></th>${visible.map(c=>`<th data-dw-col="${c}" tabindex="0" role="button" aria-label="${dwCol(c)}열 전체 선택">${dwCol(c)}<span class="dw-rz-c" data-rzc="${c}" title="끌어서 열 너비 바꾸기 · 두 번 누르면 원래대로" aria-hidden="true"></span></th>`).join('')}</tr></thead><tbody>${s.rows.map((row,r)=>`<tr class="${hitRows.has(r)?'dw-search-hit':''} ${DW.target?.key===DW.sheet&&DW.target?.r===r?'dw-search-current':''}" ${s.heights?.[r]?`style="height:${s.heights[r]}px"`:''}><th data-dw-row="${r}" tabindex="0" role="button" aria-label="${r+1}행 전체 선택">${r+1}<span class="dw-rz-r" data-rzr="${r}" title="끌어서 행 높이 바꾸기 · 두 번 누르면 원래대로" aria-hidden="true"></span></th>${visible.map(c=>`<td data-dwr="${r}" data-dwc="${c}" style="${dwStyle(s,r,c)}" aria-selected="${dwContains(r,c)}" class="${dwContains(r,c)?'dw-selected':''} ${[2,3,7].includes(c)?'dw-compact':''}">${dwCellText(row,r,c,hitRows.has(r))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
+    <thead><tr><th></th>${visible.map(c=>`<th data-dw-col="${c}" tabindex="0" role="button" aria-label="${dwCol(c)}열 전체 선택">${dwCol(c)}<span class="dw-rz-c" data-rzc="${c}" title="끌어서 열 너비 바꾸기 · 두 번 누르면 원래대로" aria-hidden="true"></span></th>`).join('')}</tr></thead><tbody>${Array.from({length:dwRowCount(s)},(_,r)=>dwRowHtml(s,r,visible,hitRows.has(r))).join('')}</tbody></table></div></section>`;
 }
 function dwContains(r,c){ const q=dwRange(); return !!q&&r>=q.r0&&r<=q.r1&&c>=q.c0&&c<=q.c1; }
 function dwPaint(){
@@ -174,15 +191,15 @@ function dwStep(r,c,key,reverse,edit){
   const s=dwSheet(),cols=dwVisibleCols(s),last=cols.length-1,dir=reverse?-1:1;
   if(key==='Tab'){
     let i=cols.indexOf(c)+dir;
-    if(i>last){ if(r<s.rows.length-1){ r++; i=0; } else i=last; }
+    if(i>last){ if(r<dwRowCount(s)-1){ r++; i=0; } else i=last; }
     if(i<0){ if(r>0){ r--; i=last; } else i=0; }
     c=cols[i];
-  }else r=Math.max(0,Math.min(s.rows.length-1,r+dir));
+  }else r=Math.max(0,Math.min(dwRowCount(s)-1,r+dir));
   dwFocusCell(r,c,edit);
 }
 function dwEdit(td,initial){
   if(!td||DW.busy||!canPay()||!navAllowed('daily')||$('.dw-editor')) return;
-  const r=+td.dataset.dwr,c=+td.dataset.dwc,old=dwSheet().rows[r][c]||'';
+  const r=+td.dataset.dwr,c=+td.dataset.dwc,old=dwSheet().rows[r]?.[c]||'';
   const input=document.createElement('textarea'); input.className='dw-editor'; input.value=initial??old; input.setAttribute('aria-label',`${dwCol(c)}${r+1} 수정`);
   const height=Math.max(36,td.clientHeight);
   input.rows=1;
@@ -193,7 +210,7 @@ function dwEdit(td,initial){
   input.addEventListener('input',fit);
   td.textContent=''; td.append(input); fit(); input.scrollIntoView({block:'nearest',inline:'nearest'}); input.focus({preventScroll:true}); if(initial==null) input.select();
   let done=false;
-  const finish=cancel=>{ if(done) return; done=true; const v=cancel?old:input.value; if(v!==old){ dwDraft().rows[r][c]=v; dwDirty(); } input.remove(); td.textContent=v; td.setAttribute('style',dwStyle(dwSheet(),r,c)); };
+  const finish=cancel=>{ if(done) return; done=true; const v=cancel?old:input.value; if(v!==old){ const s=dwDraft(); dwEnsureRow(s,r)[c]=v; dwExtendGrid(s); dwDirty(); } input.remove(); td.textContent=v; td.setAttribute('style',dwStyle(dwSheet(),r,c)); };
   input.dwCommit=()=>finish(false);
   input.addEventListener('blur',()=>finish(false));
   input.addEventListener('keydown',e=>{
@@ -256,7 +273,7 @@ function dwCopyData(){
   dwCommitEditor();
   const q=dwRange(),s=dwSheet(); if(!q||!s) return null;
   const cols=dwVisibleCols(s).filter(c=>c>=q.c0&&c<=q.c1);
-  const rows=s.rows.slice(q.r0,q.r1+1).map(row=>cols.map(c=>row[c]||''));
+  const rows=Array.from({length:q.r1-q.r0+1},(_,i)=>cols.map(c=>s.rows[q.r0+i]?.[c]||''));
   const quote=v=>/[\t\r\n"]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':String(v);
   return {text:rows.map(row=>row.map(quote).join('\t')).join('\r\n'),html:`<table>${rows.map(row=>`<tr>${row.map(v=>`<td style="white-space:pre-wrap;mso-number-format:'\\@'">${esc(v).replace(/\r?\n/g,'<br>')}</td>`).join('')}</tr>`).join('')}</table>`};
 }
@@ -286,8 +303,8 @@ function dwPasteRows(rows){
   const q=dwRange(); if(!q||!rows.length) return;
   const s=dwDraft(),count=Math.max(...rows.map(row=>row.length)),cols=dwVisibleCols(s).filter(c=>c>=q.c0);
   while(cols.length<count){ const c=s.widths.length; s.widths.push(120); s.rows.forEach(row=>row.push('')); cols.push(c); }
-  while(s.rows.length<q.r0+rows.length) s.rows.push(s.widths.map(()=>''));
   const single=rows.length===1&&count===1,r1=single?q.r1:q.r0+rows.length-1,c1=single?q.c1:cols[count-1];
+  dwEnsureRow(s,r1);
   for(let r=q.r0;r<=r1;r++) for(const [i,c] of cols.entries()){
     if(c>c1) break;
     s.rows[r][c]=single?rows[0][0]:(rows[r-q.r0][i]??'');
@@ -408,7 +425,7 @@ document.addEventListener('click',e=>{
   if(a==='amount'){ DW.hideAmount=!DW.hideAmount; DW.a=DW.b=null; render(); }
   if(a==='all'){ const s=dwSheet(); DW.a={r:0,c:0}; DW.b={r:s.rows.length-1,c:s.widths.length-1}; dwPaint(); }
   if(a==='clear'){ DW.a=DW.b=null; dwPaint(); }
-  if(a==='add'){ const s=dwDraft(); s.rows.push(s.widths.map(()=>'')); render(); $('.dw-scroll').scrollTop=1e7; }
+  if(a==='add'){ const s=dwDraft(),r=s.rows.length; dwEnsureRow(s,r); dwExtendGrid(s); dwDirty(); dwFocusCell(r,0); }
   if(a==='cancelmonth') closeDrawer(); if(a==='save') dwSave(); if(a==='pdf') dwExport(); if(a==='copy') dwCopyButton(); if(a==='newmonth') dwMonthDialog(); if(a==='createmonth') dwCreateMonth();
 });
 document.addEventListener('dblclick',e=>{ const td=e.target.closest('.dw-grid td'); if(td) dwEdit(td); });
@@ -439,10 +456,10 @@ document.addEventListener('keydown',e=>{
     else { DW.a={r:0,c:cols[0]}; DW.b={r:s.rows.length-1,c:cols.at(-1)}; }   // Ctrl+Shift+Space = 전체
     dwPaint(); return; }
   const s=dwSheet(),arrows={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]};
-  if(arrows[e.key]){ e.preventDefault(); const [r,c]=arrows[e.key]; DW.b={r:Math.max(0,Math.min(s.rows.length-1,DW.b.r+r)),c:dwVisibleCols(s)[Math.max(0,Math.min(dwVisibleCols(s).length-1,dwVisibleCols(s).indexOf(DW.b.c)+c))]}; if(!e.shiftKey) DW.a=DW.b; dwPaint(); $(`.dw-grid td[data-dwr="${DW.b.r}"][data-dwc="${DW.b.c}"]`)?.scrollIntoView({block:'nearest',inline:'nearest'}); }
+  if(arrows[e.key]){ e.preventDefault(); const [r,c]=arrows[e.key]; DW.b={r:Math.max(0,Math.min(dwRowCount(s)-1,DW.b.r+r)),c:dwVisibleCols(s)[Math.max(0,Math.min(dwVisibleCols(s).length-1,dwVisibleCols(s).indexOf(DW.b.c)+c))]}; if(!e.shiftKey) DW.a=DW.b; dwPaint(); $(`.dw-grid td[data-dwr="${DW.b.r}"][data-dwc="${DW.b.c}"]`)?.scrollIntoView({block:'nearest',inline:'nearest'}); }
   else if(e.key==='Tab'||e.key==='Enter'){ e.preventDefault(); dwStep(DW.b.r,DW.b.c,e.key,e.shiftKey,true); }
   else if(e.key==='F2'||(e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey)){ e.preventDefault(); dwEdit($(`.dw-grid td[data-dwr="${DW.b.r}"][data-dwc="${DW.b.c}"]`),e.key.length===1?e.key:undefined); }
-  else if(e.key==='Delete'||e.key==='Backspace'){ e.preventDefault(); const q=dwRange(),d=dwDraft(); for(let r=q.r0;r<=q.r1;r++) for(const c of dwVisibleCols(d).filter(c=>c>=q.c0&&c<=q.c1)) d.rows[r][c]=''; render(); }
+  else if(e.key==='Delete'||e.key==='Backspace'){ e.preventDefault(); const q=dwRange(); if(q.r0>=s.rows.length) return; const d=dwDraft(); for(let r=q.r0;r<=q.r1&&r<d.rows.length;r++) for(const c of dwVisibleCols(d).filter(c=>c>=q.c0&&c<=q.c1)) d.rows[r][c]=''; render(); }
 });
 document.addEventListener('copy',e=>{
   if(!e.target.matches('.dw-scroll')||!canPay()||!navAllowed('daily')||DW.busy) return;

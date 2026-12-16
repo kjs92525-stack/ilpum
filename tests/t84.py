@@ -45,7 +45,9 @@ async def main():
         # 빈 곳을 누르면 넓게 보기(버튼·표 칸은 아님)
         await pg.locator('[data-dwr="1"][data-dwc="1"]').click()
         assert await pg.locator('.side').is_visible()
-        await pg.locator('.dw-scroll').click(position={'x':80,'y':350})
+        await pg.locator('[data-dwr="5"][data-dwc="1"]').click()
+        assert await pg.is_visible('.side')
+        await pg.locator('.dw-workspace').click(position={'x':2,'y':38})
         assert not await pg.locator('.side').is_visible()
         assert not await pg.is_visible('#dw-search')
         assert await pg.inner_text('[data-dw=wide]') == '기본 보기'
@@ -71,8 +73,8 @@ async def main():
         assert len(downloads)==before
         await pg.locator('[data-dw=amount]').click()
         assert await pg.locator('[data-dwc="4"]').count()==0
-        assert await pg.locator('[data-dwc="3"]').count()==3
-        assert await pg.locator('[data-dwc="5"]').count()==3
+        assert await pg.locator('[data-dwc="3"]').count()==23
+        assert await pg.locator('[data-dwc="5"]').count()==23
         # Tab/화살표는 숨긴 신고금액을 건너뜀.
         await pg.locator('[data-dwr="1"][data-dwc="3"]').dblclick()
         await pg.locator('.dw-editor').press('Tab')
