@@ -60,6 +60,12 @@
   if (schedulePage) {
     scene('schedule-string-lights', document.body, document.querySelector('#app'));
     window.drawScheduleStringLights = drawStringLights;
+    window.drawSchedulePhotoTree = (context,x,y,size,scale) => {
+      const artwork = document.createElement('canvas');
+      artwork.id = 'reserve-tree';
+      draw(artwork,0,size,size,scale);
+      context.drawImage(artwork,x,y,size,size);
+    };
   }
   if (document.querySelector('#stage #art')) {
     scene('intro-snow', document.querySelector('#stage'));
@@ -118,9 +124,8 @@
     }
   }
 
-  function draw(canvas, time, w = canvas.clientWidth, h = canvas.clientHeight) {
+  function draw(canvas, time, w = canvas.clientWidth, h = canvas.clientHeight, scale = Math.min(2,devicePixelRatio)) {
     if (!w || !h) return;
-    const scale = Math.min(2, devicePixelRatio);
     if (canvas.width !== Math.round(w * scale)) canvas.width = Math.round(w * scale);
     if (canvas.height !== Math.round(h * scale)) canvas.height = Math.round(h * scale);
     let c = canvas.getContext('2d');
