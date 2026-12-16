@@ -1,8 +1,8 @@
 :root{
-  --bg:#F4F2EE; --card:#FFFFFF; --ink:#1E2328; --ink2:#4A525C; --sub:#8A9098; --line:#E6E1DA; --line2:#D6D0C7;
-  --amber:#C8691C; --amber-ink:#FFFFFF; --amber-soft:#FBEBDD; --amber-deep:#9A4E12;
+  --bg:#FFFDF6; --card:#FFFFFF; --ink:#0D1F1A; --ink2:#2C3A34; --sub:#6E7A6E; --line:#E8E2CF; --line2:#C9BFA0;
+  --amber:#BD3B21; --amber-ink:#FFFFFF; --amber-soft:#FBE9E2; --amber-deep:#9A2E18;
   --ok:#2E8B57; --ok-soft:#E3F2E9; --warn:#B98600; --warn-soft:#FFF4D6; --bad:#D64545; --bad-soft:#FCE9E9;
-  --chip:#F3F0EB; --spot:#FFE9C7; --spot-ink:#7A4300; --tm:#1F6F78; --pm:#3C5A86;
+  --chip:#F7F0DC; --spot:#FFE9C7; --spot-ink:#7A4300; --tm:#1F6F78; --pm:#3C5A86;
   --field:#FFFFFF; --shadow:0 1px 2px rgba(30,35,40,.06),0 4px 16px rgba(30,35,40,.05);
   color-scheme:light;
 }
@@ -620,3 +620,11 @@ body.dw-rz-col,body.dw-rz-col *{cursor:col-resize!important;user-select:none} bo
 .dw-history:disabled{opacity:.48;cursor:default}
 .dw-history:hover:not(:disabled){background:#e1efe5}
 .dw-guide[open]{flex-basis:100%}
+
+/* 홈화면(거꾸로 가는 저녁)과 맞춘 밝은 테마: 크림 배경·딥틸·숯불 빨강 포인트, 가시성 우선 */
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:8px;z-index:60;background:repeating-linear-gradient(90deg,#BD3B21 0 42px,#F9E7B9 42px 84px)}
+.brand .mk{background:#FFFDF6;color:#BF3D25;border:2px solid #BF3D25;border-radius:3px;transform:rotate(-6deg);font-family:"Noto Serif KR",serif}
+.brand b{color:#122E30;letter-spacing:-.03em}
+.nav button[aria-current="page"]{background:#122E30;color:#FFEDBF}
+.btn.ink{background:#122E30;border-color:#122E30;color:#FFEDBF}
+.vh h1{color:#0D1F1A}
