@@ -79,10 +79,10 @@ html.winter #themeBtn {display:none}
       gap:18px;align-items:start;
     }
     html.winter .winter-art.schedule-holiday {
-      display:block;position:relative;width:100%;max-width:430px;aspect-ratio:320/440;
+      display:block;position:relative;width:100%;max-width:460px;aspect-ratio:320/440;
       justify-self:center;overflow:hidden;border-radius:50% 50% 0 0 / 25% 25% 0 0;
       background:var(--schedule-holiday-art,none) center / cover no-repeat;
-      mask-image:linear-gradient(#000 0 86%,transparent 100%);
+      mask-image:linear-gradient(#000 0 91%,transparent 100%);
     }
     @media (prefers-reduced-motion:no-preference) {
       html.winter.schedule-sparkling .schedule-holiday::before {
@@ -96,8 +96,9 @@ html.winter #themeBtn {display:none}
       html.winter.schedule-sparkling .schedule-holiday::after {
         content:"";position:absolute;inset:0;
         background:
-          radial-gradient(circle at 34% 40%,#ffe895c7,transparent 11%),
-          radial-gradient(circle at 73% 65%,#ffcc6880,transparent 9%);
+          radial-gradient(circle at 50% 17%,#fff1b0d4,transparent 12%),
+          radial-gradient(circle at 26% 58%,#ffcc6880,transparent 8%),
+          radial-gradient(circle at 67% 69%,#ffe1a38c,transparent 10%);
         animation:schedule-light-glow 3.8s ease-in-out infinite alternate;
       }
     }
