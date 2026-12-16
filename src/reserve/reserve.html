@@ -393,8 +393,8 @@ html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
   /* 겨울 예약판은 밝은 종이 위에 상태별 글자와 배경을 함께 표시한다. */
   html:root.winter {
     color-scheme:light;
-    --bg:#638f7d; --panel:#f7f6e9; --soft:#e4ebdc; --ink:#15382d; --sub:#384f47;
-    --line:#a5bba9; --field:#fffef7; --field-line:#81998a;
+    --bg:#b39570; --panel:#fbf2df; --soft:#f4e5cb; --ink:#513b27; --sub:#513b27;
+    --line:#c4a16d; --field:#fffef7; --field-line:#81998a;
     --accent:#98132e; --accent-ink:#fff;
     --ok:#10583d; --ok-bg:#dff3e6; --warn:#9a1625; --warn-bg:#ffe7e4;
     --tight:#824400; --tight-bg:#fff1ce; --past:#4d625a;
@@ -429,8 +429,8 @@ html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
   html.winter #rtDot {background:#06382f;padding:3px 7px;border-radius:6px}
   html.winter header :focus-visible {outline:3px solid #ffc24d;outline-offset:1px}
   html.winter #main>.card {background:var(--panel);border-radius:10px}
-  html.winter .split::before {background:#b8ceaf}
-  html.winter .split::after {color:#0d3227}
+  html.winter .split::before {background:var(--line)}
+  html.winter .split::after {color:#222}
   html.winter .quick {
     background:#fff4d9;border:1px solid #cca96b;border-top:4px solid #98132e;
   }
@@ -439,8 +439,8 @@ html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
   html.winter .seg button[aria-pressed="true"],html.winter .ftabs button[aria-pressed="true"] {
     color:white;background:#105442;border-color:#105442;
   }
-  html.winter .cell.empty:not(.big6):not(.big8) {background:#e9f0e1;border-color:#aec6b3}
-  html.winter .cell.empty .no {color:#284d40;font-weight:700}
+  html.winter #boardPanel .cell.empty {background:var(--panel);border-color:var(--line)}
+  html.winter #boardPanel .cell.empty .no {color:var(--ink);font-weight:700}
   html.winter .res .nm.sameday {color:#663499}
   html.winter .res:is(.done,.cxl) :is(.tbl,.rtime) {opacity:1}
   html.winter .sdb {background:#663499;color:#fff}
@@ -458,15 +458,12 @@ html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
   html.winter .bar .btn.today {background:#095442;color:white;border-color:#ffd98c}
   html.winter .bar .btn.today:hover {background:#02362a}
   html.winter .panel {
-    background:linear-gradient(#cbded0,#dae6d8 360px);
-    border:2px solid #aac6ac;
+    background:linear-gradient(#ecd5af,var(--soft) 360px);
+    border:2px solid var(--line);
     box-shadow:0 2px 6px #123f3226;
   }
-  html.winter #listPanel {
-    background:linear-gradient(#d2e1cf,#e3ead9 360px);
-  }
-  html.winter .thead {background:#d1e1d0}
-  html.winter .res:not(.tight,.dup):hover {background:#f5f8e9}
+  html.winter .thead {background:#ecd5af}
+  html.winter .res:not(.tight,.dup):hover {background:var(--panel)}
   html.winter .cell.st-use {background:#b6ecd1}
   html.winter #quick {
     border:2px solid #b7b285;
@@ -499,7 +496,7 @@ html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
     content:"";flex:1;height:7px;
     background:radial-gradient(circle,#fff2b3 1.7px,transparent 2.6px) right center/17px 7px repeat-x;
   }
-  html.winter .timebox {background:#f3e8c8;border:1px solid #c8be96}
+  html.winter .timebox {background:var(--panel);border:1px solid var(--line)}
   html.winter .timebox input[type=range]::-webkit-slider-runnable-track {
     background:repeating-linear-gradient(120deg,#ac1733 0 8px,#fffaf0 8px 16px);
     border:1px solid #bd9658;
