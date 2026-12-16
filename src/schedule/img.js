@@ -19,6 +19,91 @@ function imgItem(x,st,color){ return {t:imgName(x.name),s:shLbl(x.sh,st)||(x.typ
 async function loadFonts(){ try{ if(document.fonts){ await Promise.race([Promise.all([document.fonts.load(`600 20px ${IMG_FONT}`),document.fonts.load(`800 20px ${IMG_FONT}`)]),new Promise(r=>setTimeout(r,1200))]); } }catch(e){} }
 
 /* ---------- 하루 ---------- */
+function drawFestivePhotoFrame(g,W,H,headerHeight){
+  const side=14, base=H-19;
+  g.save();
+  g.lineCap='round';
+  g.strokeStyle='#265947';
+  g.lineWidth=2;
+  g.beginPath();
+  g.moveTo(side,headerHeight);
+  g.lineTo(side,base-12);
+  g.quadraticCurveTo(side,base,side+12,base);
+  g.lineTo(W-side-12,base);
+  g.quadraticCurveTo(W-side,base,W-side,base-12);
+  g.lineTo(W-side,headerHeight);
+  g.stroke();
+
+  const pineColors=['#174e3d','#367852','#678b5b','#356e4b'];
+  function pineNeedles(x,y,angle,index){
+    g.save();
+    g.translate(x,y);
+    g.rotate(angle);
+    g.lineWidth=1.1;
+    for(let i=0;i<8;i++){
+      const offset=i-3;
+      const length=5.5+3.6*Math.abs(Math.sin(index*1.9+i*.87));
+      const tip=offset+3+2*Math.cos(index+i);
+      g.strokeStyle=pineColors[(index+i)%pineColors.length];
+      g.beginPath();
+      g.moveTo(tip,-length);
+      g.quadraticCurveTo(offset+2,-length*.52,offset,0);
+      g.quadraticCurveTo(offset+2,length*.52,tip,length);
+      g.stroke();
+    }
+    g.restore();
+  }
+  for(let y=headerHeight+4,index=0;y<base-4;y+=5,index++){
+    pineNeedles(side,y,Math.PI/2,index);
+    pineNeedles(W-side,y,Math.PI/2,index+3);
+  }
+  for(let x=side+5,index=0;x<W-side-3;x+=5,index++) pineNeedles(x,base,0,index);
+
+  function ornament(x,y,r,red){
+    const glass=g.createRadialGradient(x-r*.36,y-r*.43,0,x,y,r);
+    glass.addColorStop(0,red?'#fff0c9':'#fff8d7');
+    glass.addColorStop(.34,red?'#d34752':'#f0c574');
+    glass.addColorStop(1,red?'#7f1d37':'#ae7435');
+    g.fillStyle=glass;
+    g.beginPath();
+    g.arc(x,y,r,0,Math.PI*2);
+    g.fill();
+  }
+  for(let y=headerHeight+23,index=0;y<base-13;y+=30,index++){
+    ornament(side+(index%2?3:-2),y,index%2?3:4,index%2===0);
+    ornament(W-side+(index%2?-2:3),y+5,index%2?4:3,index%2===1);
+  }
+  for(let x=42,index=0;x<W-30;x+=38,index++){
+    ornament(x,base+(index%2?3:-2),index%2?3:4,index%2===0);
+  }
+
+  // A velvet bow finishes the garland below the roster.
+  g.translate(W/2,base);
+  const ribbon=g.createLinearGradient(0,-12,0,13);
+  ribbon.addColorStop(0,'#ce4657');
+  ribbon.addColorStop(.5,'#98253f');
+  ribbon.addColorStop(1,'#6e1731');
+  g.fillStyle=ribbon;
+  for(const direction of [-1,1]){
+    g.save();
+    g.scale(direction,1);
+    g.beginPath();
+    g.moveTo(2,0);
+    g.bezierCurveTo(13,-7,27,-16,27,-5);
+    g.bezierCurveTo(31,9,15,7,5,3);
+    g.lineTo(19,15);
+    g.lineTo(9,12);
+    g.lineTo(6,16);
+    g.closePath();
+    g.fill();
+    g.restore();
+  }
+  rr(g,-5,-5,10,10,3);
+  g.fillStyle='#bc3d50';
+  g.fill();
+  g.restore();
+}
+
 function drawDay(key){
   const D=APP.D, st=D.store, R=resolve(D,pd(key)), d=pd(key); const W=720, P=30, sc=2;
   const festive=document.documentElement.classList.contains('winter');
@@ -40,9 +125,11 @@ function drawDay(key){
     g.fillStyle=band;
     g.fillRect(0,0,W,headerHeight);
     window.drawScheduleStringLights?.(g,W);
-    g.fillStyle='#c8a369';
-    g.fillRect(0,headerHeight-2,W,2);
-    g.fillRect(P,H-17,W-2*P,2);
+    g.fillStyle='#9c2945';
+    g.fillRect(0,headerHeight-4,W,4);
+    g.fillStyle='#e4bb77';
+    g.fillRect(0,headerHeight-1,W,1);
+    drawFestivePhotoFrame(g,W,H,headerHeight);
 
     const treeY=top-treeSize-5;
     const centerX=treeX+treeSize/2, centerY=treeY+treeSize/2;
