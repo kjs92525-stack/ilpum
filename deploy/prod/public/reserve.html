@@ -413,7 +413,6 @@ html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
     border-bottom:2px solid #e3bd70;
   }
   html.winter .bar .brand,html.winter #storeBox {color:#fff4ce}
-  html.winter .brand::before {content:"✦";margin-right:6px;color:#ffda7d}
   html.winter .bar .btn,html.winter .battg:not(.due) {
     background:#fffaeb;color:#193b30;border-color:#e6cc90;
   }
@@ -449,8 +448,14 @@ html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
     background:linear-gradient(110deg,#670c21,#a91630 51%,#710d23);
     border-bottom:4px double #ffe3a6;
   }
-  html.winter .bar .brand {font-family:serif;font-size:19px}
-  html.winter .brand::before {content:"❄";font-size:21px}
+  html.winter #reserveBrand {
+    display:flex;align-items:center;gap:6px;white-space:nowrap;
+    font-family:serif;font-size:19px;
+  }
+  #reserve-tree {
+    width:28px;height:36px;flex:none;border-radius:8px;
+    background:radial-gradient(ellipse at center,#fff5d9,#ecd5af);
+  }
   html.winter .datenav {
     box-shadow:0 0 0 2px #d6a747,0 0 14px #ffc85b77;
     background:#fff5d5;
@@ -516,7 +521,7 @@ html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
 <body>
 <header>
   <div class="bar">
-    <div class="brand">일품집 예약</div>
+    <div class="brand" id="reserveBrand">일품집 예약</div>
     <div class="datenav">
       <button class="btn" id="prevD" aria-label="이전 날">‹</button>
       <button class="datelabel" id="dateLbl" title="날짜 고르기"></button>

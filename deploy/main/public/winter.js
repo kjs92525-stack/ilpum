@@ -39,11 +39,15 @@
     scene('village', document.querySelector('#nav'), document.querySelector('.nfoot'));
     scene('festive-band', document.querySelector('#main'), document.querySelector('#pages'));
   }
+  const reserveBrand = document.querySelector('#reserveBrand');
+  if (reserveBrand) scene('reserve-tree', reserveBrand, reserveBrand.firstChild);
   if (document.querySelector('#stage #art')) {
     scene('intro-snow', document.querySelector('#stage'));
     scene('eve', document.querySelector('#stage'));
     scene('grove', document.querySelector('#home'));
   }
+
+  const animatedScenes = scenes.filter(canvas=>!['eve','reserve-tree'].includes(canvas.id));
 
   function draw(canvas, time) {
     const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -145,6 +149,10 @@
         jewel(x,y,4,false);
       }
     }
+    if (canvas.id==='reserve-tree') {
+      tree(w/2,5,h-7);
+      return;
+    }
     if (canvas.id==='pine'||canvas.id==='festive-band') {
       garland(h*.22,h*.32);
       return;
@@ -199,8 +207,8 @@
   }
   function animate(t) {
     if(t-last>80) {
-      for(const canvas of scenes) {
-        if(!canvas._visible || canvas.id==='eve') continue;
+      for(const canvas of animatedScenes) {
+        if(!canvas._visible) continue;
         draw(canvas,t/1000);
       }
       last=t;
@@ -214,7 +222,7 @@
       canvas.forest = null;
       draw(canvas,0);
     }
-    if(!motion.matches && read(effectKey)!=='off' && scenes.some(c=>c._visible)) raf=requestAnimationFrame(animate);
+    if(!motion.matches && read(effectKey)!=='off' && animatedScenes.some(c=>c._visible)) raf=requestAnimationFrame(animate);
   }
   function apply() {
     const active=read(modeKey)!=='orig';
