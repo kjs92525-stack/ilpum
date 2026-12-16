@@ -530,6 +530,6 @@ function renderOffline(msg){
 /* ---------- 통합관리 화면과 주고받기 ---------- */
 window.addEventListener('message',e=>{
   const m=e.data; if(!m||e.source!==window.parent||m.type!=='fr-goto'||!VIEWS.includes(m.view)||!APP.st) return;
-  try{ closeDrawer(); }catch(_){} APP.view=m.view; render(); window.scrollTo(0,0);
+  try{ closeDrawer(); }catch(_){} if(m.view==='daily') dwOpenCurrentMonth(); APP.view=m.view; render(); window.scrollTo(0,0);
 });
 window.pullNow=()=>{ try{ poll(); }catch(e){} };      // 탭을 다시 열 때 최신으로 (기존 index.html 방식)

@@ -10,6 +10,7 @@ async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path=shutil.which('chromium'),args=['--no-sandbox'])
         ctx=await b.new_context(viewport={'width':1500,'height':1050})
+        await ctx.clock.install(time="2026-11-15T03:00:00Z")
         await ctx.route('**/*',fixture.handler)
         await ctx.route_web_socket(f'wss://{fixture.HOST}/**',lambda ws:asyncio.ensure_future(ws.close()))
         ses={'mode':'remote','ses':{'access_token':'test','refresh_token':'test','expires_at':int(time.time())+3000,'user':{'email':'test@ilpum.invalid'}}}

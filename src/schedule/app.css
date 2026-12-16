@@ -615,3 +615,8 @@ body.dw-rz-col,body.dw-rz-col *{cursor:col-resize!important;user-select:none} bo
   .dw-workspace .dw-months{display:grid;grid-template-columns:repeat(6,1fr)}
   .dw-workspace .dw-save-group{width:100%}
 }
+.dw-info{flex-wrap:wrap;gap:4px 8px}
+.dw-history{display:inline-flex;align-items:center;padding:3px 7px;min-height:26px;border:1px solid #ccdacf;border-radius:6px;background:white;color:#244d34;font:inherit;font-weight:700;cursor:pointer}
+.dw-history:disabled{opacity:.48;cursor:default}
+.dw-history:hover:not(:disabled){background:#e1efe5}
+.dw-guide[open]{flex-basis:100%}

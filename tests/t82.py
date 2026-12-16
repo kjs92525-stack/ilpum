@@ -58,6 +58,7 @@ async def main():
     async with async_playwright() as p:
         browser = await p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium') or '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args=['--no-sandbox'])
         ctx = await browser.new_context(viewport={'width': 1500, 'height': 950})
+        await ctx.clock.install(time="2026-11-15T03:00:00Z")
         await ctx.route('**/*', handler)
         await ctx.route_web_socket(f'wss://{HOST}/**', lambda ws: asyncio.ensure_future(ws.close()))
         conf = {'mode': 'remote', 'ses': {'access_token': 'test', 'refresh_token': 'test', 'expires_at': int(time.time()) + 3000, 'user': {'email': 'test@ilpum.invalid'}}}
@@ -220,10 +221,21 @@ async def main():
         frame = shell.frame_locator('iframe.fr[title="sch"]')
         await frame.locator('h1').filter(has_text='일용직근무자').wait_for()
         assert await shell.locator('#sub-sch [data-go=daily]').get_attribute('aria-current') == 'page'
+        await frame.locator('[data-a=paytog]').click()
+        await frame.locator('[data-dw-month="daily:2026-10"]').click()
         await shell.locator('#sub-sch [data-go=rules]').click()
         await frame.locator('h1').filter(has_text='기간 설정').wait_for()
         await shell.locator('#sub-sch [data-go=daily]').click()
         await frame.locator('h1').filter(has_text='일용직근무자').wait_for()
+        await frame.locator('[data-dw-month="daily:2026-11"][aria-pressed=true]').wait_for()
+        before=len(WRITES)
+        await ctx.clock.set_fixed_time("2026-12-31T15:01:00Z")
+        await shell.locator('#sub-sch [data-go=daily]').click()
+        await frame.get_by_text('2027년 1월 원장이 아직 없어요').wait_for()
+        await frame.get_by_text('1월 원장 만들기',exact=True).click()
+        assert await frame.locator('#dw-new-year').input_value()=='2027'
+        assert await frame.locator('#dw-new-month').input_value()=='1'
+        assert len(WRITES)==before
         PAY = False
         await shell.reload()
         await shell.wait_for_function("ME.mode==='in'")

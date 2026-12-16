@@ -13,6 +13,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium'), args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 1500, 'height': 1050}, permissions=['clipboard-read', 'clipboard-write'])
+        await ctx.clock.install(time="2026-11-15T03:00:00Z")
         await ctx.route('**/*', fixture.handler)
         await ctx.route_web_socket(f'wss://{fixture.HOST}/**', lambda ws: asyncio.ensure_future(ws.close()))
         ses = {'mode': 'remote', 'ses': {'access_token': 'test', 'refresh_token': 'test', 'expires_at': int(time.time())+3000, 'user': {'email': 'test@ilpum.invalid'}}}
@@ -115,8 +116,13 @@ async def main():
         assert len(fixture.READS) == reads
         await pg.reload()
         await pg.locator('.dw-grid').wait_for()
-        assert await pg.locator('#dw-year').input_value() == '2027'
-        await pg.select_option('#dw-year', '2026')
+        # 다음 해 원장이 있어도 다시 열면 이번 달, 탭을 다시 눌러도 이번 달.
+        assert await pg.evaluate('DW.sheet') == 'daily:2026-11'
+        await pg.select_option('#dw-year', '2027')
+        assert await pg.evaluate('DW.sheet') == 'daily:2027-01'
+        await pg.click('#nav [data-v=daily]')
+        assert await pg.evaluate('DW.sheet') == 'daily:2026-11'
+        await pg.click('[data-dw-month="daily:2026-12"]')
         assert await pg.evaluate('dwSheet().rows[1][1]') == '12월직원'
         assert not errors, errors
         await b.close()
