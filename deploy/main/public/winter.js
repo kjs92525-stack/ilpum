@@ -219,6 +219,7 @@
   function apply() {
     const active=read(modeKey)!=='orig';
     root.classList.toggle('winter',active);
+    root.classList.toggle('winter-still',read(effectKey)==='off');
     if(toggle) {
       toggle.textContent=active?'원래 테마':'크리스마스';
       effects.hidden=!active;

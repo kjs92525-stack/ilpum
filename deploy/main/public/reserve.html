@@ -392,6 +392,7 @@ html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
 <link rel="stylesheet" href="winter.css">
 <script defer src="winter.js"></script>
 <style>
+.winter-village {display:none}
 @media screen {
   /* 겨울 예약판은 밝은 종이 위에 상태별 글자와 배경을 함께 표시한다. */
   html:root.winter {
@@ -422,7 +423,7 @@ html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
   }
   html.winter .bar .btn:hover {background:#ffe7a4}
   html.winter .bar .btn:disabled {opacity:1;background:#dae4d9;color:#45554e;border-color:#bacbbd}
-  html.winter .bar .btn.today,html.winter .battg.due {
+  html.winter .battg.due {
     background:#a21331;color:#fff;border-color:#f2c874;
   }
   html.winter .datenav {background:#fff9e8;border-radius:9px}
@@ -452,6 +453,96 @@ html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
   html.winter .res:is(.done,.cxl) :is(.tbl,.rtime) {opacity:1}
   html.winter .sdb {background:#663499;color:#fff}
   html.winter body :is(input,textarea)::placeholder {color:#526057;opacity:1}
+  html.winter header {
+    background:linear-gradient(110deg,#670c21,#a91630 51%,#710d23);
+    border-bottom:4px double #ffe3a6;
+  }
+  html.winter .bar .brand {font-family:serif;font-size:19px}
+  html.winter .brand::before {content:"❄";font-size:21px}
+  html.winter .datenav {
+    box-shadow:0 0 0 2px #d6a747,0 0 14px #ffc85b77;
+    background:#fff5d5;
+  }
+  html.winter .bar .btn.today {background:#095442;color:white;border-color:#ffd98c}
+  html.winter .bar .btn.today:hover {background:#02362a}
+  html.winter .panel {
+    background:linear-gradient(#fff9eb,#fffef8 370px);
+    border:2px solid #efc46e;
+  }
+  html.winter #quick {
+    border:2px solid #c79d4f;
+    background:
+      repeating-linear-gradient(120deg,#bf1931 0 10px,#fff4db 10px 18px,#146448 18px 28px,#fff4db 28px 36px) top/100% 8px no-repeat,
+      linear-gradient(130deg,#fff0cc,#fff9ea);
+    padding-top:17px;
+    box-shadow:inset 0 0 0 3px #fffdf1,0 3px 8px #7b381319;
+  }
+  html.winter #quick input {border-radius:6px;border:1px solid #ab8550}
+  html.winter #quick input:focus {outline:2px solid #146448;outline-offset:-2px}
+  html.winter #quick .primary {background:linear-gradient(#bc1c38,#920e28);color:white}
+  html.winter #boardPanel {container-type:inline-size}
+  html.winter .freebox {
+    position:relative;isolation:isolate;flex-shrink:0;overflow:hidden;
+    background:linear-gradient(115deg,#064634,#043931 55%,#102a42);
+    color:#fffbe6;border:2px solid #d4ac54;box-shadow:0 3px 8px #123b3029;
+  }
+  html.winter .freebox .fh {font-size:16px;color:#ffe198}
+  html.winter .freebox :is(.hint,.ff) {color:#f7f4d9}
+  html.winter .freebox .fnone {color:#ffdfae}
+  html.winter .freebox .fk b {color:#ffdd8a}
+  html.winter .freebox .fchip {background:#fffaeb;border:1px solid #f5c574;color:#183e32}
+  html.winter .freebox .fchip:hover {background:#ffdc8b;color:#451a17}
+  html.winter .freebox::after {
+    content:"";position:absolute;inset:0 0 0 64%;pointer-events:none;z-index:-1;
+    background:radial-gradient(circle at 10px 12px,#fff 1px,transparent 1.7px) 0 0/37px 47px,
+               radial-gradient(circle at 20px 5px,#fff9 1px,transparent 2px) 0 0/67px 39px;
+  }
+  @container (min-width:540px) {
+    html.winter .freebox {padding-right:36%;min-height:110px}
+    html.winter .winter-village {display:block;position:absolute;bottom:0;right:0;width:36%;max-height:100%;pointer-events:none}
+  }
+  @container (max-width:539px) {
+    html.winter .freebox::after {display:none}
+  }
+  html.winter .panel h2::before {content:"❄";margin-right:6px;color:#aa1331}
+  html.winter .stats {gap:6px}
+  html.winter .stat {flex:auto;padding:6px 9px;border:1px solid #d6a54d;background:#ffe8b2}
+  html.winter .stat:nth-child(-n+3) {
+    background:radial-gradient(circle at 94% 8%,#ffffff24,transparent 34%),linear-gradient(130deg,#0e6047,#054134);
+    color:#fff;box-shadow:inset 0 0 0 2px #ffffff16;
+  }
+  html.winter .stat:first-child {background:linear-gradient(135deg,#b11734,#7e0c24)}
+  html.winter .stat:nth-child(-n+3) .k {color:#fff0b7;font-weight:700}
+  html.winter .stat:nth-child(-n+3) .k::after {content:"✦";float:right;color:#ffd56f;margin-left:4px}
+  html.winter .grp h3 {
+    display:flex;align-items:center;gap:7px;color:#fff8e1;background:#08533e;
+    border-radius:6px;padding:3px 9px;border-bottom:2px solid #e4b353;
+  }
+  html.winter .grp:nth-child(even) h3 {background:#94132c}
+  html.winter .grp h3::before {content:"✦";color:#ffd477;font-size:14px;margin:0}
+  html.winter .grp h3::after {
+    content:"";flex:1;height:7px;
+    background:radial-gradient(circle,#fff2b3 1.7px,transparent 2.6px) right center/17px 7px repeat-x;
+  }
+  html.winter .timebox {background:#f8e8c5;border:1px solid #dcba74}
+  html.winter .timebox input[type=range]::-webkit-slider-runnable-track {
+    background:repeating-linear-gradient(120deg,#ac1733 0 8px,#fffaf0 8px 16px);
+    border:1px solid #bd9658;
+  }
+  html.winter .timebox input[type=range]::-webkit-slider-thumb {
+    background:#094c3c;border-color:#ffdf8a;box-shadow:0 0 0 1px #075340;
+  }
+  html.winter #listPanel h2 {display:flex;align-items:center;gap:6px;flex:1}
+  html.winter #listPanel h2::after {
+    content:"";flex:1;height:2px;
+    background:linear-gradient(90deg,#dcaf55,transparent);
+  }
+  html.winter .village-lights {fill:#fff5b0;filter:drop-shadow(0 0 3px #ffbc22)}
+  @media (prefers-reduced-motion:no-preference) {
+    html.winter:not(.winter-still) .village-lights {animation:lanterns 1.8s ease-in-out infinite alternate}
+    @keyframes lanterns {from{opacity:.38}to{opacity:1}}
+  }
+
 }
 </style>
 </head>
@@ -1044,6 +1135,56 @@ function freeHtml(T){
   const none='<span class="fnone">없음</span>';
   const sixN=f.six['1층'].length+f.six['2층'].length;
   return `<div class="freebox">
+<svg class="winter-village" aria-hidden="true" viewBox="0 0 360 116" preserveAspectRatio="xMaxYMax meet">
+  <defs>
+    <linearGradient id="snowLight" x2="0" y2="1">
+      <stop stop-color="#fffdf2"/><stop offset="1" stop-color="#b0ded8"/>
+    </linearGradient>
+    <g id="fir">
+      <path fill="#083d38" d="M0 0L-15 26H-9L-23 46H-14L-29 69Q0 77 29 69L14 46H23L9 26H15Z"/>
+      <path fill="#258160" d="M0 0L-15 26L0 21L-23 46L0 39L-29 69L0 58Z"/>
+      <path stroke="#ebffed" stroke-width="3" fill="none" stroke-linecap="round" d="M-13 25L-1 4L9 19M-20 45L-10 31M-26 68L-16 53"/>
+      <path stroke="#ffdb79" fill="none" stroke-width="1.5" d="M-9 20Q0 30 12 21M-18 41Q0 50 18 40M-23 62Q0 71 23 62"/>
+      <g fill="#ffca50"><circle cx="-8" cy="22" r="2.5"/><circle cx="12" cy="41" r="3"/><circle cx="-14" cy="64" r="3"/></g>
+      <g fill="#ff3436"><circle cx="7" cy="29" r="3"/><circle cx="-10" cy="44" r="3.4"/><circle cx="11" cy="58" r="4"/></g>
+      <path fill="#ffda6c" d="M0 -10L3 -4L10 -3L5 2L6 9L0 6L-6 9L-5 2L-10 -3L-3 -4Z"/>
+    </g>
+    <g id="cottage">
+      <path fill="#982036" d="M0 0V-32L24 -52L48 -32V0Z"/>
+      <path fill="#cf4d30" d="M48 0V-32H84V0Z"/>
+      <path fill="#253b44" d="M24 -52H62L89 -30H47Z"/>
+      <path fill="#9c3141" d="M60 -45V-59H69V-38Z"/>
+      <path stroke="#fff8e0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M-4 -30L24 -53H61M24 -53L48 -30H88M59 -59H70"/>
+      <path fill="#ffd361" d="M6 -22H16V-9H6ZM31 -22H41V-9H31ZM53 -21H64V-9H53ZM70 -21H79V-9H70Z"/>
+      <path fill="#133f38" d="M19 0V-17Q24 -23 29 -17V0Z"/>
+      <circle cx="24" cy="-33" r="6" fill="#ffe893"/>
+      <path stroke="#aa3b26" d="M24 -39V-27M18 -33H30M11 -22V-9M36 -22V-9M6 -16H16M31 -16H41"/>
+    </g>
+  </defs>
+  <path fill="#fff0b6" d="M178 9a16 16 0 1 0 17 24A20 20 0 0 1 178 9"/>
+  <path fill="#227169" d="M40 106L103 54L132 73L192 40L218 59L270 31L360 78V116H40Z"/>
+  <path fill="#cff0e4" d="M167 54L192 40L213 56L197 51L190 55L186 49Z"/>
+  <use href="#fir" transform="translate(320 35) scale(.9)"/>
+  <use href="#cottage" transform="translate(167 91) scale(.72)"/>
+  <use href="#fir" transform="translate(146 37) scale(.88)"/>
+  <path fill="url(#snowLight)" d="M0 116Q77 85 154 90T360 78V116Z"/>
+  <use href="#cottage" transform="translate(230 104)"/>
+  <use href="#fir" transform="translate(104 25) scale(1.12)"/>
+  <use href="#fir" transform="translate(338 60) scale(.73)"/>
+  <g transform="translate(192 89)">
+    <path d="M-12 1L-25 -9M12 1L25 -14" stroke="#733824" stroke-width="3"/>
+    <circle r="17" fill="#fffdf6"/><circle cy="-22" r="13" fill="#fffdf6"/>
+    <path fill="#bd1530" d="M-14 -10Q0 -14 14 -10V-5L9 -4L16 9L9 12L3 -4H-14ZM-14 -29Q-10 -54 11 -44L20 -37L9 -38L13 -29Z"/>
+    <path stroke="white" stroke-width="5" stroke-linecap="round" d="M-14 -29H13"/>
+    <circle cx="20" cy="-37" r="4" fill="white"/>
+    <g fill="#102729"><circle cx="-5" cy="-22" r="1.6"/><circle cx="4" cy="-22" r="1.6"/><circle cy="1" r="2"/><circle cy="9" r="2"/></g>
+    <path fill="#fb791c" d="M0 -20L-12 -17L0 -16Z"/>
+  </g>
+  <path fill="#fffdf3" d="M40 116Q74 94 118 105T232 105T360 99V116Z"/>
+  <g class="village-lights"><circle cx="104" cy="25" r="4"/><circle cx="146" cy="37" r="3"/><circle cx="320" cy="35" r="3"/><circle cx="338" cy="60" r="3"/><circle cx="54" cy="54" r="3"/><circle cx="238" cy="21" r="3"/></g>
+  <g fill="#ffd770"><path d="M54 41L57 51L64 54L57 56L54 66L51 56L44 54L51 51ZM238 8L241 18L248 21L241 23L238 33L235 23L228 21L235 18Z"/></g>
+</svg>
+
     <div class="fh">${fromMin(T)} 기준 비어 있는 큰 자리 <span class="hint">(앞뒤 2시간 예약 없음 · 누르면 입력 줄에 들어가요)</span></div>
     ${f.hasSeats?f.seatRows.map(r=>`<div class="frow"><span class="fk">${r.cap}인석 <b>${r.byFloor.reduce((n,x)=>n+x.ts.length,0)}</b></span>${r.byFloor.map(x=>`${f.seatRows.length&&r.byFloor.length>1?`<span class="ff">${esc(x.name)}</span>`:''}${x.ts.map(t=>chip(tLabel(t),[t])).join('')||none}`).join('')}</div>`).join(''):f.legacy?`<div class="frow"><span class="fk">6인석 <b>${sixN}</b></span><span class="ff">1층</span>${f.six['1층'].map(t=>chip(t,[t])).join('')||none}<span class="ff">2층</span>${f.six['2층'].map(t=>chip(t,[t])).join('')||none}</div>
     <div class="frow"><span class="fk">8인석 <b>${f.eight.length}</b></span>${f.eight.map(p=>chip(p.join('·'),p)).join('')||none}</div>`:'<div class="frow"><span class="fnone">배치 수정에서 테이블마다 몇 인석인지 정해 두면 여기에 큰 자리가 나와요</span></div>'}
