@@ -709,7 +709,15 @@ window.addEventListener('hashchange',()=>{ const h=location.hash.slice(1); if(RO
 </script>
 <!-- 크리스마스 테마 효과 + 원래 테마 전환 -->
 <style>
-html:not(.orig) body{background:linear-gradient(180deg,#FFF6E8 0,#FFFBF4 220px,#FDF3E3 100%)!important}
+html:not(.orig) body{background:
+ radial-gradient(420px 300px at 8% 0%,rgba(179,38,30,.16),transparent 70%),
+ radial-gradient(520px 360px at 96% 6%,rgba(20,83,45,.20),transparent 70%),
+ radial-gradient(600px 420px at 50% 110%,rgba(243,210,122,.28),transparent 70%),
+ radial-gradient(circle at 12% 22%,rgba(243,210,122,.5) 0 6px,transparent 14px),
+ radial-gradient(circle at 88% 30%,rgba(228,87,77,.45) 0 5px,transparent 12px),
+ radial-gradient(circle at 78% 72%,rgba(63,164,106,.4) 0 6px,transparent 14px),
+ radial-gradient(circle at 20% 82%,rgba(127,200,232,.4) 0 5px,transparent 12px),
+ linear-gradient(180deg,#FFF3DC 0,#FFFBF4 260px,#F7EBD2 100%)!important;background-attachment:fixed!important}
 html:not(.orig) body::after{content:"";position:fixed;top:8px;left:0;right:0;height:26px;z-index:998;pointer-events:none;
  background:radial-gradient(circle at 10px 8px,#E4574D 0 4px,transparent 5px),radial-gradient(circle at 34px 14px,#F3D27A 0 4px,transparent 5px),radial-gradient(circle at 58px 8px,#3FA46A 0 4px,transparent 5px),radial-gradient(circle at 82px 14px,#7FC8E8 0 4px,transparent 5px);
  background-size:96px 26px;animation:xmasTwinkle 1.6s ease-in-out infinite alternate}
