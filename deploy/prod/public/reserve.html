@@ -411,7 +411,7 @@ html.th-navy .grp{border-left-color:#3f4675}
     <button class="btn" id="resUndo" disabled title="Ctrl+Z">↶ 실행 취소</button>
     <button class="btn" id="resRedo" disabled title="Ctrl+Y / Ctrl+Shift+Z">↷ 다시 실행</button>
     <button class="btn" id="trashBtn" title="지운 예약을 다시 볼 수 있어요">휴지통</button>
-    <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 1216-1731</small>
+    <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 1216-1738</small>
     <button class="battg" id="battBtn" type="button"><span class="bbody"><span class="bfill"></span></span><span class="blbl">배터리</span></button>
   </div>
 
@@ -1986,7 +1986,7 @@ html.orig .nav [aria-current="page"]{background:#2A5E49!important;color:#fff!imp
  var ctx=cv.getContext('2d'),flakes=[];
  function size(){cv.width=innerWidth;cv.height=innerHeight}
  size();addEventListener('resize',size);
- for(var i=0;i<110;i++)flakes.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:1+Math.random()*2.6,s:.4+Math.random()*1.1,ph:Math.random()*6.28});
+ for(var i=0;i<35;i++)flakes.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:.8+Math.random()*1.8,s:.25+Math.random()*.7,ph:Math.random()*6.28});
  (function loop(t){requestAnimationFrame(loop);if(orig())return;ctx.clearRect(0,0,cv.width,cv.height);ctx.fillStyle='rgba(150,190,220,.75)';
    for(var j=0;j<flakes.length;j++){var f=flakes[j];f.y+=f.s;f.x+=Math.sin(t/900+f.ph)*.4;
      if(f.y>cv.height+4){f.y=-4;f.x=Math.random()*cv.width}
