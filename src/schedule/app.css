@@ -1,8 +1,8 @@
 :root{
-  --bg:#FFFBF4; --card:#FFFFFF; --ink:#1A2E22; --ink2:#2E4034; --sub:#6B7A6B; --line:#E7DFC8; --line2:#D8C69A;
-  --amber:#B3261E; --amber-ink:#FFFFFF; --amber-soft:#FBE9E2; --amber-deep:#9A2E18;
+  --bg:#F4F2EE; --card:#FFFFFF; --ink:#1E2328; --ink2:#4A525C; --sub:#8A9098; --line:#E6E1DA; --line2:#D6D0C7;
+  --amber:#C8691C; --amber-ink:#FFFFFF; --amber-soft:#FBEBDD; --amber-deep:#9A4E12;
   --ok:#2E8B57; --ok-soft:#E3F2E9; --warn:#B98600; --warn-soft:#FFF4D6; --bad:#D64545; --bad-soft:#FCE9E9;
-  --chip:#F6EFDB; --spot:#FFE9C7; --spot-ink:#7A4300; --tm:#1F6F78; --pm:#3C5A86;
+  --chip:#F3F0EB; --spot:#FFE9C7; --spot-ink:#7A4300; --tm:#1F6F78; --pm:#3C5A86;
   --field:#FFFFFF; --shadow:0 1px 2px rgba(30,35,40,.06),0 4px 16px rgba(30,35,40,.05);
   color-scheme:light;
 }
@@ -620,45 +620,3 @@ body.dw-rz-col,body.dw-rz-col *{cursor:col-resize!important;user-select:none} bo
 .dw-history:disabled{opacity:.48;cursor:default}
 .dw-history:hover:not(:disabled){background:#e1efe5}
 .dw-guide[open]{flex-basis:100%}
-
-/* 크리스마스 테마: 밝은 배경·소나무 초록·빨강·금색 포인트, 가시성 우선 */
-body::before{content:"";position:fixed;top:0;left:0;right:0;height:8px;z-index:60;background:repeating-linear-gradient(90deg,#B3261E 0 28px,#F3D27A 28px 42px,#14532D 42px 70px,#F3D27A 70px 84px)}
-.brand .mk{background:#FFFBF4;color:#B3261E;border:2px solid #B3261E;border-radius:3px;transform:rotate(-6deg);font-family:"Noto Serif KR",serif}
-.brand b{color:#14532D;letter-spacing:-.03em}
-.nav button[aria-current="page"]{background:#14532D;color:#FFF3D6}
-.btn.ink{background:#14532D;border-color:#14532D;color:#FFF3D6}
-.vh h1{color:#1A2E22}
-
-/* 크리스마스 메뉴 */
-.side{background-color:#0E3B26;background-image:radial-gradient(rgba(255,255,255,.35) 1.2px,transparent 1.3px),radial-gradient(rgba(255,255,255,.22) 1px,transparent 1.1px);background-size:46px 46px,30px 30px;background-position:0 0,14px 20px;border-right:3px solid #B3261E;color:#FFF6E0}
-.side .brand b{color:#FFF6E0}.side .brand small,.side .foot{color:#A9C6B2}
-.side .nav button{color:#EAF3E4}.side .nav button:hover{background:rgba(255,255,255,.12)}
-.side .nav button[aria-current="page"]{background:#B3261E;color:#FFF6E0;box-shadow:inset 3px 0 0 #F3D27A}
-.side .store{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.25);color:#FFF6E0}.side .store small{color:#A9C6B2}
-.side .nav .sep{background:rgba(255,255,255,.2)}
-
-/* 크리스마스 트리 장식 (메뉴 하단, 클릭 방해 없음) */
-.side::after{content:"";position:fixed;left:57px;bottom:14px;z-index:31;width:118px;height:158px;pointer-events:none;opacity:.95;
- background:
-  radial-gradient(circle at 50% 34%,#F3D27A 0 4px,transparent 5px),
-  radial-gradient(circle at 36% 52%,#E4574D 0 4px,transparent 5px),
-  radial-gradient(circle at 64% 58%,#F3D27A 0 4px,transparent 5px),
-  radial-gradient(circle at 44% 72%,#7FC8E8 0 4px,transparent 5px),
-  radial-gradient(circle at 68% 82%,#E4574D 0 4px,transparent 5px),
-  radial-gradient(circle at 30% 86%,#F3D27A 0 4px,transparent 5px),
-  linear-gradient(#1E6B45,#14532D);
- clip-path:polygon(50% 0,62% 18%,56% 18%,70% 38%,62% 38%,78% 60%,68% 60%,86% 84%,58% 84%,58% 100%,42% 100%,42% 84%,14% 84%,32% 60%,22% 60%,38% 38%,30% 38%,44% 18%,38% 18%)}
-.side::before{content:"★";position:fixed;left:107px;bottom:166px;color:#F3D27A;font-size:22px;pointer-events:none;text-shadow:0 0 10px rgba(243,210,122,.9);z-index:2}
-@media(max-height:560px){.side::after,{sel}::before{display:none}}
-
-/* 왼쪽 메뉴 화려하게: 전구 반짝임 + 빛나는 선택 메뉴 */
-html:not(.orig):not(.no-fx) .nav,html:not(.orig):not(.no-fx) .side{animation:xmasNavGlow 2.2s ease-in-out infinite alternate}
-@keyframes xmasNavGlow{from{box-shadow:inset 0 0 30px rgba(243,210,122,.12)}to{box-shadow:inset 0 0 55px rgba(243,210,122,.35)}}
-html:not(.orig) .nav [aria-current="page"],html:not(.orig) .side .nav button[aria-current="page"]{background:linear-gradient(90deg,#B3261E,#D64541)!important;box-shadow:0 0 14px rgba(228,87,77,.75),inset 3px 0 0 #F3D27A!important}
-html:not(.orig):not(.no-fx) .nav::after,html:not(.orig):not(.no-fx) .side::after{animation:xmasTreeGlow 1.3s ease-in-out infinite alternate}
-
-/* 왼쪽 메뉴 풀 화려 */
-html:not(.orig) .nav,html:not(.orig) .side{background:linear-gradient(180deg,#0B3320,#14532D 55%,#0B3320)!important;border-right:4px solid #F3D27A!important}
-html:not(.orig):not(.no-fx) .nav,html:not(.orig):not(.no-fx) .side{animation:xmasNavGlow 1.8s ease-in-out infinite alternate}
-html:not(.orig) .nav a,html:not(.orig) .nav button,html:not(.orig) .side .nav button{text-shadow:0 0 8px rgba(243,210,122,.45)}
-html:not(.orig) .nav [aria-current="page"],html:not(.orig) .side .nav button[aria-current="page"]{background:linear-gradient(90deg,#B3261E,#E4574D,#B3261E)!important;color:#FFF6E0!important;box-shadow:0 0 18px rgba(228,87,77,.9),inset 4px 0 0 #F3D27A!important}

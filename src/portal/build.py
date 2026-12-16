@@ -14,3 +14,8 @@ open(os.path.join(root,'dist','index.html'),'w',encoding='utf-8').write(out); pr
 with open(os.path.join(here, 'home.html'), encoding='utf-8') as home:
     with open(os.path.join(root, 'dist', 'home.html'), 'w', encoding='utf-8') as destination:
         destination.write(home.read())
+
+for name in ('winter.css', 'winter.js'):
+    with open(os.path.join(here, name), encoding='utf-8') as asset:
+        with open(os.path.join(root, 'dist', name), 'w', encoding='utf-8') as destination:
+            destination.write(asset.read())

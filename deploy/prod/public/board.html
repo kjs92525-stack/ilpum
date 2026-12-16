@@ -6,7 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-:root{--bg:#fffbf4;--panel:#fff;--ink:#1a2e22;--sub:#5a6b5e;--line:#e7dfc8;--accent:#14532d;--accent-ink:#fff;--warn:#c0392b;--ok:#2e7d4f;--soft:#f6efdb;--gold:#b3261e}
+:root{--bg:#f6f6f4;--panel:#fff;--ink:#1c2420;--sub:#68736d;--line:#e2e5e1;--accent:#14524a;--accent-ink:#fff;--warn:#c0392b;--ok:#2e7d4f;--soft:#eef2ef;--gold:#b88a2a}
 @media (prefers-color-scheme:dark){:root{--bg:#121816;--panel:#1b2420;--ink:#e8ede9;--sub:#9aa7a0;--line:#2c3732;--accent:#2f8f82;--soft:#222d28;--warn:#ff7a6b;--ok:#6fcf97}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
@@ -52,9 +52,10 @@ html.th-navy body{font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothi
 .stbtn .pv{color:var(--sub);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stbtn .n{background:#E5533D;color:#fff;border-radius:999px;padding:0 8px;font-size:12.5px;font-weight:800}
 .stbtn .tm{margin-left:auto;color:var(--sub);font-size:12px;white-space:nowrap}
-
-/* 크리스마스 테마 (가시성 우선) */body::before{content:"";position:fixed;top:0;left:0;right:0;height:8px;z-index:999;background:repeating-linear-gradient(90deg,#B3261E 0 28px,#F3D27A 28px 42px,#14532D 42px 70px,#F3D27A 70px 84px);pointer-events:none}
 </style>
+
+<link rel="stylesheet" href="winter.css">
+<script defer src="winter.js"></script>
 </head>
 <body>
 <header><button class="btn sm" id="back" hidden style="background:transparent;color:#fff;border-color:rgba(255,255,255,.5)">← 목록</button><h1 id="ttl">게시판</h1><span class="sp"></span><span id="sync">연결 중…</span><button class="btn sm" id="reload" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.5)">새로고침</button></header>
@@ -153,84 +154,6 @@ $('#back').onclick=()=>{ SID=''; load(); };
 $('#reload').onclick=()=>{ if(hq()&&SID){ loadThread().then(render); } else load(); };
 window.pullNow=()=>{ if(MY.length&&!document.hidden){ if(hq()&&SID) loadThread().then(render).then(()=>markRead(SID)); else load(); } };
 (async function boot(){ if(await loadStores()) load(); })();
-</script>
-<!-- 크리스마스 테마 효과 + 원래 테마 전환 -->
-<style>
-html:not(.orig) body{background:
- radial-gradient(700px 420px at 85% -5%,rgba(243,210,122,.28),transparent 65%),
- radial-gradient(600px 400px at 0% 100%,rgba(179,38,30,.30),transparent 65%),
- linear-gradient(160deg,#0B3320 0,#10402A 45%,#0A2E1D 100%)!important;background-attachment:fixed!important;color:#FFF6E0}
-@keyframes xmasTwinkle{from{opacity:.55;filter:brightness(.9)}to{opacity:1;filter:brightness(1.25) drop-shadow(0 0 6px rgba(243,210,122,.8))}}
-
-/* 크리스마스 이펙트: 카드·패널까지 따뜻하게 */
-html:not(.orig){--panel:#FFF9EE;--card:#FFF9EE;--soft:#F7EAD0;--field:#FFFFFF;--chip:#F7EAD0;--line:#E0C896;--line2:#C9A45C;--ink:#2A2118;--ink2:#4A3B28;--sub:#7A6A50}
-html:not(.orig) h1,html:not(.orig) h2{color:#FFF3D6;text-shadow:0 1px 8px rgba(0,0,0,.35)}html:not(.orig) .card h2,html:not(.orig) [class*="panel"] h2{color:#7A1F16;text-shadow:none}
-html:not(.orig) table th{background:linear-gradient(180deg,#7A1F16,#5E1710)!important;color:#FFF3D6!important}
-html:not(.orig) button{transition:filter .15s}html:not(.orig) button:hover{filter:brightness(1.07) drop-shadow(0 0 5px rgba(243,210,122,.7))}
-
-/* 글자 가시성 + 초록·빨강·금색 크리스마스 */
-html:not(.orig) .card,html:not(.orig) [class*="panel"],html:not(.orig) [class*="box"],html:not(.orig) table,html:not(.orig) input,html:not(.orig) select,html:not(.orig) textarea{color:#2A2118}
-html:not(.orig) .card,html:not(.orig) [class*="panel"]{border:1.5px solid #C9A45C!important;border-top:4px solid #B3261E!important;box-shadow:0 6px 20px rgba(0,0,0,.35)}
-html:not(.orig) .btn.pri,html:not(.orig) button[class*="pri"]{background:linear-gradient(180deg,#C0392B,#8E1F14)!important;color:#FFF3D6!important;border-color:#F3D27A!important}
-html:not(.orig) .btn.ink{background:linear-gradient(180deg,#14532D,#0B3320)!important;color:#FFF3D6!important;border-color:#F3D27A!important}
-html:not(.orig) a{color:#8E1F14}
-#xmasSnow{position:fixed;inset:0;z-index:997;pointer-events:none}
-#xmasTree{position:fixed;right:16px;bottom:104px;width:62px;height:84px;animation:xmasTreeGlow 1.4s ease-in-out infinite alternate;z-index:996;pointer-events:none;filter:drop-shadow(0 6px 14px rgba(14,59,38,.35));
- background:radial-gradient(circle at 50% 32%,#F3D27A 0 4px,transparent 5px),radial-gradient(circle at 36% 52%,#E4574D 0 4px,transparent 5px),radial-gradient(circle at 64% 58%,#F3D27A 0 4px,transparent 5px),radial-gradient(circle at 44% 72%,#7FC8E8 0 4px,transparent 5px),radial-gradient(circle at 68% 82%,#E4574D 0 4px,transparent 5px),radial-gradient(circle at 30% 86%,#F3D27A 0 4px,transparent 5px),linear-gradient(#1E6B45,#0E3B26);
- clip-path:polygon(50% 0,62% 18%,56% 18%,70% 38%,62% 38%,78% 60%,68% 60%,86% 84%,58% 84%,58% 100%,42% 100%,42% 84%,14% 84%,32% 60%,22% 60%,38% 38%,30% 38%,44% 18%,38% 18%)}
-@keyframes xmasTreeGlow{from{filter:drop-shadow(0 4px 8px rgba(14,59,38,.3)) brightness(.95)}to{filter:drop-shadow(0 0 14px rgba(243,210,122,.85)) brightness(1.18)}}
-#xmasTree::before{content:"★";position:absolute;left:50%;top:-20px;transform:translateX(-50%);color:#F3D27A;font-size:20px;animation:xmasTwinkle 1s ease-in-out infinite alternate;text-shadow:0 0 12px rgba(243,210,122,.95)}
-html.orig #xmasTree{display:none}
-html.no-fx *,html.no-fx *::before,html.no-fx *::after{animation:none!important}
-html.no-fx #xmasSnow{display:none!important}
-#xmasFxToggle{position:fixed;right:14px;bottom:58px;z-index:1000;border:1.5px solid #D8B978;background:#FFF6E3;color:#7A1F16;border-radius:99px;padding:6px 12px;font-weight:700;font-size:12px;cursor:pointer}
-html.orig #xmasFxToggle{display:none}
-#xmasToggle{position:fixed;right:14px;bottom:14px;z-index:1000;border:2px solid #B3261E;background:#14532D;color:#FFF6E0;border-radius:99px;padding:8px 14px;font-weight:800;font-size:13px;cursor:pointer;box-shadow:0 4px 14px rgba(20,83,45,.35)}
-html.orig #xmasToggle{background:#fff;color:#1E2622;border-color:#D5DCD8;box-shadow:0 2px 8px rgba(0,0,0,.12)}
-/* 원래 테마로 되돌리기 */
-html.orig body{background:#F4F2EE!important}
-html.orig body::before,html.orig body::after{display:none!important}
-html.orig .nav{background:#1F4D3A!important;background-image:none!important;border-right:0!important}
-html.orig .nav::after,html.orig .nav::before,html.orig .side::after,html.orig .side::before{display:none!important}
-html.orig .side{background:#fff!important;background-image:none!important;border-right:1px solid #E6E1DA!important;color:#1E2328!important}
-html.orig .side .brand b{color:#1E2328!important}html.orig .side .nav button{color:#4A525C!important}
-html.orig .side .nav button[aria-current="page"]{background:#1E2328!important;color:#fff!important;box-shadow:none!important}
-html.orig .nav [aria-current="page"]{background:#2A5E49!important;color:#fff!important;box-shadow:inset 3px 0 0 #D8B16E!important}
-</style>
-<script>
-(function(){
- var KEY='ilpum-theme-mode';
- function orig(){try{return localStorage.getItem(KEY)==='orig'}catch(e){return false}}
- function apply(){document.documentElement.classList.toggle('orig',orig());
-   var b=document.getElementById('xmasToggle');if(b)b.textContent=orig()?'🎄 크리스마스 테마':'원래 테마로';
-   var c=document.getElementById('xmasSnow');if(c)c.style.display=orig()?'none':'block';var t=document.getElementById('xmasTree');if(t)t.style.display=orig()?'none':'block';var fx=document.getElementById('xmasFxToggle');if(fx)fx.style.display=orig()?'none':'block';}
- var btn=document.createElement('button');btn.id='xmasToggle';btn.type='button';
- btn.onclick=function(){try{localStorage.setItem(KEY,orig()?'xmas':'orig')}catch(e){}apply();};
- if(window.top===window){document.body.appendChild(btn);var tr=document.createElement('div');tr.id='xmasTree';document.body.appendChild(tr);
-   var fx=document.createElement('button');fx.id='xmasFxToggle';fx.type='button';
-   function fxApply(){var off=false;try{off=localStorage.getItem('ilpum-fx')==='off'}catch(e){}
-     document.documentElement.classList.toggle('no-fx',off);fx.textContent=off?'✨ 반짝임 켜기':'✨ 반짝임 끄기';}
-   fx.onclick=function(){var off=document.documentElement.classList.contains('no-fx');
-     try{localStorage.setItem('ilpum-fx',off?'on':'off')}catch(e){}fxApply();};
-   document.body.appendChild(fx);fxApply();}
- // 눈 내리기
- var cv=document.createElement('canvas');cv.id='xmasSnow';document.body.appendChild(cv);
- var ctx=cv.getContext('2d'),flakes=[];
- function size(){cv.width=innerWidth;cv.height=innerHeight}
- size();addEventListener('resize',size);
- for(var i=0;i<60;i++)flakes.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:.8+Math.random()*1.8,s:.25+Math.random()*.7,ph:Math.random()*6.28});
- var sparkles=[];for(var k=0;k<46;k++)sparkles.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,ph:Math.random()*6.28,sp:.6+Math.random()*1.6});
-   (function loop(t){requestAnimationFrame(loop);if(orig()||document.documentElement.classList.contains('no-fx')){ctx.clearRect(0,0,cv.width,cv.height);return}ctx.clearRect(0,0,cv.width,cv.height);ctx.fillStyle='rgba(255,255,255,.9)';
-   for(var j=0;j<flakes.length;j++){var f=flakes[j];f.y+=f.s;f.x+=Math.sin(t/900+f.ph)*.4;
-     if(f.y>cv.height+4){f.y=-4;f.x=Math.random()*cv.width}
-     ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,6.29);ctx.fill();}
-     for(var m=0;m<sparkles.length;m++){var p=sparkles[m],a=.25+.75*Math.abs(Math.sin(t/420*p.sp+p.ph)),r=2+5*a;
-       ctx.strokeStyle='rgba(243,210,122,'+a+')';ctx.lineWidth=1.6;ctx.beginPath();
-       ctx.moveTo(p.x-r,p.y);ctx.lineTo(p.x+r,p.y);ctx.moveTo(p.x,p.y-r);ctx.lineTo(p.x,p.y+r);ctx.stroke();
-       ctx.fillStyle='rgba(255,243,214,'+a+')';ctx.beginPath();ctx.arc(p.x,p.y,1.6,0,6.29);ctx.fill();}})(0);
- addEventListener('storage',function(e){if(e.key===KEY)apply()});
- apply();
-})();
 </script>
 </body>
 </html>
