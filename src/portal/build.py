@@ -10,3 +10,7 @@ t=open(os.path.join(here,'shell.html'),encoding='utf-8').read()
 out=t.replace('/*ENGINE*/',engine).replace('/*OLDKEY*/',k['old']).replace('/*NEWKEY*/',k['new'])
 os.makedirs(os.path.join(root,'dist'),exist_ok=True)
 open(os.path.join(root,'dist','index.html'),'w',encoding='utf-8').write(out); print('index.html',len(out),'bytes')
+
+with open(os.path.join(here, 'home.html'), encoding='utf-8') as home:
+    with open(os.path.join(root, 'dist', 'home.html'), 'w', encoding='utf-8') as destination:
+        destination.write(home.read())
