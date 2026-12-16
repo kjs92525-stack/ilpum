@@ -47,8 +47,10 @@
     const treeSlot = document.createElement('span');
     treeSlot.className = 'winter-art reserve-tree-slot';
     treeSlot.setAttribute('aria-hidden', 'true');
-    reserveBrand.closest('header').prepend(treeSlot);
+    const header = reserveBrand.closest('header');
+    header.prepend(treeSlot);
     scene('reserve-tree', treeSlot);
+    scene('reserve-string-lights', header);
     reserveEffects = control('reserveFxToggle', () => {
       save(reserveEffectKey, reserveEffectsOn() ? 'off' : 'on');
     });
@@ -162,6 +164,49 @@
         jewel(x,y,4,false);
       }
     }
+    if (canvas.id==='reserve-string-lights') {
+      const span = w / Math.max(1,Math.round(w/245));
+      const cordY = x => 3 + 10*Math.abs(Math.sin(Math.PI*x/span));
+      c.beginPath();
+      c.moveTo(0,cordY(0));
+      for (let x=2; x<=w; x+=2) c.lineTo(x,cordY(x));
+      c.lineWidth = 2;
+      c.strokeStyle = '#a69465';
+      c.stroke();
+
+      const count = Math.max(1,Math.round(w/31));
+      const gap = w/count;
+      for (let index=0; index<count; index++) {
+        const x = (index+.5)*gap;
+        const socketY = cordY(x)+1;
+        const bulbY = socketY+10;
+        const brightness = .82 + .18*Math.sin(time*1.8+index*1.6);
+        c.strokeStyle = '#a69465';
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.moveTo(x,socketY);
+        c.lineTo(x,socketY+5);
+        c.stroke();
+
+        const halo = c.createRadialGradient(x,bulbY,2,x,bulbY,13);
+        halo.addColorStop(0,`rgba(255,182,77,${brightness*.66})`);
+        halo.addColorStop(1,'rgba(255,143,44,0)');
+        disk(x,bulbY,13,halo);
+
+        c.fillStyle = '#b68957';
+        c.fillRect(x-2.65,socketY+3,5.3,4);
+        const glass = c.createLinearGradient(x-4,bulbY-4,x+4,bulbY+6);
+        glass.addColorStop(0,'#fff8d1');
+        glass.addColorStop(.58,index%3===0?'#ffda91':'#ffcb75');
+        glass.addColorStop(1,'#e3933d');
+        c.fillStyle = glass;
+        c.beginPath();
+        c.ellipse(x,bulbY,4,5.8,0,0,Math.PI*2);
+        c.fill();
+        disk(x-1,bulbY-1,1,'#fff9e3');
+      }
+      return;
+    }
     if (canvas.id==='reserve-tree') {
       c.fillStyle='#765238';
       c.fillRect(w/2-4,h-20,8,13);
@@ -239,7 +284,8 @@
       canvas.forest = null;
       draw(canvas,0);
     }
-    if(!motion.matches && read(effectKey)!=='off' && animatedScenes.some(c=>c._visible)) raf=requestAnimationFrame(animate);
+    const effectsOn = reserveEffects ? reserveEffectsOn() : read(effectKey)!=='off';
+    if(!motion.matches && effectsOn && animatedScenes.some(c=>c._visible)) raf=requestAnimationFrame(animate);
   }
   function apply() {
     const active=read(modeKey)!=='orig';
