@@ -1,5 +1,5 @@
-# 태블릿 배터리 교체 알림: 휴지통 밑 '배터리', 누른 날+2일 저녁 7시에 빨간색 (가짜 서버)
-import asyncio, json, time, datetime, sys
+# 태블릿 배터리 교체 알림: 상단 맨 오른쪽 '배터리', 누른 날+2일 저녁 7시에 빨간색 (가짜 서버)
+import asyncio, json, time, datetime, sys, shutil
 from playwright.async_api import async_playwright
 NEW='bdqcrbnbuoujozlpttbe.supabase.co'; F1='ad2ffdae-f76b-44cd-a6c6-58514c4e4638'
 TODAY=datetime.date.today().isoformat()
@@ -39,12 +39,18 @@ async def main():
   def chk(n,c,x=''):
     nonlocal ok; ok&=bool(c); print('OK  ' if c else 'FAIL',n,x)
   async with async_playwright() as p:
-    b=await p.chromium.launch(executable_path='/opt/pw-browsers/chromium-1194/chrome-linux/chrome')
+    b=await p.chromium.launch(executable_path=shutil.which('chromium') or '/opt/pw-browsers/chromium-1194/chrome-linux/chrome')
     ctx,pg,errs=await run(b, '/tmp/batt.png' if len(sys.argv)>1 else None)
-    pos=await pg.evaluate("(()=>{const a=document.getElementById('trashBtn').getBoundingClientRect(),c=document.getElementById('battBtn').getBoundingClientRect();return {below:c.top>=a.bottom-1,center:Math.abs((a.left+a.right)/2-(c.left+c.right)/2)<8,txt:document.getElementById('battBtn').textContent}})()")
-    chk('휴지통 밑에 "배터리" 버튼', pos['below'] and pos['center'] and pos['txt']=='배터리', str(pos))
-    al=await pg.evaluate("Math.abs(document.getElementById('trashBtn').getBoundingClientRect().top-document.getElementById('printBtn').getBoundingClientRect().top)")
-    chk('휴지통은 원래 줄(인쇄 버튼과 같은 높이)', al<2, str(al))
+    for width in (390, 960, 1366, 1920, 1500):
+      await pg.set_viewport_size({'width':width,'height':900})
+      await pg.locator('#battBtn').scroll_into_view_if_needed()
+      aligned=await pg.locator('#battBtn').evaluate("""btn=>{
+        const bar=btn.closest('.bar'), rect=btn.getBoundingClientRect();
+        const edge=bar.getBoundingClientRect().right-parseFloat(getComputedStyle(bar).paddingRight);
+        return Math.abs(edge-rect.right)<1 && rect.bottom<=document.querySelector('#main').getBoundingClientRect().top &&
+          document.elementFromPoint(rect.x+5,rect.y+10)?.closest('button')===btn;
+      }""")
+      chk(f'{width}px 상단 오른쪽 배터리 버튼',aligned)
     lv=await pg.evaluate("(()=>{const w=()=>parseFloat(document.querySelector('#battBtn .bfill').style.width);localStorage.setItem('ilpum-battery',String(Date.now()-60000));battPaint();const a=w();localStorage.setItem('ilpum-battery',String(Date.now()-1.6*864e5));battPaint();const b=w(),c=document.getElementById('battBtn').className;return [a,b,c]})()")
     chk('배터리 칸이 점점 줄어듦 (막 누름 > 하루 반 지남, 색 바뀜)', lv[0]>lv[1] and lv[0]>=60 and ('low' in lv[2] or 'mid' in lv[2]), str(lv))
     due=await pg.evaluate("(()=>{localStorage.setItem('ilpum-battery',String(new Date(2026,9,12,18,0).getTime()));const d=battDue();return [d.getMonth()+1,d.getDate(),d.getHours(),d.getMinutes()]})()")
