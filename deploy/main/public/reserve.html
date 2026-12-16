@@ -411,7 +411,7 @@ html.th-navy .grp{border-left-color:#3f4675}
     <button class="btn" id="resUndo" disabled title="Ctrl+Z">↶ 실행 취소</button>
     <button class="btn" id="resRedo" disabled title="Ctrl+Y / Ctrl+Shift+Z">↷ 다시 실행</button>
     <button class="btn" id="trashBtn" title="지운 예약을 다시 볼 수 있어요">휴지통</button>
-    <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 1216-1729</small>
+    <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 1216-1731</small>
     <button class="battg" id="battBtn" type="button"><span class="bbody"><span class="bfill"></span></span><span class="blbl">배터리</span></button>
   </div>
 
@@ -1943,12 +1943,16 @@ html:not(.orig) h1,html:not(.orig) h2{color:#7A1F16}
 html:not(.orig) table th{background:linear-gradient(180deg,#F6E7C6,#EFD9A8)!important;color:#5C3A12!important}
 html:not(.orig) button{transition:filter .15s}html:not(.orig) button:hover{filter:brightness(1.07) drop-shadow(0 0 5px rgba(243,210,122,.7))}
 #xmasSnow{position:fixed;inset:0;z-index:997;pointer-events:none}
-#xmasTree{position:fixed;right:16px;bottom:58px;width:62px;height:84px;animation:xmasTreeGlow 1.4s ease-in-out infinite alternate;z-index:996;pointer-events:none;filter:drop-shadow(0 6px 14px rgba(14,59,38,.35));
+#xmasTree{position:fixed;right:16px;bottom:104px;width:62px;height:84px;animation:xmasTreeGlow 1.4s ease-in-out infinite alternate;z-index:996;pointer-events:none;filter:drop-shadow(0 6px 14px rgba(14,59,38,.35));
  background:radial-gradient(circle at 50% 32%,#F3D27A 0 4px,transparent 5px),radial-gradient(circle at 36% 52%,#E4574D 0 4px,transparent 5px),radial-gradient(circle at 64% 58%,#F3D27A 0 4px,transparent 5px),radial-gradient(circle at 44% 72%,#7FC8E8 0 4px,transparent 5px),radial-gradient(circle at 68% 82%,#E4574D 0 4px,transparent 5px),radial-gradient(circle at 30% 86%,#F3D27A 0 4px,transparent 5px),linear-gradient(#1E6B45,#0E3B26);
  clip-path:polygon(50% 0,62% 18%,56% 18%,70% 38%,62% 38%,78% 60%,68% 60%,86% 84%,58% 84%,58% 100%,42% 100%,42% 84%,14% 84%,32% 60%,22% 60%,38% 38%,30% 38%,44% 18%,38% 18%)}
 @keyframes xmasTreeGlow{from{filter:drop-shadow(0 4px 8px rgba(14,59,38,.3)) brightness(.95)}to{filter:drop-shadow(0 0 14px rgba(243,210,122,.85)) brightness(1.18)}}
 #xmasTree::before{content:"★";position:absolute;left:50%;top:-20px;transform:translateX(-50%);color:#F3D27A;font-size:20px;animation:xmasTwinkle 1s ease-in-out infinite alternate;text-shadow:0 0 12px rgba(243,210,122,.95)}
 html.orig #xmasTree{display:none}
+html.no-fx *,html.no-fx *::before,html.no-fx *::after{animation:none!important}
+html.no-fx #xmasSnow{display:none!important}
+#xmasFxToggle{position:fixed;right:14px;bottom:58px;z-index:1000;border:1.5px solid #D8B978;background:#FFF6E3;color:#7A1F16;border-radius:99px;padding:6px 12px;font-weight:700;font-size:12px;cursor:pointer}
+html.orig #xmasFxToggle{display:none}
 #xmasToggle{position:fixed;right:14px;bottom:14px;z-index:1000;border:2px solid #B3261E;background:#14532D;color:#FFF6E0;border-radius:99px;padding:8px 14px;font-weight:800;font-size:13px;cursor:pointer;box-shadow:0 4px 14px rgba(20,83,45,.35)}
 html.orig #xmasToggle{background:#fff;color:#1E2622;border-color:#D5DCD8;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 /* 원래 테마로 되돌리기 */
@@ -1970,7 +1974,13 @@ html.orig .nav [aria-current="page"]{background:#2A5E49!important;color:#fff!imp
    var c=document.getElementById('xmasSnow');if(c)c.style.display=orig()?'none':'block';}
  var btn=document.createElement('button');btn.id='xmasToggle';btn.type='button';
  btn.onclick=function(){try{localStorage.setItem(KEY,orig()?'xmas':'orig')}catch(e){}apply();};
- if(window.top===window){document.body.appendChild(btn);var tr=document.createElement('div');tr.id='xmasTree';document.body.appendChild(tr);}
+ if(window.top===window){document.body.appendChild(btn);var tr=document.createElement('div');tr.id='xmasTree';document.body.appendChild(tr);
+   var fx=document.createElement('button');fx.id='xmasFxToggle';fx.type='button';
+   function fxApply(){var off=false;try{off=localStorage.getItem('ilpum-fx')==='off'}catch(e){}
+     document.documentElement.classList.toggle('no-fx',off);fx.textContent=off?'✨ 반짝임 켜기':'✨ 반짝임 끄기';}
+   fx.onclick=function(){var off=document.documentElement.classList.contains('no-fx');
+     try{localStorage.setItem('ilpum-fx',off?'on':'off')}catch(e){}fxApply();};
+   document.body.appendChild(fx);fxApply();}
  // 눈 내리기
  var cv=document.createElement('canvas');cv.id='xmasSnow';document.body.appendChild(cv);
  var ctx=cv.getContext('2d'),flakes=[];
