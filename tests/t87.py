@@ -35,10 +35,11 @@ async def main():
     pad=await pg.locator('#wlPad').bounding_box()
     chk('누르면 오른쪽 위에 포스트잇 표', await pg.locator('#wlPad').is_visible() and pad['x']+pad['width']>1300 and pad['y']<200, pad)
     chk('처음엔 1번 빈 줄 하나', await pg.locator('#wlPad .wlr').count()==1 and (await pg.locator('#wlPad .wlno').first.inner_text())=='1')
-    await pg.fill('#wlPad input[data-i="0"][data-k="t"]','36T'); await pg.wait_for_timeout(100)
+    await pg.fill('#wlPad input[data-i="0"][data-k="t"]','36'); await pg.wait_for_timeout(100)
     chk('쓰면 2번 줄 자동 추가', await pg.locator('#wlPad .wlr').count()==2 and (await pg.locator('#wlPad .wlno').nth(1).inner_text())=='2')
     await pg.press('#wlPad input[data-i="0"][data-k="t"]','Enter'); await pg.keyboard.type('3')
-    await pg.press('#wlPad input[data-i="0"][data-k="p"]','Enter'); await pg.keyboard.type('14T'); await pg.press('#wlPad input[data-i="1"][data-k="t"]','Enter'); await pg.keyboard.type('4+6')
+    chk('테이블 숫자 뒤에 T 자동(36 → 36T)', await pg.input_value('#wlPad input[data-i="0"][data-k="t"]')=='36T')
+    await pg.press('#wlPad input[data-i="0"][data-k="p"]','Enter'); await pg.keyboard.type('14'); await pg.press('#wlPad input[data-i="1"][data-k="t"]','Enter'); await pg.keyboard.type('4+6')
     await pg.wait_for_timeout(1200)
     d=STORE.get('waitlist') or {}
     chk('서버에 저장(번호 순서·테이블·인원)', [(r['t'],r['p']) for r in d.get('rows',[])]==[('36T','3'),('14T','4+6')], d)
@@ -70,6 +71,8 @@ async def main():
     STORE['waitlist']={'date':'2000-01-01','rows':[{'t':'9T','p':'2','done':False}]}
     await pg.evaluate("wlPull()"); await pg.wait_for_timeout(400)
     chk('날짜 바뀌면 자동 초기화', await pg.locator('#wlPad .wlr').count()==1 and await pg.input_value('#wlPad input[data-i="0"][data-k="t"]')=='')
+    r=await pg.evaluate("['29 30','29,30','룸1','36T','12번','7'].map(wlT)")
+    chk('T 붙이는 규칙(29 30→29T 30T, 룸1·36T·12번 그대로)', r==['29T 30T','29T,30T','룸1','36T','12번','7T'], r)
     chk('오류 없음', not errs, errs); await b.close()
   print('전체 OK' if ok else '실패 있음')
-asyncio.run(main())
+if __name__=="__main__": asyncio.run(main())
