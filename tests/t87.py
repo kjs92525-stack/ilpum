@@ -45,6 +45,8 @@ async def main():
     chk('버튼에 대기 2팀', '2' in await pg.inner_text('#wlBtn') and '대기 2팀' in await pg.inner_text('#wlPad .wlh'))
     await pg.click('#wlPad .wlno >> nth=0'); await pg.wait_for_timeout(400)
     chk('번호 누르면 줄 긋기(입장 완료)', 'done' in (await pg.locator('#wlPad .wlr').first.get_attribute('class')) and STORE['waitlist']['rows'][0]['done'] and '대기 1팀' in await pg.inner_text('#wlPad .wlh'))
+    ln=await pg.evaluate("(()=>{const r=document.querySelector('#wlPad .wlr.done'),a=getComputedStyle(r,'::after'),rb=r.getBoundingClientRect();return [a.content!=='none', parseFloat(a.borderTopWidth)>=2, a.top]})()")
+    chk('입장한 줄은 글씨 가운데를 가로지르는 줄', ln[0] and ln[1], ln)
     await pg.reload(); await pg.wait_for_timeout(2000)
     chk('다시 열어도 표가 떠 있고 내용 그대로', await pg.locator('#wlPad').is_visible() and await pg.input_value('#wlPad input[data-i="1"][data-k="p"]')=='4+6')
     for i in range(2,18):

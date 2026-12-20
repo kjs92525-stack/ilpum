@@ -567,7 +567,10 @@ html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
 #wlPad input{width:100%;min-width:0;border:0;background:transparent;font:800 17px/1.2 inherit;color:#1d2a7a;text-align:center;padding:5px 2px;border-radius:6px}
 #wlPad input:focus{outline:2px solid #2d3f9e;background:#fffdf0}
 #wlPad input::placeholder{color:#b6a85a;font-weight:600;font-size:13px}
-#wlPad .wlr.done input,#wlPad .wlr.done .wlno{text-decoration:line-through;text-decoration-thickness:2px;opacity:.45}
+#wlPad .wlr{position:relative}
+#wlPad .wlr.done input,#wlPad .wlr.done .wlno{text-decoration:line-through;text-decoration-thickness:2px;opacity:.5}
+/* 입장한 줄: 종이처럼 글씨 가운데를 가로지르는 줄(입력칸 글자 줄긋기를 못 그리는 브라우저도 보이게 줄을 직접 그림) */
+#wlPad .wlr.done::after{content:'';position:absolute;left:4px;right:4px;top:50%;border-top:2.5px solid #2d3f9e;transform:translateY(-50%) rotate(-1deg);pointer-events:none}
 #wlPad .wlf{display:flex;gap:6px;justify-content:flex-end;padding:5px 8px 7px;border-top:1px dashed #e6d27a;font-size:12px;color:#7a6a20}
 #wlPad .wlf button{border:1px solid #d6c26a;background:#fffbe2;border-radius:7px;padding:3px 9px;font-size:12px;cursor:pointer;color:#5a4c10}
 @media (prefers-reduced-motion:reduce){#wlPad{transform:none}}
@@ -595,7 +598,7 @@ html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
     <button class="btn" id="resUndo" disabled title="Ctrl+Z">↶ 실행 취소</button>
     <button class="btn" id="resRedo" disabled title="Ctrl+Y / Ctrl+Shift+Z">↷ 다시 실행</button>
     <button class="btn" id="trashBtn" title="지운 예약을 다시 볼 수 있어요">휴지통</button>
-    <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 1220-1207</small>
+    <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 1220-1239</small>
     <button class="btn wlbtn" id="wlBtn" type="button" aria-pressed="false" title="웨이팅 관리표 (번호·테이블·인원)">웨이팅</button><button class="battg" id="battBtn" type="button"><span class="bbody"><span class="bfill"></span></span><span class="blbl">배터리</span></button>
   </div>
 

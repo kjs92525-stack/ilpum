@@ -567,7 +567,10 @@ html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
 #wlPad input{width:100%;min-width:0;border:0;background:transparent;font:800 17px/1.2 inherit;color:#1d2a7a;text-align:center;padding:5px 2px;border-radius:6px}
 #wlPad input:focus{outline:2px solid #2d3f9e;background:#fffdf0}
 #wlPad input::placeholder{color:#b6a85a;font-weight:600;font-size:13px}
-#wlPad .wlr.done input,#wlPad .wlr.done .wlno{text-decoration:line-through;text-decoration-thickness:2px;opacity:.45}
+#wlPad .wlr{position:relative}
+#wlPad .wlr.done input,#wlPad .wlr.done .wlno{text-decoration:line-through;text-decoration-thickness:2px;opacity:.5}
+/* 입장한 줄: 종이처럼 글씨 가운데를 가로지르는 줄(입력칸 글자 줄긋기를 못 그리는 브라우저도 보이게 줄을 직접 그림) */
+#wlPad .wlr.done::after{content:'';position:absolute;left:4px;right:4px;top:50%;border-top:2.5px solid #2d3f9e;transform:translateY(-50%) rotate(-1deg);pointer-events:none}
 #wlPad .wlf{display:flex;gap:6px;justify-content:flex-end;padding:5px 8px 7px;border-top:1px dashed #e6d27a;font-size:12px;color:#7a6a20}
 #wlPad .wlf button{border:1px solid #d6c26a;background:#fffbe2;border-radius:7px;padding:3px 9px;font-size:12px;cursor:pointer;color:#5a4c10}
 @media (prefers-reduced-motion:reduce){#wlPad{transform:none}}
