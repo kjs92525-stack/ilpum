@@ -62,6 +62,13 @@ async def main():
     chk('76번 칸까지 늘어나고 스크롤이 아래에 머묾', (await pg.locator('#wlPad .wlno').last.inner_text())=='76' and st>1000, st)
     await pg.wait_for_timeout(900)
     chk('75팀 서버 저장', len(STORE['waitlist']['rows'])==75)
+    # 단축키: Alt+Q = 가장 앞 대기 입장 완료(1번은 이미 완료 → 2번), Alt+W = 닫기/열기
+    await pg.locator('#wlPad .wlbody').click(position={'x':5,'y':5}); await pg.keyboard.press('Alt+KeyQ'); await pg.wait_for_timeout(300)
+    chk('Alt+Q → 가장 앞 대기(2번) 입장 완료', 'done' in (await pg.locator('#wlPad .wlr').nth(1).get_attribute('class')))
+    await pg.keyboard.press('Alt+KeyW'); await pg.wait_for_timeout(200)
+    chk('Alt+W → 닫기', not await pg.locator('#wlPad').is_visible())
+    await pg.keyboard.press('Alt+KeyW'); await pg.wait_for_timeout(300)
+    chk('Alt+W → 다시 열기', await pg.locator('#wlPad').is_visible())
     await pg.click('#wlPad [data-wl="close"]'); await pg.wait_for_timeout(200)
     chk('닫기', not await pg.locator('#wlPad').is_visible() and await pg.get_attribute('#wlBtn','aria-pressed')=='false')
     await pg.set_viewport_size({'width':390,'height':844}); await pg.click('#wlBtn'); await pg.wait_for_timeout(300)

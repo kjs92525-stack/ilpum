@@ -572,6 +572,7 @@ html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
 /* 입장한 줄: 종이처럼 글씨 가운데를 가로지르는 줄(입력칸 글자 줄긋기를 못 그리는 브라우저도 보이게 줄을 직접 그림) */
 #wlPad .wlr.done::after{content:'';position:absolute;left:4px;right:4px;top:50%;border-top:2.5px solid #2d3f9e;transform:translateY(-50%) rotate(-1deg);pointer-events:none}
 #wlPad .wlf{display:flex;gap:6px;justify-content:flex-end;padding:5px 8px 7px;border-top:1px dashed #e6d27a;font-size:12px;color:#7a6a20}
+#wlPad .wlf{align-items:center}#wlPad .wlk{flex:1;font-size:11px;color:#8a7a2a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #wlPad .wlf button{border:1px solid #d6c26a;background:#fffbe2;border-radius:7px;padding:3px 9px;font-size:12px;cursor:pointer;color:#5a4c10}
 @media (prefers-reduced-motion:reduce){#wlPad{transform:none}}
 </style>
@@ -599,7 +600,7 @@ html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
     <button class="btn" id="resRedo" disabled title="Ctrl+Y / Ctrl+Shift+Z">↷ 다시 실행</button>
     <button class="btn" id="trashBtn" title="지운 예약을 다시 볼 수 있어요">휴지통</button>
     <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 /*BUILD*/</small>
-    <button class="btn wlbtn" id="wlBtn" type="button" aria-pressed="false" title="웨이팅 관리표 (번호·테이블·인원)">웨이팅</button><button class="battg" id="battBtn" type="button"><span class="bbody"><span class="bfill"></span></span><span class="blbl">배터리</span></button>
+    <button class="btn wlbtn" id="wlBtn" type="button" aria-pressed="false" title="웨이팅 관리표 (번호·테이블·인원) · 단축키 Alt+W">웨이팅</button><button class="battg" id="battBtn" type="button"><span class="bbody"><span class="bfill"></span></span><span class="blbl">배터리</span></button>
   </div>
 
 </header>
@@ -1783,8 +1784,8 @@ function wlRender(keepFocus){
   const rows=[...WL.rows,{t:'',p:'',done:false,blank:true}], st=pad.querySelector('.wlbody')?.scrollTop;   // 다시 그려도 스크롤 위치 유지(70번 넘게 길어져도)
   pad.innerHTML=`<div class="wlh">웨이팅 <small>${wlLive()?`대기 ${wlLive()}팀`:'대기 없음'}</small><span class="sp"></span><button class="wlx" data-wl="close" title="웨이팅표 닫기" aria-label="웨이팅표 닫기">✕</button></div>
     <div class="wlbody"><div class="wlhead"><span>번호</span><span>테이블</span><span>인원</span></div>
-    ${rows.map((r,i)=>`<div class="wlr${r.done?' done':''}${r.blank?' empty':''}"><button class="wlno" data-wl="done" data-i="${i}" ${r.blank?'tabindex="-1" disabled':''} title="${r.done?'줄 긋기 취소':'입장했으면 눌러서 줄 긋기'}" aria-label="${i+1}번 ${r.done?'입장 완료 취소':'입장 완료'}"${i>=99?' style="font-size:11.5px"':''}>${i+1}</button><input data-i="${i}" data-k="t" value="${esc(r.t)}" placeholder="${r.blank?'테이블':''}" autocomplete="off" aria-label="${i+1}번 테이블"><input data-i="${i}" data-k="p" value="${esc(r.p)}" placeholder="${r.blank?'인원':''}" autocomplete="off" aria-label="${i+1}번 인원"></div>`).join('')}</div>
-    <div class="wlf"><button data-wl="clear" title="오늘 웨이팅을 모두 지우고 1번부터">전부 지우기</button></div>`;
+    ${rows.map((r,i)=>`<div class="wlr${r.done?' done':''}${r.blank?' empty':''}"><button class="wlno" data-wl="done" data-i="${i}" ${r.blank?'tabindex="-1" disabled':''} title="${r.done?'줄 긋기 취소':'입장했으면 눌러서 줄 긋기 (Alt+Q)'}" aria-label="${i+1}번 ${r.done?'입장 완료 취소':'입장 완료'}"${i>=99?' style="font-size:11.5px"':''}>${i+1}</button><input data-i="${i}" data-k="t" value="${esc(r.t)}" placeholder="${r.blank?'테이블':''}" autocomplete="off" aria-label="${i+1}번 테이블"><input data-i="${i}" data-k="p" value="${esc(r.p)}" placeholder="${r.blank?'인원':''}" autocomplete="off" aria-label="${i+1}번 인원"></div>`).join('')}</div>
+    <div class="wlf"><span class="wlk">Alt+W 열기·닫기 · Alt+Q 입장 완료</span><button data-wl="clear" title="오늘 웨이팅을 모두 지우고 1번부터">전부 지우기</button></div>`;
   const body=pad.querySelector('.wlbody'); if(st!=null) body.scrollTop=st;
   if(f){ const el=pad.querySelector(`input[data-i="${f.i}"][data-k="${f.k}"]`); if(el){ el.focus({preventScroll:true}); try{ el.setSelectionRange(f.s,f.s); }catch(e){} el.scrollIntoView({block:'nearest'}); } }
 }
@@ -1814,6 +1815,15 @@ function wlApply(d){ if(!d) return; const pad=document.getElementById('wlPad'); 
   WL.date=wlToday(); WL.rows=wlNorm(d); wlRender(true); }
 async function wlPull(){ if(!REST||!SID) return; try{ const r=await fx(`/rest/v1/sch_items?store_id=eq.${SID}&kind=eq.cfg&id=eq.waitlist&select=data`); if(!r.ok) return; const a=await r.json(); wlApply(a[0]&&a[0].data||{}); }catch(e){} }
 document.getElementById('wlBtn').addEventListener('click',()=>wlToggle());
+// 단축키(2026-12-20 사용자): Alt+W = 웨이팅표 열기/닫기, Alt+Q = 입장 완료(입력 중인 줄, 아니면 가장 앞 대기 번호). 한글 입력 상태여도 되게 e.code
+function wlEnter(){ const a=document.activeElement, pad=document.getElementById('wlPad'); let i=a&&pad&&pad.contains(a)&&a.dataset.i!=null?+a.dataset.i:-1;
+  if(!(WL.rows[i]&&(WL.rows[i].t||WL.rows[i].p))) i=WL.rows.findIndex(r=>(r.t||r.p)&&!r.done);
+  if(i<0||!WL.rows[i]){ toast('입장할 대기가 없어요'); return; }
+  const r=WL.rows[i]; r.done=!r.done; if(!WL.open) wlToggle(true); else wlRender(true); wlSave(true);
+  toast(r.done?`${i+1}번${r.t?' '+r.t:''} 입장 완료 · 번호를 누르면 취소`:`${i+1}번 입장 완료 취소`); }
+document.addEventListener('keydown',e=>{ if(!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.repeat) return;
+  if(e.code==='KeyW'){ e.preventDefault(); wlToggle(); }
+  else if(e.code==='KeyQ'){ e.preventDefault(); wlEnter(); } });
 // 날짜가 바뀌면 자동으로 비움(2026-12-20 사용자) — 켜 둔 채 자정을 넘겨도. 1분마다 이 기기 시계만 확인(서버 요청 없음)
 setInterval(()=>{ if(WL.date&&WL.date!==wlToday()){ WL.date=wlToday(); WL.rows=[]; wlRender(); } },60000);
 addEventListener('resize',wlPos);
