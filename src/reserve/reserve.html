@@ -544,6 +544,33 @@ html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
   }
 
 }
+
+/* 웨이팅 관리표 (2026-12-20 사용자: 종이 웨이팅표처럼, 오른쪽 위 포스트잇) */
+.wlbtn{flex:none;font-weight:800;margin-left:auto}.wlbtn+.battg{margin-left:6px}.wlbtn[aria-pressed="true"]{background:#f6d860;border-color:#c9a923;color:#3b2f00}
+.wlbtn .wln{display:inline-block;min-width:1.4em;margin-left:4px;padding:0 5px;border-radius:99px;background:#d64545;color:#fff;font-size:11.5px;line-height:1.5}
+#wlPad{position:fixed;right:12px;top:var(--wl-top,70px);z-index:40;width:min(250px,calc(100vw - 24px));max-height:min(46vh,430px);display:flex;flex-direction:column;
+  background:#fff8c9;color:#2a2410;border:1px solid #e3cf6a;border-radius:4px 4px 12px 4px;box-shadow:0 10px 24px rgba(60,50,0,.22),0 2px 0 #e9d977 inset;transform:rotate(-.4deg)}
+#wlPad[hidden]{display:none}
+#wlPad .wlh{display:flex;align-items:center;gap:6px;padding:7px 8px 6px 11px;border-bottom:1.5px solid #e6d27a;font-weight:800;font-size:14px}
+#wlPad .wlh small{font-weight:600;color:#7a6a20;font-size:12px}
+#wlPad .wlh .sp{flex:1}
+#wlPad .wlx{border:0;background:none;font-size:18px;line-height:1;padding:2px 6px;cursor:pointer;color:#6b5c12;border-radius:6px}
+#wlPad .wlx:hover{background:#f1e39a}
+#wlPad .wlbody{overflow-y:auto;overscroll-behavior:contain;padding:2px 6px 8px}
+#wlPad .wlhead,#wlPad .wlr{display:grid;grid-template-columns:40px minmax(0,1fr) minmax(0,.8fr);align-items:center;column-gap:0}
+#wlPad .wlhead{position:sticky;top:0;background:#fff8c9;font-size:11.5px;color:#7a6a20;font-weight:700;padding:4px 0 2px;z-index:1}
+#wlPad .wlhead span{text-align:center}
+#wlPad .wlr{border-bottom:1px solid #eadb8f;min-height:36px}
+#wlPad .wlr>*+*{border-left:1.5px solid #3b4a9a33}
+#wlPad .wlno{justify-self:center;width:30px;height:30px;border:2px solid #2d3f9e;border-radius:50%;background:none;color:#2d3f9e;font:800 14px/26px inherit;text-align:center;padding:0;cursor:pointer}
+#wlPad .wlr.empty .wlno{border-style:dashed;opacity:.45;cursor:default}
+#wlPad input{width:100%;min-width:0;border:0;background:transparent;font:800 17px/1.2 inherit;color:#1d2a7a;text-align:center;padding:5px 2px;border-radius:6px}
+#wlPad input:focus{outline:2px solid #2d3f9e;background:#fffdf0}
+#wlPad input::placeholder{color:#b6a85a;font-weight:600;font-size:13px}
+#wlPad .wlr.done input,#wlPad .wlr.done .wlno{text-decoration:line-through;text-decoration-thickness:2px;opacity:.45}
+#wlPad .wlf{display:flex;gap:6px;justify-content:flex-end;padding:5px 8px 7px;border-top:1px dashed #e6d27a;font-size:12px;color:#7a6a20}
+#wlPad .wlf button{border:1px solid #d6c26a;background:#fffbe2;border-radius:7px;padding:3px 9px;font-size:12px;cursor:pointer;color:#5a4c10}
+@media (prefers-reduced-motion:reduce){#wlPad{transform:none}}
 </style>
 </head>
 <body>
@@ -569,7 +596,7 @@ html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
     <button class="btn" id="resRedo" disabled title="Ctrl+Y / Ctrl+Shift+Z">↷ 다시 실행</button>
     <button class="btn" id="trashBtn" title="지운 예약을 다시 볼 수 있어요">휴지통</button>
     <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 /*BUILD*/</small>
-    <button class="battg" id="battBtn" type="button"><span class="bbody"><span class="bfill"></span></span><span class="blbl">배터리</span></button>
+    <button class="btn wlbtn" id="wlBtn" type="button" aria-pressed="false" title="웨이팅 관리표 (번호·테이블·인원)">웨이팅</button><button class="battg" id="battBtn" type="button"><span class="bbody"><span class="bfill"></span></span><span class="blbl">배터리</span></button>
   </div>
 
 </header>
@@ -1732,6 +1759,58 @@ function battSetHist(a){ const seen=new Set(); a=(a||[]).filter(h=>h&&+h.at&&!se
 function battWho(){ const s=readSes(); return ((s&&s.user&&s.user.email)||'').replace(/@ilpum\.invalid$/,''); }
 function battWhen(t){ const d=new Date(+t), h=d.getHours(); return `${d.getMonth()+1}/${d.getDate()}(${'일월화수목금토'[d.getDay()]}) ${h<12?'오전':'오후'} ${h%12||12}:${String(d.getMinutes()).padStart(2,'0')}`; }
 function battApply(t,hist){ if(Array.isArray(hist)) battSetHist(hist); t=+t||0; let cur=0; try{ cur=+localStorage.getItem(BATT_KEY)||0; }catch(e){} if(t&&t!==cur){ try{ localStorage.setItem(BATT_KEY,String(t)); }catch(e){} battPaint(); } }
+
+/* ---------- 웨이팅 관리표 (2026-12-20 사용자 요청) ----------
+   종이 웨이팅표처럼: 번호(1부터 자동) · 테이블 · 인원. 마지막 줄에 쓰면 다음 번호 줄이 자동으로 생김. 번호를 누르면 줄 긋기(입장 완료) 켜고 끄기.
+   끄기 전까지 오른쪽 위에 포스트잇처럼 떠 있음(이 기기에 기억), 많으면 안에서 스크롤.
+   서버(sch_items cfg 'waitlist', 매장별)에 저장 → 다른 컴퓨터도 같이 보고 실시간으로 바뀜. 날짜가 바뀌면 1번부터 새로 */
+const WL={date:'',rows:[],timer:null,open:(()=>{ try{ return localStorage.getItem('ilpum-wl-open')==='1'; }catch(e){ return false; } })()};
+function wlToday(){ return todayStr(); }
+function wlNorm(d){ return d&&d.date===wlToday()&&Array.isArray(d.rows)?d.rows.map(r=>({t:String(r.t||''),p:String(r.p||''),done:!!r.done})):[]; }
+function wlLive(){ return WL.rows.filter(r=>(r.t||r.p)&&!r.done).length; }
+function wlBtnPaint(){ const b=document.getElementById('wlBtn'); if(!b) return; b.setAttribute('aria-pressed',String(WL.open)); const n=wlLive(); b.innerHTML='웨이팅'+(n?`<span class="wln">${n}</span>`:''); }
+function wlPos(){ const pad=document.getElementById('wlPad'); if(!pad) return; const h=document.querySelector('body>header'); pad.style.setProperty('--wl-top',((h?h.getBoundingClientRect().bottom:60)+8)+'px'); }
+function wlRender(keepFocus){
+  let pad=document.getElementById('wlPad');
+  if(!pad){ pad=document.createElement('section'); pad.id='wlPad'; pad.setAttribute('aria-label','웨이팅 관리표'); document.body.appendChild(pad);
+    pad.addEventListener('input',wlOnInput); pad.addEventListener('click',wlOnClick); pad.addEventListener('keydown',wlOnKey); }
+  pad.hidden=!WL.open; wlBtnPaint(); if(!WL.open) return; wlPos();
+  if(WL.date!==wlToday()){ WL.date=wlToday(); WL.rows=[]; }
+  const f=keepFocus&&document.activeElement&&pad.contains(document.activeElement)?{i:document.activeElement.dataset.i,k:document.activeElement.dataset.k,s:document.activeElement.selectionStart}:null;
+  const rows=[...WL.rows,{t:'',p:'',done:false,blank:true}], st=pad.querySelector('.wlbody')?.scrollTop;   // 다시 그려도 스크롤 위치 유지(70번 넘게 길어져도)
+  pad.innerHTML=`<div class="wlh">웨이팅 <small>${wlLive()?`대기 ${wlLive()}팀`:'대기 없음'}</small><span class="sp"></span><button class="wlx" data-wl="close" title="웨이팅표 닫기" aria-label="웨이팅표 닫기">✕</button></div>
+    <div class="wlbody"><div class="wlhead"><span>번호</span><span>테이블</span><span>인원</span></div>
+    ${rows.map((r,i)=>`<div class="wlr${r.done?' done':''}${r.blank?' empty':''}"><button class="wlno" data-wl="done" data-i="${i}" ${r.blank?'tabindex="-1" disabled':''} title="${r.done?'줄 긋기 취소':'입장했으면 눌러서 줄 긋기'}" aria-label="${i+1}번 ${r.done?'입장 완료 취소':'입장 완료'}"${i>=99?' style="font-size:11.5px"':''}>${i+1}</button><input data-i="${i}" data-k="t" value="${esc(r.t)}" placeholder="${r.blank?'테이블':''}" autocomplete="off" aria-label="${i+1}번 테이블"><input data-i="${i}" data-k="p" value="${esc(r.p)}" placeholder="${r.blank?'인원':''}" autocomplete="off" aria-label="${i+1}번 인원"></div>`).join('')}</div>
+    <div class="wlf"><button data-wl="clear" title="오늘 웨이팅을 모두 지우고 1번부터">전부 지우기</button></div>`;
+  const body=pad.querySelector('.wlbody'); if(st!=null) body.scrollTop=st;
+  if(f){ const el=pad.querySelector(`input[data-i="${f.i}"][data-k="${f.k}"]`); if(el){ el.focus({preventScroll:true}); try{ el.setSelectionRange(f.s,f.s); }catch(e){} el.scrollIntoView({block:'nearest'}); } }
+}
+function wlOnInput(e){ const el=e.target; if(!el.matches('input[data-k]')) return; const i=+el.dataset.i;
+  if(WL.date!==wlToday()){ WL.date=wlToday(); WL.rows=[]; }
+  while(WL.rows.length<=i) WL.rows.push({t:'',p:'',done:false});
+  WL.rows[i][el.dataset.k]=el.value;
+  const grew=i>=document.querySelectorAll('#wlPad .wlr').length-1;   // 마지막(빈) 줄에 쓰기 시작 → 다음 번호 줄 추가
+  if(grew) wlRender(true); else { el.closest('.wlr').classList.remove('empty'); wlBtnPaint(); const sm=document.querySelector('#wlPad .wlh small'); if(sm) sm.textContent=wlLive()?`대기 ${wlLive()}팀`:'대기 없음'; }
+  wlSave(); }
+function wlOnKey(e){ const el=e.target; if(e.key!=='Enter'||!el.matches('input[data-k]')||e.isComposing||e.keyCode===229) return; e.preventDefault();
+  const i=+el.dataset.i, k=el.dataset.k, nx=k==='t'?document.querySelector(`#wlPad input[data-i="${i}"][data-k="p"]`):document.querySelector(`#wlPad input[data-i="${i+1}"][data-k="t"]`); if(nx) nx.focus(); }
+function wlOnClick(e){ const b=e.target.closest('[data-wl]'); if(!b) return; const a=b.dataset.wl;
+  if(a==='close') return wlToggle(false);
+  if(a==='done'){ const r=WL.rows[+b.dataset.i]; if(!r) return; r.done=!r.done; wlRender(); wlSave(true); return; }
+  if(a==='clear'){ if(!WL.rows.length) return; if(!confirm('오늘 웨이팅을 모두 지우고 1번부터 다시 시작할까요?')) return; WL.rows=[]; WL.date=wlToday(); wlRender(); wlSave(true); } }
+function wlToggle(v){ WL.open=v==null?!WL.open:!!v; try{ localStorage.setItem('ilpum-wl-open',WL.open?'1':'0'); }catch(e){} wlRender(); if(WL.open){ wlPull(); setTimeout(()=>{ const b=document.querySelector('#wlPad .wlbody'); if(b) b.scrollTop=b.scrollHeight; const el=document.querySelector('#wlPad .wlr.empty input'); if(el&&innerWidth>700) el.focus({preventScroll:true}); },0); } }   // 열면 맨 아래(새로 쓸 칸)
+function wlSave(now){ WL.pending=true; clearTimeout(WL.timer); WL.timer=setTimeout(wlPush,now?50:700); }
+let wlFail=0;
+async function wlPush(){ if(!REST||!SID){ WL.pending=false; return; } WL.lastPush=WL.timer; const rows=WL.rows.filter((r,i,a)=>a.slice(i).some(x=>x.t||x.p||x.done));   // 뒤쪽 빈 줄은 저장 안 함
+  try{ const r=await fx('/rest/v1/sch_items?on_conflict=store_id,kind,id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({store_id:SID,kind:'cfg',id:'waitlist',data:{date:WL.date||wlToday(),rows,at:Date.now()},deleted:false})});
+    if(!r.ok) throw 0; wlFail=0; if(!WL.timer||WL.lastPush===WL.timer) WL.pending=false; }catch(e){ wlFail++; clearTimeout(WL.timer); WL.timer=setTimeout(wlPush,Math.min(300000,3000*2**wlFail)); } }   // 실패하면 점점 느리게 다시
+function wlApply(d){ if(!d) return; const pad=document.getElementById('wlPad'); if(WL.pending) return;   // 내가 쓰는 중이면 덮어쓰지 않음
+  WL.date=wlToday(); WL.rows=wlNorm(d); wlRender(true); }
+async function wlPull(){ if(!REST||!SID) return; try{ const r=await fx(`/rest/v1/sch_items?store_id=eq.${SID}&kind=eq.cfg&id=eq.waitlist&select=data`); if(!r.ok) return; const a=await r.json(); wlApply(a[0]&&a[0].data||{}); }catch(e){} }
+document.getElementById('wlBtn').addEventListener('click',()=>wlToggle());
+// 날짜가 바뀌면 자동으로 비움(2026-12-20 사용자) — 켜 둔 채 자정을 넘겨도. 1분마다 이 기기 시계만 확인(서버 요청 없음)
+setInterval(()=>{ if(WL.date&&WL.date!==wlToday()){ WL.date=wlToday(); WL.rows=[]; wlRender(); } },60000);
+addEventListener('resize',wlPos);
 async function battPull(){ if(!REST||!SID) return; try{ const r=await fx(`/rest/v1/sch_items?store_id=eq.${SID}&kind=eq.cfg&id=eq.battery&deleted=eq.false&select=data`); if(!r.ok) return; const a=await r.json(); if(a[0]&&a[0].data) battApply(a[0].data.at,a[0].data.hist); }catch(e){} }
 async function battPush(t,who){ if(!REST||!SID) return false; try{
   // 다른 컴퓨터가 남긴 기록을 먼저 받아 합친 뒤 올림 (덮어써서 기록이 사라지지 않게)
@@ -2009,8 +2088,8 @@ function rtConnect(){
     clearInterval(rtTok); rtTok=setInterval(async()=>{ const t=await freshToken(false); if(t) send('access_token',{access_token:t}); },40*60*1000); };
   ws.onmessage=e=>{
     let m; try{ m=JSON.parse(e.data); }catch(x){ return; }
-    if(m.event==='phx_reply'&&m.topic===topic){ rtSet(m.payload&&m.payload.status==='ok'); if(rtOk){ rtWait=1000; pullDay(ui.date); battPull(); waitPull(); } return; }     // 연결되면 한 번 맞춰 봄
-    if(m.event==='postgres_changes'){ const dd=m.payload&&m.payload.data; const rec=dd&&(dd.record||dd.old_record); if(dd&&dd.table==='sch_items'){ if(rec&&rec.kind==='cfg'&&rec.id==='battery'&&dd.record&&dd.record.data) battApply(dd.record.data.at,dd.record.data.hist); if(rec&&rec.kind==='cfg'&&rec.id==='naver_wait'&&dd.record) waitApply(dd.record.data); return; } const d=rec&&rec.id; if(d&&(d===ui.date||days[d])) pullDay(d); return; }
+    if(m.event==='phx_reply'&&m.topic===topic){ rtSet(m.payload&&m.payload.status==='ok'); if(rtOk){ rtWait=1000; pullDay(ui.date); battPull(); waitPull(); wlPull(); } return; }     // 연결되면 한 번 맞춰 봄
+    if(m.event==='postgres_changes'){ const dd=m.payload&&m.payload.data; const rec=dd&&(dd.record||dd.old_record); if(dd&&dd.table==='sch_items'){ if(rec&&rec.kind==='cfg'&&rec.id==='battery'&&dd.record&&dd.record.data) battApply(dd.record.data.at,dd.record.data.hist); if(rec&&rec.kind==='cfg'&&rec.id==='naver_wait'&&dd.record) waitApply(dd.record.data); if(rec&&rec.kind==='cfg'&&rec.id==='waitlist'&&dd.record) wlApply(dd.record.data); return; } const d=rec&&rec.id; if(d&&(d===ui.date||days[d])) pullDay(d); return; }
     if(m.event==='phx_error'||m.event==='phx_close'||(m.event==='system'&&m.payload&&m.payload.status==='error')) rtSet(false); };
   ws.onclose=()=>{ rtSet(false); rtWs=null; clearInterval(rtBeat); clearInterval(rtTok); setTimeout(rtConnect,rtWait); rtWait=Math.min(rtWait*2,300000); };
   ws.onerror=()=>{ try{ ws.close(); }catch(e){} };
@@ -2023,10 +2102,10 @@ let lastPollAt=0;
   window.pullNow=async()=>{ if(!REST) return; pullDay(ui.date);
     try{ const r=await fx('/rest/v1/rpc/sch_my_stores',{method:'POST',body:'{}'}); if(!r.ok) return; const ids=(await r.json()).filter(x=>x.role).map(x=>x.id).sort().join(); if(ids!==STORES.map(x=>x.id).sort().join()) location.reload(); }catch(e){} };
   document.getElementById('sync').onclick=()=>{ if(document.getElementById('sync').dataset.kind!=='err') return; pullNextAt=0; Object.keys(needRetry).forEach(d=>{ if(needRetry[d]){ fails[d]=0; pushDay(d); } }); pullDay(ui.date); };
-  if(REST){ pullDay(ui.date); battPull(); waitPull(); lastPollAt=Date.now(); rtSet(false); rtConnect();
+  wlRender(); if(REST){ pullDay(ui.date); battPull(); waitPull(); wlPull(); lastPollAt=Date.now(); rtSet(false); rtConnect();
     // 실시간 연결이 되어 있으면 5분마다 안전 확인만 / 안 되면 30초마다 확인 (30분 동안 아무도 안 만졌으면 쉼)
     setInterval(()=>{ const every=rtOk?300000:30000; if(Date.now()-lastPollAt<every-1000||Date.now()<pullNextAt) return; if(!rtOk&&(!onScreen()||Date.now()-lastActive>30*60*1000)) return; lastPollAt=Date.now(); pullDay(ui.date); },15000);
-    document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ lastActive=Date.now(); battPull(); waitPull(); if(Date.now()>=pullNextAt) pullDay(ui.date); } }); }
+    document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ lastActive=Date.now(); battPull(); waitPull(); wlPull(); if(Date.now()>=pullNextAt) pullDay(ui.date); } }); }
 })();
 // 오늘 화면이면 1분마다 현황판 기준 시간을 지금으로 따라가기 (슬라이더를 직접 옮기면 멈춤)
 document.getElementById('boardPanel').addEventListener('pointerdown',e=>{ if(e.target.id==='tRange') followNow=false; });
