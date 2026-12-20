@@ -355,6 +355,10 @@ const mobile=()=>innerWidth<=860;
 function setNav(open,temp){ document.body.classList.toggle('nav-hidden',!open); document.body.classList.toggle('nav-temp',!!(open&&temp&&!mobile())); if(temp) return; try{ if(!mobile()) localStorage.setItem('ilpum-nav',open?'open':'hidden'); }catch(e){} }
 function navOpen(){ return !document.body.classList.contains('nav-hidden'); }
 $('#tog').onclick=()=>{ if(navOpen()) setNav(false); else setNav(true,true); }; /* 햄버거로 연 메뉴는 빈 화면을 누르면 닫혀요 */ $('#hideBtn').onclick=()=>setNav(false); $('#scrim').onclick=()=>setNav(false);
+// 웨이팅표 단축키를 통합관리 화면(바깥)에서 눌러도 예약관리로 전달(2026-12-20 사용자: '안열려' — 왼쪽 메뉴를 누른 뒤엔 키가 예약 화면까지 안 감)
+document.addEventListener('keydown',e=>{ if(!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.repeat||(e.code!=='KeyW'&&e.code!=='KeyQ')) return;
+  const R=ROUTES[cur]; const w=R&&R.frame==='res'&&frames.res&&frames.res.contentWindow; if(!w||!w.wlToggle) return;
+  e.preventDefault(); try{ if(e.code==='KeyW') w.wlToggle(); else w.wlEnter(); }catch(x){} });
 document.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&e.key==='b'){ e.preventDefault(); setNav(!navOpen()); } if(e.key==='Escape'&&mobile()&&navOpen()) setNav(false); });
 $('#menu').addEventListener('click',e=>{
   const g=e.target.closest('[data-g]'); if(g){ const sub=MENU.find(m=>m.id===g.dataset.g).sub; go(sub[0][0]); return; }
