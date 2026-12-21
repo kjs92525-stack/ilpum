@@ -578,8 +578,7 @@ html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
 
 /* 예약 문자(가게 폰 MacroDroid 로 발송, 2026-12-21) */
 .btn.depok{color:#2f6b3f;border-color:#8cc29c;font-weight:800}.btn.depback{color:#7a4a12;border-color:#d8b07a;font-weight:800}.badge.smsb{background:#e4eefa;color:#1f5fa8;font-weight:700}.btn.smsbtn{color:#1f5fa8;border-color:#9dbbe0}
-/* PC(마우스)에서는 문자 보낼 일이 없어 문자 버튼 숨김 — 폰·태블릿(터치)에서만 (2026-12-21 사용자) */
-@media (hover:hover) and (pointer:fine){ .btn.smsbtn{display:none} }.btn.smsbtn.dep:not(.sent){background:#1f5fa8;color:#fff;border-color:#1f5fa8}.btn.smsbtn.sent{background:#e4eefa;color:#1f5fa8}
+/* 문자 버튼은 PC 에서도 보임(2026-12-21 사용자: 컴퓨터에서 눌러도 가게 폰 MacroDroid 로 똑같이 — 한때 PC 숨김이었음) */.btn.smsbtn.dep:not(.sent){background:#1f5fa8;color:#fff;border-color:#1f5fa8}.btn.smsbtn.sent{background:#e4eefa;color:#1f5fa8}
 .smsbox{width:100%;min-height:120px;font:inherit;font-size:15px;line-height:1.5;padding:10px;border:1px solid var(--line);border-radius:10px;resize:vertical;background:var(--panel);color:var(--ink)}
 .smsto{font-size:15px;font-weight:800;margin:4px 0 8px}.smsto small{font-weight:600;color:var(--sub);margin-left:6px}
 .smsset label{display:block;font-size:13px;font-weight:700;margin:10px 0 4px}.smsset input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--panel);color:var(--ink)}
