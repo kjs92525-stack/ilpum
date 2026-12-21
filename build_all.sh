@@ -27,7 +27,8 @@ PY
 python3 src/payroll/build.py
 cp src/callin/callin.webmanifest src/callin/callin-sw.js src/callin/callin-192.png src/callin/callin-512.png dist/   # 전화 예약 앱 설치·공유받기용
 cp src/deposit/deposit.webmanifest src/deposit/deposit-192.png src/deposit/deposit-512.png dist/
-cp src/noshow/noshow.webmanifest src/noshow/noshow-192.png src/noshow/noshow-512.png dist/   # 미도착 손님 앱 설치용   # 예약금 앱 설치용(이 페이지만 담당 — 사이트 전체로 설치되면 전화예약이 따로 안 깔림)
+cp src/noshow/noshow.webmanifest src/noshow/noshow-192.png src/noshow/noshow-512.png dist/   # 미도착 손님 앱 설치용
+cp src/waitbar/waitbar.webmanifest src/waitbar/waitbar-192.png src/waitbar/waitbar-512.png dist/   # 웨이팅 줄 앱 설치용(제목 줄 숨기기)   # 예약금 앱 설치용(이 페이지만 담당 — 사이트 전체로 설치되면 전화예약이 따로 안 깔림)
 python3 tools/gen_notify_parse.py
 python3 - <<'PY'
 import json
@@ -40,7 +41,7 @@ mv dist/ilpum-migrate.html dist-tools/
 # 상권분석은 따로 배포: 저장소에도 올려 두어 GitHub 에서 바로 받을 수 있게 (이름 index.html)
 mkdir -p deploy/sangkwon out/sangkwon-upload && mkdir -p deploy/sangkwon/public && cp dist/sangkwon.html deploy/sangkwon/public/index.html && cp dist/sangkwon.html out/sangkwon-upload/index.html
 # 통합관리 테스트·자동 배포용 완성본 (공개 anon 키가 들어감 — service_role 키는 절대 아님). 상권분석은 따로 배포하므로 뺌
-rm -rf deploy/main/public && mkdir -p deploy/main/public && for f in dist/*.html dist/winter.css dist/winter.js dist/callin.webmanifest dist/callin-sw.js dist/callin-192.png dist/callin-512.png dist/deposit.webmanifest dist/deposit-192.png dist/deposit-512.png dist/noshow.webmanifest dist/noshow-192.png dist/noshow-512.png; do [ "$(basename $f)" = "sangkwon.html" ] || cp "$f" deploy/main/public/; done
+rm -rf deploy/main/public && mkdir -p deploy/main/public && for f in dist/*.html dist/winter.css dist/winter.js dist/callin.webmanifest dist/callin-sw.js dist/callin-192.png dist/callin-512.png dist/deposit.webmanifest dist/deposit-192.png dist/deposit-512.png dist/noshow.webmanifest dist/noshow-192.png dist/noshow-512.png dist/waitbar.webmanifest dist/waitbar-192.png dist/waitbar-512.png; do [ "$(basename $f)" = "sangkwon.html" ] || cp "$f" deploy/main/public/; done
 rm -f out/ilpum-deploy.zip
-(cd deploy/main/public && zip -q ../../../out/ilpum-deploy.zip *.html winter.css winter.js callin.webmanifest callin-sw.js callin-*.png deposit.webmanifest deposit-*.png noshow.webmanifest noshow-*.png)   # 통합관리 화면들만 (상권분석 제외)
+(cd deploy/main/public && zip -q ../../../out/ilpum-deploy.zip *.html winter.css winter.js callin.webmanifest callin-sw.js callin-*.png deposit.webmanifest deposit-*.png noshow.webmanifest noshow-*.png waitbar.webmanifest waitbar-*.png)   # 통합관리 화면들만 (상권분석 제외)
 echo "완료: dist/ 의 파일(또는 out/ilpum-deploy.zip)을 배포하세요. dist-tools/ 는 올리지 마세요"

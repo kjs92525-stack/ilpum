@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fff8c9">
+<link rel="manifest" href="waitbar.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="waitbar-192.png">
 <title>웨이팅 줄</title>
 <style id="wbStyle">
 /* 웨이팅 줄 (2026-12-21 사용자: 예약관리 웨이팅표는 그대로 두고, 포스 위 테이블 안 가리게 가로로 길게 + '항상 위' 고정)
@@ -37,6 +40,14 @@ body.pinned #pinNote{display:block}
 .msg{padding:14px;font-size:15px;line-height:1.6}
 .msg a{color:var(--blue);font-weight:800}
 #st{display:none}
+/* 앱으로 설치해 제목 줄 숨기기(2026-12-21 사용자: 위 주소 줄 자리 차지) — Window Controls Overlay: 웨이팅 줄이 창 맨 위까지, 오른쪽 ㅡ□X 만 겹침.
+   '웨이팅 N팀' 부분을 잡고 창을 옮김(끌기 영역), 칩·입력칸은 그대로 누르기 */
+@media (display-mode: window-controls-overlay){
+  #bar{border-top:0;padding-right:calc(100vw - env(titlebar-area-x,0px) - env(titlebar-area-width,100vw) + 6px)}
+  .ttl{app-region:drag;-webkit-app-region:drag;cursor:move}
+  .list,.add,.chip,#undo{app-region:no-drag;-webkit-app-region:no-drag}
+}
+@media (display-mode: window-controls-overlay), (display-mode: standalone){ #pinBtn{display:none} }
 @media (max-width:560px){ .add input{width:58px} .ttl{min-width:50px} }
 </style>
 </head>
@@ -153,6 +164,7 @@ function rtConnect(){
 }
 setInterval(()=>{ if(!SID) return; if(DATE!==todayStr()) render(); if(!rtOk) pull(); },120000);
 (async function boot(){
+  if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('callin-sw.js',{scope:'waitbar.html'}); }catch(e){} }   // 앱 설치용(아무것도 저장 안 함, 범위는 이 페이지만)
   bind();
   if(!readSes()) return needLogin();
   try{ const r=await fx('/rest/v1/rpc/sch_my_stores',{method:'POST',body:'{}'}); if(!r.ok) throw Object.assign(new Error('HTTP '+r.status),{auth:r.status===401});
