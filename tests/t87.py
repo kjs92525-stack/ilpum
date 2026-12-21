@@ -75,6 +75,14 @@ async def main():
     bb=await pg.locator('#wlPad').bounding_box()
     chk('폰에서도 화면 안에', bb['x']>=0 and bb['x']+bb['width']<=390, bb)
     # 어제 날짜로 저장된 웨이팅은 오늘 열면 비어 있음(1번부터)
+    # 빈 줄 없애기(가운데 빈 줄 → 버튼 → 당겨짐, 서버 저장)
+    TODAY_WL=await pg.evaluate('wlToday()')
+    STORE['waitlist']={'date':TODAY_WL,'rows':[{'t':'1T','p':'2','done':True},{'t':'','p':'','done':False},{'t':'3T','p':'4','done':False},{'t':'','p':'','done':False},{'t':'5T','p':'','done':False}]}
+    await pg.evaluate("wlToggle(true)"); await pg.wait_for_timeout(300); await pg.evaluate("wlPull()"); await pg.wait_for_timeout(800)
+    chk('빈 줄 있으면 \'빈 줄 없애기\' 버튼', await pg.locator('#wlPad [data-wl="gap"]').count()==1)
+    await pg.click('#wlPad [data-wl="gap"]'); await pg.wait_for_timeout(500)
+    rr=STORE['waitlist']['rows']; chk('빈 줄 없어지고 순서 유지·저장', [r['t'] for r in rr]==['1T','3T','5T'] and rr[0]['done'], rr)
+    chk('다 지우면 버튼 사라짐', await pg.locator('#wlPad [data-wl="gap"]').count()==0)
     STORE['waitlist']={'date':'2000-01-01','rows':[{'t':'9T','p':'2','done':False}]}
     await pg.evaluate("wlPull()"); await pg.wait_for_timeout(400)
     chk('날짜 바뀌면 자동 초기화', await pg.locator('#wlPad .wlr').count()==1 and await pg.input_value('#wlPad input[data-i="0"][data-k="t"]')=='')

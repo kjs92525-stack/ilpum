@@ -1808,7 +1808,7 @@ function wlRender(keepFocus){
   pad.innerHTML=`<div class="wlh">웨이팅 <small>${wlLive()?`대기 ${wlLive()}팀`:'대기 없음'}</small><span class="sp"></span><a class="wlbar" href="waitbar.html" target="ilpum-waitbar" title="포스 위에 가로로 길게 띄우는 웨이팅 줄 (항상 위)">가로 줄 ↗</a><button class="wlx" data-wl="close" title="웨이팅표 닫기" aria-label="웨이팅표 닫기">✕</button></div>
     <div class="wlbody"><div class="wlhead"><span>번호</span><span>테이블</span><span>인원</span></div>
     ${rows.map((r,i)=>`<div class="wlr${r.done?' done':''}${r.blank?' empty':''}"><button class="wlno" data-wl="done" data-i="${i}" ${r.blank?'tabindex="-1" disabled':''} title="${r.done?'줄 긋기 취소':'입장했으면 눌러서 줄 긋기 (Alt+Q)'}" aria-label="${i+1}번 ${r.done?'입장 완료 취소':'입장 완료'}"${i>=99?' style="font-size:11.5px"':''}>${i+1}</button><input data-i="${i}" data-k="t" value="${esc(r.t)}" placeholder="${r.blank?'테이블':''}" autocomplete="off" aria-label="${i+1}번 테이블"><input data-i="${i}" data-k="p" value="${esc(r.p)}" placeholder="${r.blank?'인원':''}" autocomplete="off" aria-label="${i+1}번 인원"></div>`).join('')}</div>
-    <div class="wlf"><span class="wlk">Alt+W 열기·닫기 · Alt+Q 입장 완료</span><button data-wl="clear" title="오늘 웨이팅을 모두 지우고 1번부터">전부 지우기</button></div>`;
+    <div class="wlf"><span class="wlk">Alt+W 열기·닫기 · Alt+Q 입장 완료</span>${WL.rows.some(r=>!r.t&&!r.p&&!r.done)?`<button data-wl="gap" title="중간에 비어 있는 줄을 없애고 번호를 당겨요">빈 줄 없애기</button>`:''}<button data-wl="clear" title="오늘 웨이팅을 모두 지우고 1번부터">전부 지우기</button></div>`;
   const body=pad.querySelector('.wlbody'); if(st!=null) body.scrollTop=st;
   if(f){ const el=pad.querySelector(`input[data-i="${f.i}"][data-k="${f.k}"]`); if(el){ el.focus({preventScroll:true}); try{ el.setSelectionRange(f.s,f.s); }catch(e){} el.scrollIntoView({block:'nearest'}); } }
 }
@@ -1827,6 +1827,7 @@ function wlOnKey(e){ const el=e.target; if(e.key!=='Enter'||!el.matches('input[d
 function wlOnClick(e){ const b=e.target.closest('[data-wl]'); if(!b) return; const a=b.dataset.wl;
   if(a==='close') return wlToggle(false);
   if(a==='done'){ const r=WL.rows[+b.dataset.i]; if(!r) return; r.done=!r.done; wlRender(); wlSave(true); return; }
+  if(a==='gap'){ const n=WL.rows.filter(r=>!r.t&&!r.p&&!r.done).length; if(!n) return; WL.rows=WL.rows.filter(r=>r.t||r.p||r.done); wlRender(); wlSave(true); return; }   // 빈 줄 없애기(2026-12-21 사용자, 예약관리 웨이팅표에서만)
   if(a==='clear'){ if(!WL.rows.length) return; if(!confirm('오늘 웨이팅을 모두 지우고 1번부터 다시 시작할까요?')) return; WL.rows=[]; WL.date=wlToday(); wlRender(); wlSave(true); } }
 function wlToggle(v){ WL.open=v==null?!WL.open:!!v; try{ localStorage.setItem('ilpum-wl-open',WL.open?'1':'0'); }catch(e){} wlRender(); if(WL.open){ wlPull(); setTimeout(()=>{ const b=document.querySelector('#wlPad .wlbody'); if(b) b.scrollTop=b.scrollHeight; const el=document.querySelector('#wlPad .wlr.empty input'); if(el&&innerWidth>700) el.focus({preventScroll:true}); },0); } }   // 열면 맨 아래(새로 쓸 칸)
 function wlSave(now){ WL.pending=true; clearTimeout(WL.timer); WL.timer=setTimeout(wlPush,now?50:700); }
