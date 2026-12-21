@@ -41,6 +41,7 @@ body.pinned #pinNote{display:block}
 .msg a{color:var(--blue);font-weight:800}
 #st{display:none}
 .inapp #pinBtn{display:none}   /* 윈도우 프로그램(ilpum-waitbar.exe, 주소 ?app=1) 안: 프로그램이 항상 위를 맡음 */
+.inapp.hastop #pinBtn{display:inline-block}.inapp #pinBtn.off{opacity:.35;filter:grayscale(1)}   /* 프로그램이 '항상 위 켜고 끄기'를 알려 오면(새 exe) 📌 = 켜고 끄기 버튼 */
 /* 앱으로 설치해 제목 줄 숨기기(2026-12-21 사용자: 위 주소 줄 자리 차지) — Window Controls Overlay: 웨이팅 줄이 창 맨 위까지, 오른쪽 ㅡ□X 만 겹침.
    '웨이팅 N팀' 부분을 잡고 창을 옮김(끌기 영역), 칩·입력칸은 그대로 누르기 */
 @media (display-mode: window-controls-overlay){
@@ -52,6 +53,10 @@ body.pinned #pinNote{display:block}
 @media (display-mode: window-controls-overlay) and (min-height:84px){
   #bar{padding-right:6px;padding-top:calc(env(titlebar-area-height,33px) + 2px)}
   #bar::before{content:'';position:fixed;left:0;top:0;width:100vw;height:env(titlebar-area-height,33px);app-region:drag;-webkit-app-region:drag}
+}
+/* 여러 줄(2026-12-21 사용자: 웨이팅 많으면 2줄로) — 창 높이가 두 줄 이상 되면 칩이 다음 줄로 넘어감(넘치면 위아래로 넘기기) */
+@media (min-height:84px){
+  .list{flex-wrap:wrap;align-content:center;row-gap:5px;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;padding:2px 0}
 }
 @media (max-width:560px){ .add input{width:58px} .ttl{min-width:50px} }
 </style>
@@ -70,6 +75,7 @@ const pad=n=>String(n).padStart(2,'0');
 const ds=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const todayStr=()=>ds(new Date());
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const INAPP=/[?&]app=1/.test(location.search)&&!!(window.chrome&&window.chrome.webview);   // 윈도우 프로그램(ilpum-waitbar.exe) 안
 let ROOT=document, SID='', ROWS=[], DATE='', saving=Promise.resolve(), undoT=null, EDIT=null, UNDO=[];   // EDIT: 빠진 칸 채우는 중인 번호 · UNDO: 입장 되돌리기 목록(여러 번)
 const $=s=>ROOT.querySelector(s);
 // ---- 로그인(통합관리와 같은 자동 로그인 토큰) ----
@@ -131,15 +137,18 @@ function bind(){
   $('#inT').onblur=e=>{ e.target.value=wlT(e.target.value); };
   $('#inP').onkeydown=e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); add(); } };
   // 칩: 끌면 좌우로 넘기기, 그냥 누르면 입장(테이블·인원이 빠진 칩은 채우기). 휠도 좌우로
-  const L=$('#list'); let dx=null, sx=0, moved=false;
-  L.onpointerdown=e=>{ if(e.button!==0) return; dx=e.clientX; sx=L.scrollLeft; moved=false; };
-  L.onpointermove=e=>{ if(dx==null) return; const d=e.clientX-dx; if(Math.abs(d)>6){ moved=true; L.classList.add('drag'); } if(moved) L.scrollLeft=sx-d; };
+  const L=$('#list'); let dx=null, sx=0, moved=false, V=false;   // V: 여러 줄이면 위아래로
+  const wrapOn=()=>getComputedStyle(L).flexWrap==='wrap';
+  L.onpointerdown=e=>{ if(e.button!==0) return; V=wrapOn(); dx=V?e.clientY:e.clientX; sx=V?L.scrollTop:L.scrollLeft; moved=false; };
+  L.onpointermove=e=>{ if(dx==null) return; const d=(V?e.clientY:e.clientX)-dx; if(Math.abs(d)>6){ moved=true; L.classList.add('drag'); } if(moved){ if(V) L.scrollTop=sx-d; else L.scrollLeft=sx-d; } };
   const up=()=>{ dx=null; setTimeout(()=>L.classList.remove('drag'),0); }; L.onpointerup=up; L.onpointerleave=up; L.onpointercancel=up;
-  L.onwheel=e=>{ if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){ L.scrollLeft+=e.deltaY; e.preventDefault(); } };
+  L.onwheel=e=>{ if(wrapOn()) return; if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){ L.scrollLeft+=e.deltaY; e.preventDefault(); } };
   L.onclick=e=>{ if(moved){ moved=false; return; } const c=e.target.closest('.chip'); if(!c) return; const i=+c.dataset.i, r=ROWS[i]; if(!r) return; if(!r.t||!r.p) editOn(i); else enter(i); };
   $('#undoBtn').onclick=undo;
   ['inT','inP'].forEach(id=>$('#'+id).addEventListener('keydown',e=>{ if(e.key==='Escape'&&EDIT!=null){ editOff(); $('#inT').value=''; $('#inP').value=''; render(); } }));
-  $('#pinBtn').onclick=pin;
+  $('#pinBtn').onclick=()=>{ if(INAPP){ try{ window.chrome.webview.postMessage('top'); }catch(e){} return; } pin(); };
+  if(INAPP){ try{ window.chrome.webview.addEventListener('message',ev=>{ const m=String(ev.data||''); if(m.slice(0,4)!=='top:') return;   // 프로그램이 알려 준 '항상 위' 상태
+    document.documentElement.classList.add('hastop'); const b=$('#pinBtn'); const on=m==='top:1'; b.classList.toggle('off',!on); b.title=on?'항상 위 켜짐 — 누르면 끄기':'항상 위 꺼짐 — 누르면 켜기'; }); }catch(e){} }
 }
 // ---- 항상 위: Chrome 작은 창(Document Picture-in-Picture)으로 이 줄을 옮김 ----
 async function pin(){
@@ -170,7 +179,7 @@ function rtConnect(){
 }
 setInterval(()=>{ if(!SID) return; if(DATE!==todayStr()) render(); if(!rtOk) pull(); },120000);
 (async function boot(){
-  if(/[?&]app=1/.test(location.search)) document.documentElement.classList.add('inapp');
+  if(INAPP) document.documentElement.classList.add('inapp');
   if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('callin-sw.js',{scope:'waitbar'}); }catch(e){} }   // 앱 설치용(아무것도 저장 안 함, 범위는 이 페이지만)
   bind();
   if(!readSes()) return needLogin();

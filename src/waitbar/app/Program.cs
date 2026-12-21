@@ -14,7 +14,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("일품집 웨이팅 줄")]
 [assembly: AssemblyProduct("일품집 웨이팅 줄")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
 namespace IlpumWaitbar
 {
@@ -101,7 +101,7 @@ namespace IlpumWaitbar
 
             var menu = new ContextMenuStrip();
             miTop = new ToolStripMenuItem("항상 위에 띄우기") { Checked = topOn };
-            miTop.Click += (s, e) => { topOn = !topOn; miTop.Checked = topOn; TopMost = topOn; SaveCfg(); };
+            miTop.Click += (s, e) => ToggleTop();
             menu.Items.Add(miTop);
             menu.Items.Add("글씨 작게", null, (s, e) => Zoom(-0.1));
             menu.Items.Add("글씨 크게", null, (s, e) => Zoom(0.1));
@@ -133,12 +133,13 @@ namespace IlpumWaitbar
                 }
             };
             grip.Resize += (s, e) => grip.Invalidate();
+            grip.DoubleClick += (s, e) => ToggleTop();   // 손잡이 두 번 누르기 = 항상 위 켜고 끄기
             grip.MouseDown += (s, e) =>
             {
-                if (e.Button != MouseButtons.Left) return;
+                if (e.Button != MouseButtons.Left || e.Clicks > 1) return;
                 ReleaseCapture(); SendMessage(Handle, 0xA1, new IntPtr(2), IntPtr.Zero);   // 제목 줄처럼 끌어서 옮기기
             };
-            new ToolTip().SetToolTip(grip, "끌어서 옮기기 · 오른쪽 클릭: 메뉴(항상 위·끝내기)");
+            new ToolTip().SetToolTip(grip, "끌어서 옮기기 · 두 번 누르기: 항상 위 켜고 끄기 · 오른쪽 클릭: 메뉴");
 
             web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(0xff, 0xf8, 0xc9) };
             Controls.Add(web);
@@ -189,6 +190,11 @@ namespace IlpumWaitbar
                 e.Handled = true;   // 새 창은 안 띄움. '통합관리에서 로그인' 링크면 로그인 화면으로
                 if (!loginMode) BeginInvoke(new Action(async () => { try { await web.CoreWebView2.ExecuteScriptAsync(JS_LOGOUT); } catch { } EnterLogin(); }));
             };
+            web.CoreWebView2.WebMessageReceived += (s, e) =>
+            {   // 웨이팅 줄의 📌 버튼 = 항상 위 켜고 끄기
+                string m = null; try { m = e.TryGetWebMessageAsString(); } catch { }
+                if (m == "top") ToggleTop();
+            };
             web.CoreWebView2.NavigationCompleted += async (s, e) =>
             {
                 if (!e.IsSuccess)
@@ -200,12 +206,26 @@ namespace IlpumWaitbar
                 retryMs = 0; retry.Stop();
                 if (loginMode) return;
                 if (!await Logged()) EnterLogin();
+                else TellTop();
             };
             retry = new System.Windows.Forms.Timer();
             retry.Tick += (s, e) => { retry.Stop(); web.CoreWebView2.Navigate(loginMode ? SITE : BAR_URL); };
             ready = true;
             web.CoreWebView2.Navigate(BAR_URL);
             tick.Start();
+        }
+
+        void ToggleTop()
+        {
+            topOn = !topOn; miTop.Checked = topOn; TopMost = topOn;
+            if (!topOn) SetWindowPos(Handle, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);   // 끄면 바로 보통 창으로
+            SaveCfg(); TellTop();
+        }
+
+        void TellTop()
+        {
+            try { if (ready && !loginMode) web.CoreWebView2.PostWebMessageAsString(topOn ? "top:1" : "top:0"); } catch { }
+            grip.BackColor = topOn ? Color.FromArgb(0xf2, 0xd6, 0x4b) : Color.FromArgb(0xd8, 0xd2, 0xb8);   // 꺼지면 손잡이 회색
         }
 
         void Zoom(double d)
