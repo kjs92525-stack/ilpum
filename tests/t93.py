@@ -23,13 +23,13 @@ async def main():
     nonlocal ok; ok&=bool(c); print('OK  ' if c else 'FAIL',n,x)
   async with async_playwright() as p:
     b=await p.chromium.launch(executable_path='/opt/pw-browsers/chromium-1194/chrome-linux/chrome')
-    ctx=await b.new_context(viewport={'width':1100,'height':90}); pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
+    ctx=await b.new_context(viewport={'width':1100,'height':52}); pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
     await ctx.route('**/*',handler); await pg.route_web_socket(f'wss://{NEW}/**',lambda ws: None)
     await ctx.add_init_script(f"localStorage.setItem('ilpum-fr-conf',{json.dumps(json.dumps(S))})")
     await pg.goto('http://localhost:8765/waitbar.html'); await pg.wait_for_timeout(1500)
     chips=lambda: pg.evaluate("[...document.querySelectorAll('.chip')].map(c=>c.textContent)")
     c=await chips(); chk('대기만 칩으로(입장한 1번 제외), 번호 그대로', c==['214T4명','37T2명'] and '2팀' in await pg.inner_text('#cnt'), c)
-    chk('높이 90px 안에 다 보임(가로 스크롤 없음)', await pg.evaluate("document.documentElement.scrollHeight<=90 && document.documentElement.scrollWidth<=innerWidth"))
+    chk('높이 52px 안에 다 보임(가로 스크롤 없음)', await pg.evaluate("document.documentElement.scrollHeight<=52 && document.documentElement.scrollWidth<=innerWidth"))
     await pg.fill('#inT','29 30'); await pg.press('#inT','Enter'); await pg.keyboard.type('6'); await pg.press('#inP','Enter'); await pg.wait_for_timeout(800)
     rows=STORE['waitlist']['rows']
     chk('추가 → 4번, T 자동, 기존 표에 이어 저장', len(rows)==4 and rows[3]=={'t':'29T 30T','p':'6','done':False} and rows[0]['done'], rows)
@@ -42,6 +42,10 @@ async def main():
     await pg.fill('#inT','9'); await pg.press('#inT','Enter'); await pg.keyboard.type('3'); await pg.press('#inP','Enter'); await pg.wait_for_timeout(800)
     rows=STORE['waitlist']['rows']; chk('다른 기기에서 추가한 줄 보존', [r['t'] for r in rows][-2:]==['5T','9T'], [r['t'] for r in rows])
     chk('항상 위 버튼', await pg.locator('#pinBtn').count()==1)
+    await pg.keyboard.press('Alt+KeyQ'); await pg.wait_for_timeout(700)
+    chk('Alt+Q → 맨 앞 대기 입장', STORE['waitlist']['rows'][1]['done'])
+    await pg.keyboard.press('Alt+KeyW'); await pg.wait_for_timeout(100)
+    chk('Alt+W → 테이블 칸', await pg.evaluate("document.activeElement.id")=='inT')
     STORE['waitlist']={'date':'2000-01-01','rows':[{'t':'1T','p':'1','done':False}]}
     await pg.reload(); await pg.wait_for_timeout(1200)
     chk('날짜 바뀌면 비어 있음', await pg.locator('.chip').count()==0)

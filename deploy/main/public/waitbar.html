@@ -11,34 +11,37 @@
 :root{--paper:#fff8c9;--ink:#2a2410;--blue:#2d3f9e;--line:#e3cf6a;--sub:#7a6a20}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font-family:"Pretendard Variable",Pretendard,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;overflow:hidden}
-#bar{height:100%;min-height:64px;display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--paper)}
-.ttl{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:64px;font-weight:800;line-height:1.1}
-.ttl b{font-size:13px;color:var(--sub)}.ttl span{font-size:22px;color:#c0392b}
+#bar{height:100%;min-height:44px;display:flex;align-items:center;gap:6px;padding:4px 6px;background:var(--paper);border-top:3px solid #f2d64b}
+.ttl{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:46px;font-weight:800;line-height:1.05}
+.ttl b{font-size:11px;color:var(--sub)}.ttl span{font-size:19px;color:#c0392b}
 .list{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;align-items:center;scrollbar-width:thin;height:100%}
-.chip{flex:none;display:flex;align-items:center;gap:6px;background:#fff;border:2px solid var(--blue);border-radius:12px;padding:4px 10px 4px 5px;font-weight:800;font-size:20px;color:#1d2a7a;cursor:pointer;white-space:nowrap;height:calc(100% - 6px);max-height:56px}
-.chip .no{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;font-size:15px;padding:0 4px}
-.chip .p{color:#5a4c10;font-size:17px}
+.chip{flex:none;display:flex;align-items:center;gap:5px;background:#fff;border:2px solid var(--blue);border-radius:10px;padding:2px 8px 2px 3px;font-weight:800;font-size:19px;color:#1d2a7a;cursor:pointer;white-space:nowrap;height:calc(100% - 4px);max-height:46px}
+.chip .no{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:50%;background:var(--blue);color:#fff;font-size:14px;padding:0 4px}
+.chip .p{color:#5a4c10;font-size:16px}
 .chip:hover{background:#eef1ff}
 .empty{color:var(--sub);font-weight:700;font-size:15px;white-space:nowrap}
 .add{flex:none;display:flex;gap:4px;align-items:center}
-.add input{width:74px;height:40px;border:1.5px solid var(--line);border-radius:9px;font-family:inherit;font-weight:800;font-size:17px;text-align:center;background:#fff;color:#1d2a7a}
+.add{gap:3px}.add input{width:52px;height:30px;border:1.5px solid var(--line);border-radius:7px;font-family:inherit;font-weight:800;font-size:14px;text-align:center;background:#fff;color:#1d2a7a;padding:0 2px}
 .add input:focus{outline:2px solid var(--blue)}
-.btn{flex:none;height:40px;border:1.5px solid #d6c26a;background:#fffbe2;border-radius:9px;padding:0 10px;font-family:inherit;font-weight:800;font-size:14px;color:#5a4c10;cursor:pointer;white-space:nowrap}
+.btn{flex:none;height:30px;border:1.5px solid #d6c26a;background:#fffbe2;border-radius:7px;padding:0 7px;font-family:inherit;font-weight:800;font-size:12px;color:#5a4c10;cursor:pointer;white-space:nowrap}
 .btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
-.btn.pin{background:#1d1919;border-color:#1d1919;color:#fff}
+.btn.pin{background:transparent;border-color:transparent;color:#5a4c10;font-size:15px;padding:0 3px}
+#pinNote{display:none;padding:20px;font-size:16px;line-height:1.6;color:var(--ink)}
+body.pinned #pinNote{display:block}
 #undo{position:fixed;left:50%;bottom:4px;transform:translateX(-50%);background:#1d1919;color:#fff;border-radius:10px;padding:5px 8px 5px 12px;font-size:13px;font-weight:700;display:none;align-items:center;gap:8px;z-index:5;white-space:nowrap}
 #undo button{border:0;background:#f6d860;color:#3b2f00;border-radius:7px;padding:4px 9px;font-weight:800;font-family:inherit;cursor:pointer}
 .msg{padding:14px;font-size:15px;line-height:1.6}
 .msg a{color:var(--blue);font-weight:800}
-#st{position:fixed;right:6px;bottom:2px;font-size:10px;color:var(--sub)}
+#st{display:none}
 @media (max-width:560px){ .add input{width:58px} .ttl{min-width:50px} }
 </style>
 </head>
 <body>
+<div id="pinNote"><b>웨이팅 줄을 작은 창으로 띄웠어요.</b><br>이 창은 오른쪽 위 <b>ㅡ(최소화)</b>를 눌러 내려 두세요. 이 창을 <b>닫으면 작은 창도 닫혀요.</b><br>단축키(작은 창을 한 번 누른 뒤): <b>Alt+Q</b> 맨 앞 손님 입장 · <b>Alt+W</b> 테이블 칸으로</div>
 <div id="bar"><div class="ttl"><b>웨이팅</b><span id="cnt">-</span></div>
   <div class="list" id="list"><span class="empty">불러오는 중…</span></div>
-  <div class="add"><input id="inT" placeholder="테이블" autocomplete="off" aria-label="테이블"><input id="inP" placeholder="인원" autocomplete="off" aria-label="인원"><button class="btn pri" id="addBtn">추가</button><button class="btn pin" id="pinBtn" title="포스 등 다른 프로그램 위에 항상 떠 있게 (Chrome)">📌 항상 위</button></div>
-  <div id="undo"><span id="undoTxt"></span><button id="undoBtn">되돌리기</button></div><span id="st"></span></div>
+  <div class="add"><input id="inT" placeholder="테이블" autocomplete="off" aria-label="테이블"><input id="inP" placeholder="인원" autocomplete="off" aria-label="인원"><button class="btn pri" id="addBtn">추가</button><button class="btn pin" id="pinBtn" title="항상 위에 띄우기 (포스 위에 떠 있게)">📌</button></div>
+  <span class="kbd" id="kbd" hidden></span><div id="undo"><span id="undoTxt"></span><button id="undoBtn">되돌리기</button></div><span id="st"></span></div>
 <script>
 const SUPABASE_URL='https://bdqcrbnbuoujozlpttbe.supabase.co';
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJkcWNyYm5idW91am96bHB0dGJlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA2MTU4NDQsImV4cCI6MjEwNjE5MTg0NH0.L8Yuj46Zjg0XNoWeRr-_9xZWKiyHH3-AyC4_3i5p_X8';
@@ -90,6 +93,10 @@ function add(){ const t=wlT($('#inT').value.trim()), p=$('#inP').value.trim().re
   ROWS=[...ROWS,{t,p,done:false}]; render(); change(rows=>[...rows,{t,p,done:false}]); }
 function enter(i){ const r=ROWS[i]; if(!r) return; r.done=true; render(); change(rows=>{ if(rows[i]) rows[i].done=true; return rows; });
   $('#undoTxt').textContent=`${i+1}번 ${r.t||''} 입장`; $('#undo').style.display='flex'; clearTimeout(undoT); undoT=setTimeout(()=>{ $('#undo').style.display='none'; },6000); $('#undoBtn').dataset.i=i; }
+function onKey(e){ if(!e.altKey||e.ctrlKey||e.metaKey||e.repeat) return;
+  if(e.code==='KeyQ'){ e.preventDefault(); const i=ROWS.findIndex(r=>(r.t||r.p)&&!r.done); if(i>=0) enter(i); }
+  else if(e.code==='KeyW'){ e.preventDefault(); const el=$('#inT'); if(el){ el.focus(); el.select(); } } }
+document.addEventListener('keydown',onKey);
 function setSt(t){ const e=$('#st'); if(e) e.textContent=t||''; }
 function needLogin(){ $('#list').innerHTML=`<span class="msg">로그인이 필요해요 — 이 컴퓨터에서 <a href="index.html" target="_blank">통합관리</a>에 자동 로그인한 뒤 새로고침</span>`; }
 function bind(){
@@ -106,10 +113,10 @@ async function pin(){
   if(!('documentPictureInPicture' in window)){ alert('이 브라우저는 "항상 위"를 지원하지 않아요. 컴퓨터의 Chrome(최신)으로 열어 주세요.'); return; }
   if(window.documentPictureInPicture.window){ window.documentPictureInPicture.window.close(); return; }
   const bar=document.getElementById('bar');
-  const pw=await window.documentPictureInPicture.requestWindow({width:Math.min(1100,screen.availWidth-40),height:90});
+  const pw=await window.documentPictureInPicture.requestWindow({width:Math.min(1200,screen.availWidth-20),height:52});
   const st=pw.document.createElement('style'); st.textContent=document.getElementById('wbStyle').textContent; pw.document.head.appendChild(st); pw.document.title='웨이팅';
-  pw.document.body.appendChild(bar); ROOT=pw.document; $('#pinBtn').textContent='📌 고정 풀기'; render();
-  pw.addEventListener('pagehide',()=>{ document.body.prepend(bar); ROOT=document; $('#pinBtn').textContent='📌 항상 위'; render(); });
+  pw.document.body.appendChild(bar); ROOT=pw.document; document.body.classList.add('pinned'); $('#pinBtn').title='고정 풀기(원래 창으로)'; pw.document.addEventListener('keydown',onKey); render();
+  pw.addEventListener('pagehide',()=>{ document.body.appendChild(bar); ROOT=document; document.body.classList.remove('pinned'); $('#pinBtn').title='항상 위에 띄우기 (포스 위에 떠 있게)'; render(); });
 }
 // ---- 실시간: 예약관리에서 웨이팅을 바꾸면 바로 반영(바뀐 것만 받음). 끊기면 점점 느리게 다시 연결, 그동안 2분마다 확인 ----
 let rtWs=null, rtWait=1000, rtRef=0, rtBeat=null, rtOk=false;
