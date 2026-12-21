@@ -1,4 +1,5 @@
 {
+  "id": "callin.html",
   "name": "일품집 전화 예약",
   "short_name": "전화예약",
   "start_url": "callin.html",
@@ -7,12 +8,27 @@
   "background_color": "#f6f4f1",
   "theme_color": "#c2410c",
   "icons": [
-    {"src": "callin-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "callin-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+    {
+      "src": "callin-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "callin-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
   ],
   "share_target": {
     "action": "callin.html",
     "method": "GET",
-    "params": {"title": "title", "text": "text", "url": "url"}
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    },
+    "enctype": "application/x-www-form-urlencoded"
   }
 }

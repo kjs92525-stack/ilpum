@@ -4,7 +4,7 @@
 set -e
 cd "$(dirname "$0")/.."
 [ -d deploy/main/public ] || { echo "deploy/main/public 이 없어요. 먼저 sh build_all.sh"; exit 1; }
-rm -rf deploy/prod/public && mkdir -p deploy/prod/public && cp deploy/main/public/*.html deploy/main/public/winter.css deploy/main/public/winter.js deploy/main/public/callin.webmanifest deploy/main/public/callin-sw.js deploy/main/public/callin-*.png deploy/prod/public/
+rm -rf deploy/prod/public && mkdir -p deploy/prod/public && cp deploy/main/public/*.html deploy/main/public/winter.css deploy/main/public/winter.js deploy/main/public/callin.webmanifest deploy/main/public/callin-sw.js deploy/main/public/callin-*.png deploy/main/public/deposit.webmanifest deploy/main/public/deposit-*.png deploy/prod/public/
 # 공개(anon) 키 외의 비밀이 섞였는지 마지막 확인
 if grep -l "service_role\|sb_secret_" deploy/prod/public/* >/dev/null 2>&1; then echo "비밀 키가 들어 있어요. 중단"; rm -rf deploy/prod/public; exit 1; fi
 echo "운영 폴더 갱신 완료: $(ls deploy/prod/public | wc -l)개 파일"
