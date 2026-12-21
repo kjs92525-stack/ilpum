@@ -83,6 +83,17 @@ async def main():
     await pg.reload(); await pg.wait_for_timeout(1200)
     chk('날짜 바뀌면 비어 있음', await pg.locator('.chip').count()==0)
     chk('오류 없음', not errs, errs)
+    # exe 안(?app=1 + webview): 검은 되돌리기 알림 대신 ↶ 버튼
+    STORE['waitlist']={'date':await pg.evaluate('todayStr()'),'rows':[{'t':'3T','p':'2','done':False},{'t':'4T','p':'2','done':False}]}
+    p3=await ctx.new_page(); await p3.route_web_socket(f'wss://{NEW}/**',lambda ws: None)
+    await p3.add_init_script("window.chrome=window.chrome||{}; window.chrome.webview={postMessage(){},addEventListener(){}};")
+    await p3.goto('http://localhost:8765/waitbar.html?app=1'); await p3.wait_for_timeout(1500)
+    await p3.click('.chip[data-i="0"]'); await p3.wait_for_timeout(500)
+    chk('exe: 입장해도 검은 알림 안 뜸, ↶ 버튼 보임', not await p3.locator('#undo').is_visible() and await p3.locator('#undoMini').is_visible())
+    await p3.click('#undoMini'); await p3.wait_for_timeout(600)
+    chk('exe: ↶ 누르면 되돌림·버튼 숨김', not STORE['waitlist']['rows'][0]['done'] and not await p3.locator('#undoMini').is_visible(), STORE['waitlist']['rows'])
+    chk('일반 화면엔 ↶ 버튼 없음', not await pg.locator('#undoMini').is_visible())
+    await p3.close()
     # 예약관리 웨이팅표에 '가로 줄' 링크
     p2=await ctx.new_page(); await p2.route_web_socket(f'wss://{NEW}/**',lambda ws: None); await p2.goto('http://localhost:8765/reserve.html'); await p2.wait_for_timeout(1500)
     await p2.click('#wlBtn'); await p2.wait_for_timeout(300)

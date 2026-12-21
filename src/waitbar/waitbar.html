@@ -40,6 +40,9 @@ body.pinned #pinNote{display:block}
 .msg{padding:14px;font-size:15px;line-height:1.6}
 .msg a{color:var(--blue);font-weight:800}
 #st{display:none}
+/* exe 안에선 '입장 … 되돌리기' 검은 알림이 칩 글자를 가려서 안 띄움(2026-12-21 사용자) → 대신 추가 옆 작은 ↶ 버튼(누를 때마다 최근 입장부터 되돌림, Alt+Z 도 그대로) */
+.inapp #undo{display:none!important}
+#undoMini{display:none}.inapp #undoMini:not([hidden]){display:inline-block}
 .inapp #pinBtn{display:none}   /* 윈도우 프로그램(ilpum-waitbar.exe, 주소 ?app=1) 안: 프로그램이 항상 위를 맡음 */
 .inapp.hastop #pinBtn{display:inline-block}.inapp #pinBtn.off{opacity:.35;filter:grayscale(1)}   /* 프로그램이 '항상 위 켜고 끄기'를 알려 오면(새 exe) 📌 = 켜고 끄기 버튼 */
 /* 앱으로 설치해 제목 줄 숨기기(2026-12-21 사용자: 위 주소 줄 자리 차지) — Window Controls Overlay: 웨이팅 줄이 창 맨 위까지, 오른쪽 ㅡ□X 만 겹침.
@@ -68,7 +71,7 @@ body.pinned #pinNote{display:block}
 <div id="pinNote"><b>웨이팅 줄을 작은 창으로 띄웠어요.</b><br>이 창은 오른쪽 위 <b>ㅡ(최소화)</b>를 눌러 내려 두세요. 이 창을 <b>닫으면 작은 창도 닫혀요.</b><br>단축키(작은 창을 한 번 누른 뒤): <b>Alt+Q</b> 맨 앞 손님 입장 · <b>Alt+Z</b> 되돌리기(여러 번) · <b>Alt+W</b> 테이블 칸으로</div>
 <div id="bar"><div class="ttl"><b>웨이팅</b><span id="cnt">-</span></div>
   <div class="list" id="list"><span class="empty">불러오는 중…</span></div>
-  <div class="add"><input id="inT" placeholder="테이블" autocomplete="off" aria-label="테이블"><input id="inP" placeholder="인원" autocomplete="off" aria-label="인원"><button class="btn pri" id="addBtn">추가</button><button class="btn pin" id="pinBtn" title="항상 위에 띄우기 (포스 위에 떠 있게)">📌</button></div>
+  <div class="add"><input id="inT" placeholder="테이블" autocomplete="off" aria-label="테이블"><input id="inP" placeholder="인원" autocomplete="off" aria-label="인원"><button class="btn pri" id="addBtn">추가</button><button class="btn" id="undoMini" hidden title="입장 되돌리기 (Alt+Z)">↶</button><button class="btn pin" id="pinBtn" title="항상 위에 띄우기 (포스 위에 떠 있게)">📌</button></div>
   <span class="kbd" id="kbd" hidden></span><div id="undo"><span id="undoTxt"></span><button id="undoBtn" title="Alt+Z">되돌리기</button></div><span id="st"></span></div>
 <script>
 const SUPABASE_URL='https://bdqcrbnbuoujozlpttbe.supabase.co';
@@ -124,8 +127,9 @@ function add(){ const t=wlT($('#inT').value.trim()), p=$('#inP').value.trim().re
 function editOn(i){ const r=ROWS[i]; if(!r) return; EDIT=i; $('#inT').value=r.t||''; $('#inP').value=r.p||''; $('#addBtn').textContent=`${i+1}번 저장`; render(); const f=!r.t?$('#inT'):$('#inP'); f.focus(); f.select(); }
 function editOff(){ EDIT=null; const b=$('#addBtn'); if(b) b.textContent='추가'; }
 function enter(i){ const r=ROWS[i]; if(!r) return; r.done=true; UNDO.push(i); if(UNDO.length>30) UNDO.shift(); render(); change(rows=>{ if(rows[i]) rows[i].done=true; return rows; }); undoShow(`${i+1}번 ${r.t||''} 입장`); }
-function undoShow(txt){ $('#undoTxt').textContent=txt+(UNDO.length>1?` (되돌릴 것 ${UNDO.length}개)`:''); $('#undo').style.display='flex'; clearTimeout(undoT); undoT=setTimeout(()=>{ $('#undo').style.display='none'; },8000); }
-function undo(){ const i=UNDO.pop(); if(i==null){ $('#undo').style.display='none'; return; } if(ROWS[i]){ ROWS[i].done=false; render(); } change(rows=>{ if(rows[i]) rows[i].done=false; return rows; });   // 가장 최근 입장부터 하나씩(여러 번 가능)
+function undoMini(){ const b=$('#undoMini'); if(b){ b.hidden=!UNDO.length; b.title=UNDO.length?`${ROWS[UNDO[UNDO.length-1]]?UNDO[UNDO.length-1]+1+'번 ':''}입장 되돌리기 (Alt+Z)${UNDO.length>1?` · ${UNDO.length}개`:''}`:''; } }
+function undoShow(txt){ undoMini(); $('#undoTxt').textContent=txt+(UNDO.length>1?` (되돌릴 것 ${UNDO.length}개)`:''); $('#undo').style.display='flex'; clearTimeout(undoT); undoT=setTimeout(()=>{ $('#undo').style.display='none'; },8000); }
+function undo(){ const i=UNDO.pop(); undoMini(); if(i==null){ $('#undo').style.display='none'; return; } if(ROWS[i]){ ROWS[i].done=false; render(); } change(rows=>{ if(rows[i]) rows[i].done=false; return rows; });   // 가장 최근 입장부터 하나씩(여러 번 가능)
   if(UNDO.length) undoShow(`${i+1}번 되돌림`); else { $('#undoTxt').textContent=`${i+1}번 되돌림`; clearTimeout(undoT); undoT=setTimeout(()=>{ $('#undo').style.display='none'; },2500); } }
 function onKey(e){ if(!e.altKey||e.ctrlKey||e.metaKey||e.repeat) return;
   if(e.code==='KeyQ'){ e.preventDefault(); const i=ROWS.findIndex(r=>(r.t||r.p)&&!r.done); if(i>=0) enter(i); }
@@ -147,7 +151,7 @@ function bind(){
   const up=()=>{ dx=null; setTimeout(()=>L.classList.remove('drag'),0); }; L.onpointerup=up; L.onpointerleave=up; L.onpointercancel=up;
   L.onwheel=e=>{ if(wrapOn()) return; if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){ L.scrollLeft+=e.deltaY; e.preventDefault(); } };
   L.onclick=e=>{ if(moved){ moved=false; return; } const c=e.target.closest('.chip'); if(!c) return; const i=+c.dataset.i, r=ROWS[i]; if(!r) return; if(!r.t||!r.p) editOn(i); else enter(i); };
-  $('#undoBtn').onclick=undo;
+  $('#undoBtn').onclick=undo; $('#undoMini').onclick=undo;
   ['inT','inP'].forEach(id=>$('#'+id).addEventListener('keydown',e=>{ if(e.key==='Escape'&&EDIT!=null){ editOff(); $('#inT').value=''; $('#inP').value=''; render(); } }));
   $('#pinBtn').onclick=()=>{ if(INAPP){ try{ window.chrome.webview.postMessage('top'); }catch(e){} return; } pin(); };
   if(INAPP){ $('#bar').addEventListener('pointerdown',e=>{   // 윈도우 프로그램: 빈 곳을 잡고 끌면 창 옮기기(2026-12-21 사용자: 왼쪽 점 말고 빈 공간도)
