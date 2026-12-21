@@ -56,7 +56,7 @@ async def main():
     bb=[x for x in DAY['data']['items'] if x['id']=='b'][0]
     chk('도착 → done, 목록에서 빠짐, 다른 예약 그대로', bb['done'] and await names()==['늦은손님'] and len(DAY['data']['items'])==7)
     mf=await pg.evaluate("fetch('noshow.webmanifest').then(r=>r.json())")
-    chk('따로 설치(manifest id·범위 noshow.html)', mf['id']=='noshow.html' and mf['scope']=='noshow.html')
+    chk('따로 설치(manifest id·범위 noshow.html)', mf['id']=='noshow.html' and mf['scope']=='noshow')
     chk('가로 스크롤 없음', await pg.evaluate("document.documentElement.scrollWidth<=innerWidth"))
     chk('오류 없음', not errs, errs); await b.close()
   print('전체 OK' if ok else '실패 있음')

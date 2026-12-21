@@ -199,7 +199,7 @@ $('#cfgBtn').onclick=()=>smsSetup();
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&SID&&Date.now()-loadedAt>60000) load(); });
 function needLogin(){ $('#main').innerHTML=`<div class="msg"><b>로그인이 필요해요</b><br>이 폰에서 <a href="index.html">통합관리</a>에 한 번 로그인(자동 로그인)한 뒤 다시 열어 주세요.</div>`; setSt(''); }
 (async function boot(){
-  if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('callin-sw.js',{scope:'deposit.html'}); }catch(e){} }   // 앱 설치용(아무것도 저장 안 함, 범위는 이 페이지만)
+  if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('callin-sw.js',{scope:'deposit'}); }catch(e){} }   // 앱 설치용(아무것도 저장 안 함, 범위는 이 페이지만)
   if(!readSes()) return needLogin();
   try{ const r=await fx('/rest/v1/rpc/sch_my_stores',{method:'POST',body:'{}'}); if(!r.ok) throw Object.assign(new Error('HTTP '+r.status),{auth:r.status===401});
     STORES=(await r.json()).filter(x=>x.role); if(!STORES.length){ $('#main').innerHTML='<div class="msg">연결된 매장이 없어요</div>'; return; }

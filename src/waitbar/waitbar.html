@@ -164,7 +164,7 @@ function rtConnect(){
 }
 setInterval(()=>{ if(!SID) return; if(DATE!==todayStr()) render(); if(!rtOk) pull(); },120000);
 (async function boot(){
-  if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('callin-sw.js',{scope:'waitbar.html'}); }catch(e){} }   // 앱 설치용(아무것도 저장 안 함, 범위는 이 페이지만)
+  if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('callin-sw.js',{scope:'waitbar'}); }catch(e){} }   // 앱 설치용(아무것도 저장 안 함, 범위는 이 페이지만)
   bind();
   if(!readSes()) return needLogin();
   try{ const r=await fx('/rest/v1/rpc/sch_my_stores',{method:'POST',body:'{}'}); if(!r.ok) throw Object.assign(new Error('HTTP '+r.status),{auth:r.status===401});
