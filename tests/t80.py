@@ -48,6 +48,16 @@ async def main():
       const h1=cellHtml('1',{'1':[{it:A,st:'use'},{it:B,st:'res'}]}), h2=cellHtml('1',{'1':[{it:B,st:'res'},{it:A,st:'use'}]});
       return [h1.includes('pctb'), h2.includes('pctb')]; })()""")
     chk('다음 손님 10%가 지금 손님 칸에 안 뜸(다음 손님이 보일 땐 뜸)', r==[False,True], r)
+    # 예약 수정 창에도 10% 버튼(2026-12-21): 누르면 요청사항에 10%, 다시 누르면 뺌, 저장해야 반영, 라벨 글자 눌러도 안 바뀜
+    await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
+    await pg.click('.res [data-edit="i1"]'); await pg.wait_for_timeout(300)
+    chk('수정 창 요청사항 옆 10% 버튼', await pg.locator('#dlg [data-fpct]').count()==1)
+    v0=await pg.input_value('#fReq'); await pg.click('[data-fpct]'); await pg.wait_for_timeout(100)
+    v1=await pg.input_value('#fReq'); chk('누르면 요청사항에 10%', v1.endswith('10%') and '10%' not in v0, (v0,v1))
+    await pg.click('[data-fpct]'); await pg.wait_for_timeout(100)
+    chk('다시 누르면 뺌', await pg.input_value('#fReq')==v0)
+    await pg.click('[data-fpct]'); n=len(SAVED); await pg.click('[data-d="save"]'); await pg.wait_for_timeout(800)
+    chk('저장하면 10% 반영', len(SAVED)>n and '10%' in SAVED[-1])
     chk('오류 없음', not errs, errs); await b.close()
   print('전체 OK' if ok else '실패 있음')
 if __name__=='__main__': asyncio.run(main())
