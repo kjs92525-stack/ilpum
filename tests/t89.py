@@ -34,7 +34,7 @@ async def main():
     # PC(마우스): 입금확인만, 문자 버튼 안 보임
     c0=await b.new_context(viewport={'width':1366,'height':850}); await c0.route('**/*',handler); await c0.add_init_script(f"localStorage.setItem('ilpum-fr-conf',{json.dumps(json.dumps(S))})")
     p0=await c0.new_page(); await p0.route_web_socket(f'wss://{NEW}/**',lambda ws: None); await p0.goto('http://localhost:8765/reserve.html'); await p0.wait_for_timeout(2000)
-    chk('PC: 입금확인·문자 버튼 둘 다 보임(가게 폰으로 발송)', await p0.locator('[data-depok="i1"]').is_visible() and await p0.locator('[data-sms="i1"]').is_visible())
+    chk('PC: 입금확인 보이고 문자 버튼은 숨김', await p0.locator('[data-depok="i1"]').is_visible() and not await p0.locator('[data-sms="i1"]').is_visible())
     await c0.close()
     ctx=await b.new_context(viewport={'width':1280,'height':850},has_touch=True,is_mobile=True); pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
     await ctx.route('**/*',handler); await pg.route_web_socket(f'wss://{NEW}/**',lambda ws: None)
