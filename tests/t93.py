@@ -73,7 +73,11 @@ async def main():
     # 창이 두 줄 높이면 칩이 다음 줄로(여러 줄)
     await pg.set_viewport_size({'width':1100,'height':100}); await pg.wait_for_timeout(300)
     tops=await pg.evaluate("[...new Set([...document.querySelectorAll('.chip')].map(c=>Math.round(c.getBoundingClientRect().top)))].length")
-    chk('두 줄 높이 → 칩이 2줄 이상', tops>=2, tops)
+    chk('두 줄 높이 → 칩이 딱 2줄', tops==2, tops)
+    clip=await pg.evaluate("(()=>{const L=document.getElementById('list').getBoundingClientRect();return [...document.querySelectorAll('.chip')].every(c=>{const r=c.getBoundingClientRect();return r.top>=L.top-1&&r.bottom<=L.bottom+1})})()")
+    chk('두 줄일 때 위아래 안 잘림', clip)
+    await pg.mouse.move(400,50); await pg.mouse.wheel(0,400); await pg.wait_for_timeout(200)
+    chk('두 줄이어도 휠로 좌우 넘김', await pg.evaluate("document.getElementById('list').scrollLeft")>0)
     await pg.set_viewport_size({'width':1100,'height':52}); await pg.wait_for_timeout(200)
     STORE['waitlist']={'date':'2000-01-01','rows':[{'t':'1T','p':'1','done':False}]}
     await pg.reload(); await pg.wait_for_timeout(1200)

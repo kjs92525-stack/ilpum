@@ -54,9 +54,12 @@ body.pinned #pinNote{display:block}
   #bar{padding-right:6px;padding-top:calc(env(titlebar-area-height,33px) + 2px)}
   #bar::before{content:'';position:fixed;left:0;top:0;width:100vw;height:env(titlebar-area-height,33px);app-region:drag;-webkit-app-region:drag}
 }
-/* 여러 줄(2026-12-21 사용자: 웨이팅 많으면 2줄로) — 창 높이가 두 줄 이상 되면 칩이 다음 줄로 넘어감(넘치면 위아래로 넘기기) */
+/* 두 줄(2026-12-21 사용자: 웨이팅 많으면 2줄로 → "짤려, 2줄까지만") — 창 높이가 되면 위아래 두 칸씩 채우고, 넘치면 예전처럼 좌우로 넘기기.
+   칩 높이는 창 높이에 맞춰 줄어듦(잘리지 않게) */
 @media (min-height:84px){
-  .list{flex-wrap:wrap;align-content:center;row-gap:5px;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;padding:2px 0}
+  .list{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,minmax(0,1fr));grid-auto-columns:max-content;row-gap:4px;align-content:stretch;align-items:center;padding:2px 0}
+  .list .chip{height:auto;min-height:0;max-height:36px;align-self:stretch;margin:auto 0}
+  .list .empty{grid-row:1 / span 2;align-self:center}
 }
 @media (max-width:560px){ .add input{width:58px} .ttl{min-width:50px} }
 </style>
