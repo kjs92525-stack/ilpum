@@ -40,6 +40,7 @@ body.pinned #pinNote{display:block}
 .msg{padding:14px;font-size:15px;line-height:1.6}
 .msg a{color:var(--blue);font-weight:800}
 #st{display:none}
+.inapp #pinBtn{display:none}   /* 윈도우 프로그램(ilpum-waitbar.exe, 주소 ?app=1) 안: 프로그램이 항상 위를 맡음 */
 /* 앱으로 설치해 제목 줄 숨기기(2026-12-21 사용자: 위 주소 줄 자리 차지) — Window Controls Overlay: 웨이팅 줄이 창 맨 위까지, 오른쪽 ㅡ□X 만 겹침.
    '웨이팅 N팀' 부분을 잡고 창을 옮김(끌기 영역), 칩·입력칸은 그대로 누르기 */
 @media (display-mode: window-controls-overlay){
@@ -147,6 +148,7 @@ async function pin(){
   const bar=document.getElementById('bar');
   const pw=await window.documentPictureInPicture.requestWindow({width:Math.min(1200,screen.availWidth-20),height:52});
   const st=pw.document.createElement('style'); st.textContent=document.getElementById('wbStyle').textContent; pw.document.head.appendChild(st); pw.document.title='웨이팅';
+  try{ const z=window.devicePixelRatio/(pw.devicePixelRatio||1); if(z>0.3&&z<3&&Math.abs(z-1)>0.04) pw.document.documentElement.style.zoom=z; }catch(e){}   // 앱 창에서 줄여 둔 크기(Ctrl -) 그대로 — 작은 창은 확대 설정을 안 물려받아 글씨가 커 보였음
   pw.document.body.appendChild(bar); ROOT=pw.document; document.body.classList.add('pinned'); $('#pinBtn').title='고정 풀기(원래 창으로)'; pw.document.addEventListener('keydown',onKey); render();
   pw.addEventListener('pagehide',()=>{ document.body.appendChild(bar); ROOT=document; document.body.classList.remove('pinned'); $('#pinBtn').title='항상 위에 띄우기 (포스 위에 떠 있게)'; render(); });
 }
@@ -168,6 +170,7 @@ function rtConnect(){
 }
 setInterval(()=>{ if(!SID) return; if(DATE!==todayStr()) render(); if(!rtOk) pull(); },120000);
 (async function boot(){
+  if(/[?&]app=1/.test(location.search)) document.documentElement.classList.add('inapp');
   if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('callin-sw.js',{scope:'waitbar'}); }catch(e){} }   // 앱 설치용(아무것도 저장 안 함, 범위는 이 페이지만)
   bind();
   if(!readSes()) return needLogin();
