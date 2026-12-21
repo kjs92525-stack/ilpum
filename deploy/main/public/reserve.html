@@ -577,7 +577,9 @@ html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
 @media (prefers-reduced-motion:reduce){#wlPad{transform:none}}
 
 /* 예약 문자(가게 폰 MacroDroid 로 발송, 2026-12-21) */
-.btn.smsbtn{color:#1f5fa8;border-color:#9dbbe0}.btn.smsbtn.dep:not(.sent){background:#1f5fa8;color:#fff;border-color:#1f5fa8}.btn.smsbtn.sent{background:#e4eefa;color:#1f5fa8}
+.btn.depok{color:#2f6b3f;border-color:#8cc29c;font-weight:800}.btn.smsbtn{color:#1f5fa8;border-color:#9dbbe0}
+/* PC(마우스)에서는 문자 보낼 일이 없어 문자 버튼 숨김 — 폰·태블릿(터치)에서만 (2026-12-21 사용자) */
+@media (hover:hover) and (pointer:fine){ .btn.smsbtn{display:none} }.btn.smsbtn.dep:not(.sent){background:#1f5fa8;color:#fff;border-color:#1f5fa8}.btn.smsbtn.sent{background:#e4eefa;color:#1f5fa8}
 .smsbox{width:100%;min-height:120px;font:inherit;font-size:15px;line-height:1.5;padding:10px;border:1px solid var(--line);border-radius:10px;resize:vertical;background:var(--panel);color:var(--ink)}
 .smsto{font-size:15px;font-weight:800;margin:4px 0 8px}.smsto small{font-weight:600;color:var(--sub);margin-left:6px}
 .smsset label{display:block;font-size:13px;font-weight:700;margin:10px 0 4px}.smsset input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--panel);color:var(--ink)}
@@ -605,7 +607,7 @@ html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
     <button class="btn" id="resUndo" disabled title="Ctrl+Z">↶ 실행 취소</button>
     <button class="btn" id="resRedo" disabled title="Ctrl+Y / Ctrl+Shift+Z">↷ 다시 실행</button>
     <button class="btn" id="trashBtn" title="지운 예약을 다시 볼 수 있어요">휴지통</button>
-    <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 1221-1321</small>
+    <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 1221-1326</small>
     <button class="btn wlbtn" id="wlBtn" type="button" aria-pressed="false" title="웨이팅 관리표 (번호·테이블·인원) · 단축키 Alt+W">웨이팅</button><button class="battg" id="battBtn" type="button"><span class="bbody"><span class="bfill"></span></span><span class="blbl">배터리</span></button>
   </div>
 
@@ -1108,7 +1110,7 @@ function renderList(){
             ${!dw&&tw?`<div class="tightline">⏰ 임박(2시간 간격): ${esc(tw.join(', '))}</div>`:''}
             ${x.req?(hasDep(x)?`<div class="rq depq">💰 ${esc(x.req)}</div>`:`<div class="rq">📝 ${esc(x.req)}</div>`):''}
             ${x.phone?`<a class="ph" href="tel:${tel}">${esc(x.phone)}</a>`:''}</div>
-          <div class="acts">${canOut(x)?`<button class="btn sm outbtn" data-outq="${x.id}" title="이 손님이 나가서 테이블이 비었어요 — 누르면 중복 표시가 사라져요">나감</button>`:''}${x.auto?`${(STORES.find(z=>z.id===SID)||{}).is_hq?`<button class="btn sm pctbtn${hasPct(x)?' on':''}" data-pcttog="${x.id}" title="10% 쿠폰 손님이면 누르세요 (메모에 10%를 넣고 빼요)">10%</button>`:''}<button class="btn sm autook" data-autook="${x.id}" title="자동으로 넣은 예약이에요. 내용을 확인했으면 누르세요">✓ 확인</button>`:''}${x.phone&&!isCxl(x)?`<button class="btn sm smsbtn${x.sms?' sent':''}${hasDep(x)?' dep':''}" data-sms="${x.id}" title="${x.sms?'문자 보냄 '+esc(smsAt(x.sms))+' · 다시 보내기':'가게 폰으로 예약 문자 보내기'}">${x.sms?'문자 ✓':'문자'}</button>`:''}<button class="btn sm" data-edit="${x.id}" tabindex="-1">수정</button><button class="btn sm danger" data-del="${x.id}">삭제</button></div></div>`; }).join('')}</div>`; }).join('');
+          <div class="acts">${canOut(x)?`<button class="btn sm outbtn" data-outq="${x.id}" title="이 손님이 나가서 테이블이 비었어요 — 누르면 중복 표시가 사라져요">나감</button>`:''}${x.auto?`${(STORES.find(z=>z.id===SID)||{}).is_hq?`<button class="btn sm pctbtn${hasPct(x)?' on':''}" data-pcttog="${x.id}" title="10% 쿠폰 손님이면 누르세요 (메모에 10%를 넣고 빼요)">10%</button>`:''}<button class="btn sm autook" data-autook="${x.id}" title="자동으로 넣은 예약이에요. 내용을 확인했으면 누르세요">✓ 확인</button>`:''}${depNeed(x)&&!isCxl(x)?`<button class="btn sm depok" data-depok="${x.id}" title="입금 확인했으면 누르세요 → 메모가 '예약금 ○만원 (입완)'으로 바뀌어요">입금확인</button>`:''}${x.phone&&depNeed(x)&&!isCxl(x)?`<button class="btn sm smsbtn${x.sms?' sent':''} dep" data-sms="${x.id}" title="${x.sms?'문자 보냄 '+esc(smsAt(x.sms))+' · 다시 보내기':'가게 폰으로 예약 문자 보내기'}">${x.sms?'문자 ✓':'문자'}</button>`:''}<button class="btn sm" data-edit="${x.id}" tabindex="-1">수정</button><button class="btn sm danger" data-del="${x.id}">삭제</button></div></div>`; }).join('')}</div>`; }).join('');
   const P=document.getElementById('listPanel');
   P.innerHTML=`${quickHtml()}
     <div style="display:flex;align-items:center;gap:8px;margin-top:12px"><h2>예약 목록</h2></div>
@@ -1594,6 +1596,7 @@ document.getElementById('listPanel').addEventListener('click',e=>{
   if(b&&b.dataset.pcttog){ const it=editableItem(ui.date,b.dataset.pcttog); if(it){ if(hasPct(it)){ it.req=String(it.req||'').replace(/(^|[^0-9])10\s*[%％]/g,'$1').replace(/\s+/g,' ').trim(); toast('10% 뺐어요'); } else { it.req=((it.req||'')+' 10%').trim(); toast('메모에 10% 넣었어요'); } saveItem(ui.date,it); } return; }
   if(b&&b.dataset.outq){ const it=editableItem(ui.date,b.dataset.outq); if(it){ it.outT=nowHM(); it.done=true; saveItem(ui.date,it); toast(`${it.name} 나감 ${it.outT} — 중복 표시를 뺐어요 (잘못 눌렀으면 현황판 칸을 눌러 "나감 취소")`); } return; }
   if(b&&b.dataset.sms){ smsDialog(b.dataset.sms); return; }
+  if(b&&b.dataset.depok){ const it=editableItem(ui.date,b.dataset.depok); if(it){ it.req=depDone(it.req); saveItem(ui.date,it); toast(`${it.name} 입금 확인 · ${it.req}`); } return; }
   if(b&&b.dataset.autook){ const it=editableItem(ui.date,b.dataset.autook); if(it){ delete it.auto; saveItem(ui.date,it); toast('확인했어요'); } return; }
   if(b&&b.dataset.nundo){ noticeUndoDo(); return; }
   if(b&&b.dataset.ncand!=null){ const k=noticeCands[+b.dataset.ncand]; if(!k) return; const h=k.kind==='cancel'?noticeCancel(k.c):noticeChange(k.c,k.r); noticeCands=[]; noticeGo(k.kind==='cancel'?k.c.d:(k.r.date||k.c.d)); quickPasteMsg=h+' <button class="sugchip" data-nundo="1">되돌리기</button>'; const bx=document.getElementById('qPasteRes'); if(bx) bx.innerHTML=quickPasteMsg; return; }
@@ -1841,19 +1844,41 @@ addEventListener('resize',wlPos);
 /* ---------- 예약 문자 (2026-12-21 사용자: MacroDroid 로, 보내고 싶은 사람한테만) ----------
    예약 줄의 '문자' 버튼 → 양식이 채워진 문구 확인·수정 → '보내기' → 가게 폰 MacroDroid 의 웹훅 주소로 번호·문구 전달 → 폰이 가게 번호로 문자 발송.
    설정(sch_items cfg 'sms', 매장별): hook(MacroDroid 웹훅 주소), tpl(기본 문구). 보낸 예약은 sms(시각) 기록 → '문자 ✓' */
-const SMS_TPL='[일품집 {매장}] {이름}님, {날짜}({요일}) {시간} {인원}명 예약되었습니다. 감사합니다.';
+// 기본 문구 = 가게가 쓰던 단체 예약금 안내(2026-12-21 사용자). 계좌는 공개 저장소에 안 넣고 '문자 설정'의 입금 계좌 칸({계좌})에서
+const SMS_TPL=`안녕하세요 일품집 입니다
+
+{연도}년 {날짜} {요일}요일
+{이름} / {시간} / {인원}명
+ - 인원변동시 자리 
+변동이 있을 수 있습니다
+
+단체 예약 예약금 {예약금} 입금해주시면 예약확정 도와드리겠습니다.
+
+{계좌}
+
+#당일 취소는 반환불가하니 인원변동이나 취소는 미리 연락 주세요 
+
+입금후 예약자명과 함께 문자남겨 주세요 그리고 예약금은 방문한 날짜에 바로 계좌로 다시 반환해 드립니다 `;
+const SMS_TPL_OLD='[일품집 {매장}] {이름}님, {날짜}({요일}) {시간} {인원}명 예약되었습니다. 감사합니다.';
+// 예약금 메모: '예약금 5만 확인필' → 확인 필요(문자·입금확인 버튼), 금액 5만 → 50,000원
+const depNeed=x=>/예약금/.test(x.req||'')&&/확인\s*필/.test(x.req||'');
+function depWon(req){ const m=String(req||'').match(/예약금\s*([\d.,]+)\s*(만\s*원?|원)?/); if(!m) return ''; let n=parseFloat(m[1].replace(/,/g,'')); if(!isFinite(n)) return '';
+  if(/만/.test(m[2]||'')||(!m[2]&&n<1000)) n=n*10000; return Math.round(n).toLocaleString('ko-KR')+'원'; }
+// 입금확인: '예약금 5만 확인필' → '예약금 5만원 (입완)' (다른 메모는 그대로)
+function depDone(req){ const s=String(req||''), w=depWon(s), man=w?(parseInt(w.replace(/[^\d]/g,''))/10000):'';
+  return s.replace(/예약금\s*[\d.,]*\s*(?:만\s*원?|원)?\s*(?:\(?\s*확인\s*필\s*\)?)/,`예약금 ${man!==''?(Number.isInteger(man)?man+'만원':w):''} (입완)`.replace('  ',' ')).replace(/\s+/g,' ').trim(); }
 let SMSCFG=null;
 const smsAt=v=>{ const d=new Date(v); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
-async function smsCfg(){ if(SMSCFG) return SMSCFG; SMSCFG={hook:'',tpl:SMS_TPL};
-  try{ const r=await fx(`/rest/v1/sch_items?store_id=eq.${SID}&kind=eq.cfg&id=eq.sms&select=data`); if(r.ok){ const a=await r.json(); if(a[0]&&a[0].data) SMSCFG={hook:a[0].data.hook||'',tpl:a[0].data.tpl||SMS_TPL}; } }catch(e){}
+async function smsCfg(){ if(SMSCFG) return SMSCFG; SMSCFG={hook:'',tpl:SMS_TPL,acct:''};
+  try{ const r=await fx(`/rest/v1/sch_items?store_id=eq.${SID}&kind=eq.cfg&id=eq.sms&select=data`); if(r.ok){ const a=await r.json(); if(a[0]&&a[0].data) SMSCFG={hook:a[0].data.hook||'',tpl:(a[0].data.tpl&&a[0].data.tpl!==SMS_TPL_OLD)?a[0].data.tpl:SMS_TPL,acct:a[0].data.acct||''}; } }catch(e){}
   return SMSCFG; }
-function smsFill(tpl,x,d){ const dt=new Date(d+'T00:00'), st=(STORES.find(z=>z.id===SID)||{}).name||'';
-  const m={'매장':st.replace(/^일품집\s*/,''),'이름':x.name||'','날짜':`${dt.getMonth()+1}월 ${dt.getDate()}일`,'요일':DOW[dt.getDay()],'시간':x.time||'','인원':String(x.pp||'').replace(/명$/,'')};
-  return String(tpl).replace(/\{(매장|이름|날짜|요일|시간|인원)\}/g,(_,k)=>m[k]).replace(/\[일품집 \]/,'[일품집]'); }
+function smsFill(tpl,x,d){ const dt=new Date(d+'T00:00'), st=(STORES.find(z=>z.id===SID)||{}).name||'', c=SMSCFG||{};
+  const m={'매장':st.replace(/^일품집\s*/,''),'이름':x.name||'','날짜':`${dt.getMonth()+1}월 ${dt.getDate()}일`,'요일':DOW[dt.getDay()],'연도':String(dt.getFullYear()).slice(2),'시간':x.time||'','인원':String(x.pp||'').replace(/명$/,''),'예약금':depWon(x.req)||'50,000원','계좌':c.acct||'(입금 계좌를 문자 설정에서 넣어 주세요)'};
+  return String(tpl).replace(/\{(매장|이름|날짜|요일|연도|시간|인원|예약금|계좌)\}/g,(_,k)=>m[k]).replace(/\[일품집 \]/,'[일품집]'); }
 async function smsDialog(id){ const x=items(ui.date).find(y=>y.id===id); if(!x) return; const c=await smsCfg();
   if(!c.hook) return smsSetup(id);
   dlgBody.innerHTML=`<h3>예약 문자 보내기</h3><div class="smsto">${esc(x.phone)}<small>${esc(x.name)} · ${esc(x.time)} ${esc(x.pp)}명</small></div>
-    <textarea class="smsbox" id="smsTxt" aria-label="보낼 문자">${esc(smsFill(c.tpl,x,ui.date))}</textarea>
+    <textarea class="smsbox" id="smsTxt" aria-label="보낼 문자" style="min-height:300px">${esc(smsFill(c.tpl,x,ui.date))}</textarea>
     <div class="hint" style="margin-top:6px">가게 폰(MacroDroid)이 가게 번호로 보내요. 보내기 전에 문구를 고쳐도 돼요.${x.sms?` · <b>이미 ${esc(smsAt(x.sms))}에 보냈어요</b>`:''}</div>
     <div class="dfoot">${canEditLayout()?`<button class="btn" data-d="smsset" data-id="${x.id}">문자 설정</button>`:''}<span class="spacer"></span><button class="btn" data-d="close">취소</button><button class="btn primary" data-d="smsgo" data-id="${x.id}">보내기</button></div>`;
   if(!dlg.open) dlg.showModal(); }
@@ -1861,17 +1886,18 @@ async function smsSetup(id){ const c=await smsCfg();
   if(!canEditLayout()){ dlgBody.innerHTML=`<h3>예약 문자</h3><p>문자 보내기가 아직 설정되지 않았어요. 점주·매니저에게 설정을 부탁하세요.</p><div class="dfoot"><span class="spacer"></span><button class="btn" data-d="close">닫기</button></div>`; if(!dlg.open) dlg.showModal(); return; }
   dlgBody.innerHTML=`<h3>문자 설정 (가게 폰 MacroDroid)</h3><div class="smsset">
     <label for="smsHook">MacroDroid 웹훅 주소</label><input id="smsHook" value="${esc(c.hook)}" placeholder="https://trigger.macrodroid.com/…/ilpum-sms" autocomplete="off" spellcheck="false">
-    <label for="smsTpl">기본 문구 <small style="font-weight:600;color:var(--sub)">{매장} {이름} {날짜} {요일} {시간} {인원} 이 자동으로 바뀌어요</small></label><textarea class="smsbox" id="smsTpl">${esc(c.tpl)}</textarea></div>
+    <label for="smsAcct">입금 계좌 <small style="font-weight:600;color:var(--sub)">문구의 {계좌} 자리에 들어가요</small></label><input id="smsAcct" value="${esc(c.acct||'')}" placeholder="예: 우리은행 1002-000-000000 홍길동" autocomplete="off">
+    <label for="smsTpl">기본 문구 <small style="font-weight:600;color:var(--sub)">{연도} {날짜} {요일} {이름} {시간} {인원} {예약금} {계좌} {매장} 이 자동으로 바뀌어요</small></label><textarea class="smsbox" id="smsTpl">${esc(c.tpl)}</textarea></div>
     <div class="hint" style="margin-top:6px">주소는 가게 폰 MacroDroid 매크로의 '웹훅' 트리거에서 복사해 붙여 넣으세요. 이 주소를 아는 사람은 가게 폰으로 문자를 보낼 수 있으니 밖에 알리지 마세요.</div>
     <div class="dfoot"><span class="spacer"></span><button class="btn" data-d="close">취소</button><button class="btn primary" data-d="smssave" data-id="${esc(id||'')}">저장</button></div>`;
   if(!dlg.open) dlg.showModal(); }
-async function smsSaveCfg(id){ const hook=document.getElementById('smsHook').value.trim(), tpl=document.getElementById('smsTpl').value.trim()||SMS_TPL;
+async function smsSaveCfg(id){ const hook=document.getElementById('smsHook').value.trim(), tpl=document.getElementById('smsTpl').value.replace(/^\s+|\s+$/g,'')||SMS_TPL, acct=document.getElementById('smsAcct').value.trim();
   if(hook&&!/^https:\/\//.test(hook)){ toast('주소는 https:// 로 시작해야 해요'); return; }
-  try{ const r=await fx('/rest/v1/sch_items?on_conflict=store_id,kind,id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({store_id:SID,kind:'cfg',id:'sms',data:{hook,tpl,at:Date.now()},deleted:false})}); if(!r.ok) throw 0;
-    SMSCFG={hook,tpl}; toast('문자 설정을 저장했어요'); if(id&&hook) smsDialog(id); else dlg.close(); }catch(e){ toast('저장하지 못했어요. 다시 해 주세요'); } }
+  try{ const r=await fx('/rest/v1/sch_items?on_conflict=store_id,kind,id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({store_id:SID,kind:'cfg',id:'sms',data:{hook,tpl,acct,at:Date.now()},deleted:false})}); if(!r.ok) throw 0;
+    SMSCFG={hook,tpl,acct}; toast('문자 설정을 저장했어요'); if(id&&hook) smsDialog(id); else dlg.close(); }catch(e){ toast('저장하지 못했어요. 다시 해 주세요'); } }
 async function smsSend(id){ const x=editableItem(ui.date,id); const c=await smsCfg(); const msg=(document.getElementById('smsTxt')||{}).value||''; if(!x||!c.hook||!msg.trim()) return;
   const tel=String(x.phone||'').replace(/[^\d]/g,''); if(!/^0\d{8,10}$/.test(tel)){ toast('전화번호가 이상해요. 예약 수정에서 고쳐 주세요'); return; }
-  const url=c.hook+(c.hook.includes('?')?'&':'?')+'phone='+encodeURIComponent(tel)+'&msg='+encodeURIComponent(msg.trim());
+  const url=c.hook+(c.hook.includes('?')?'&':'?')+'phone='+encodeURIComponent(tel)+'&msg='+encodeURIComponent(msg.replace(/^\s+|\s+$/g,''));
   try{ await fetch(url,{mode:'no-cors',cache:'no-store'}); }catch(e){ toast('가게 폰에 전하지 못했어요. 인터넷을 확인해 주세요'); return; }
   x.sms=Date.now(); saveItem(ui.date,x); dlg.close(); toast(`${x.name}님께 문자를 보냈어요 (가게 폰에서 발송)`); }
 async function battPull(){ if(!REST||!SID) return; try{ const r=await fx(`/rest/v1/sch_items?store_id=eq.${SID}&kind=eq.cfg&id=eq.battery&deleted=eq.false&select=data`); if(!r.ok) return; const a=await r.json(); if(a[0]&&a[0].data) battApply(a[0].data.at,a[0].data.hist); }catch(e){} }
