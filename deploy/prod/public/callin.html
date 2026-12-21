@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#c2410c">
+<link rel="manifest" href="callin.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="callin-192.png">
+<link rel="apple-touch-icon" href="callin-192.png">
+<title>전화 예약</title>
+<style>
+/* 전화 예약 넣기 (2026-12-21 사용자: 익시오 통화 '대화 내용' → 공유 → 바로 예약 칸이 채워지게)
+   폰에 앱처럼 설치하면 공유 목록에 '전화예약'이 생김(callin.webmanifest share_target). 받은 글에서 날짜·시간·인원·이름·번호를 뽑아 채움 → 확인·고치고 '예약 저장'.
+   해석: 예약관리의 parseResText(빌드 때 그대로 가져옴) + 통화용 보정(말 바꾸면 나중 말, '22일'만 말해도 날짜, '성함이요' 다음 대답을 이름) */
+:root{--bg:#f6f4f1;--card:#fff;--ink:#1c1917;--sub:#78716c;--line:#e7e2dc;--accent:#c2410c;--ok:#2f6b3f;--warn:#b3261e}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+header{position:sticky;top:0;z-index:5;background:var(--accent);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 14px 12px;display:flex;align-items:center;gap:8px}
+header h1{margin:0;font-size:18px;font-weight:800;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header a{color:#fff;font-weight:700;font-size:14px;text-decoration:none;background:rgba(255,255,255,.18);padding:7px 11px;border-radius:10px;white-space:nowrap}
+main{padding:12px 12px calc(env(safe-area-inset-bottom) + 30px);max-width:620px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.grid .full{grid-column:1/-1}
+label{display:block;font-size:13px;font-weight:700;color:var(--sub);margin-bottom:4px}
+input,textarea{width:100%;font-family:inherit;font-size:17px;font-weight:700;padding:10px 11px;border:1.5px solid var(--line);border-radius:11px;background:#fff;color:var(--ink)}
+input:focus,textarea:focus{outline:none;border-color:var(--accent)}
+input.miss{border-color:#f0a07a;background:#fff7f2}
+textarea{font-size:15px;font-weight:500;min-height:70px;resize:vertical}
+.save{width:100%;min-height:52px;border:0;border-radius:13px;background:var(--accent);color:#fff;font-family:inherit;font-weight:800;font-size:18px;margin-top:12px}
+.save:disabled{opacity:.5}
+.dup{margin-top:10px;padding:9px 11px;border-radius:10px;background:#fff4e5;color:#8a4b00;font-size:14px;font-weight:700}
+.dup:empty{display:none}
+.talk{font-size:14px;line-height:1.6;white-space:pre-wrap;color:#44403c;max-height:40vh;overflow:auto;margin:0}
+details summary{font-weight:800;font-size:14px;color:var(--sub);cursor:pointer;margin-bottom:6px}
+.empty{color:var(--sub);font-size:14px;line-height:1.6}
+.msg{margin:30px 6px;padding:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;line-height:1.6}
+.msg a{color:var(--accent);font-weight:800}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);background:#1c1917;color:#fff;padding:11px 15px;border-radius:12px;font-weight:700;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:calc(100vw - 30px);z-index:50}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">전화 예약</h1><a href="reserve.html">예약관리</a></header>
+<main id="main"><div class="card empty">불러오는 중…</div></main>
+<div id="toast" role="status"></div>
+<script>
+const SUPABASE_URL='https://bdqcrbnbuoujozlpttbe.supabase.co';
+const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJkcWNyYm5idW91am96bHB0dGJlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA2MTU4NDQsImV4cCI6MjEwNjE5MTg0NH0.L8Yuj46Zjg0XNoWeRr-_9xZWKiyHH3-AyC4_3i5p_X8';
+const CONF_KEY='ilpum-fr-conf';
+const DOW=['일','월','화','수','목','금','토'];
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const $=s=>document.querySelector(s);
+let SID='', STORES=[];
+function toast(t){ const e=$('#toast'); e.textContent=t; e.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>e.classList.remove('on'),2800); }
+// ---- 로그인(통합관리와 같은 자동 로그인 토큰) ----
+const readConf=()=>{ try{ return JSON.parse(localStorage.getItem(CONF_KEY))||{}; }catch(e){ return {}; } };
+const readSes=()=>{ const c=readConf(); if(c.ses) return c.ses; try{ const t=sessionStorage.getItem('fr-ses'); if(t) return JSON.parse(t); }catch(e){} return null; };
+const writeSes=j=>{ try{ const c=readConf(); if(c.ses){ c.ses=j; localStorage.setItem(CONF_KEY,JSON.stringify(c)); } else sessionStorage.setItem('fr-ses',JSON.stringify(j)); }catch(e){} };
+async function freshToken(force){
+  const run=async()=>{ const s=readSes(); if(!s) return null;
+    if(!force&&(s.expires_at||0)*1000>Date.now()+60000) return s.access_token;
+    const r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})});
+    const j=await r.json().catch(()=>({})); if(!r.ok||!j.access_token) return null; writeSes(j); return j.access_token; };
+  return navigator.locks?navigator.locks.request('ilpum-refresh',run):run();
+}
+async function fx(path,opt,retry=true){
+  opt=opt||{}; const tok=await freshToken(false); if(!tok) throw Object.assign(new Error('로그인이 필요해요'),{auth:true});
+  const r=await fetch(SUPABASE_URL+path,{...opt,headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+tok,'Content-Type':'application/json',...(opt.headers||{})},cache:'no-store'});
+  if(r.status===401&&retry){ const t2=await freshToken(true); if(t2) return fx(path,opt,false); }
+  return r;
+}
+
+/* ---- 예약관리와 같은 문자 해석기(빌드 때 reserve.html 에서 가져옴) ---- */
+function fmtPhone(v){
+  const d=String(v||'').replace(/\D/g,''); if(!d) return String(v||'').trim();
+  if(d.startsWith('02')){ if(d.length===9) return `02-${d.slice(2,5)}-${d.slice(5)}`; if(d.length===10) return `02-${d.slice(2,6)}-${d.slice(6)}`; }
+  if(d.length===11) return `${d.slice(0,3)}-${d.slice(3,7)}-${d.slice(7)}`;
+  if(d.length===10) return `${d.slice(0,3)}-${d.slice(3,6)}-${d.slice(6)}`;
+  if(d.length===8) return `${d.slice(0,4)}-${d.slice(4)}`;
+  if(d.length===7) return `${d.slice(0,3)}-${d.slice(3)}`;
+  return d;
+}
+
+function parseResText(text, todayKey){
+  const raw=String(text||'').replace(/\r/g,'').replace(/(예약\s*(?:신청|취소|변경|확정|완료|거절))(?=[가-힣])/g,'$1\n'); const out={date:'',time:'',pp:'',name:'',phone:'',req:'',cancel:false,change:false};   // 폰 자동화가 제목·내용을 붙여 보냄("예약신청김지수님") → 줄을 나눔
+  if(!raw.trim()) return out;
+  const today=todayKey?new Date(todayKey+'T00:00'):new Date(); today.setHours(0,0,0,0);
+  const lines=raw.split('\n').map(l=>l.trim()).filter(Boolean)
+    .map(l=>/^(?:고객\s*)?(?:요청|메모|비고|특이|기타)/.test(l)?l:l.replace(/[^,\n]*(?:쿠폰|포인트)[^,\n]*/g,' ').trim())   // 쿠폰 문구만 빼기(한 줄짜리 알림이 통째로 사라지지 않게), 요청사항 줄은 그대로
+    .filter(l=>l&&!/(예약|주문|결제|승인)\s*번호|금액|결제|https?:\/\//.test(l));   // 번호·금액 줄은 무시 (전화·인원으로 잘못 읽지 않게)
+  const body=lines.join('\n');
+  const val=re=>{ for(const l of lines){ const m=l.match(re); if(m&&m[1]&&m[1].trim()) return m[1].trim(); } return ''; };
+  const ph=body.match(/(?:^|[^\d])(01[016789])[\s.\-]?(\d{3,4})[\s.\-]?(\d{4})(?!\d)/) || body.match(/(?:^|[^\d])(0\d{1,2})[\s\-.](\d{3,4})[\s\-.](\d{4})(?!\d)/);
+  if(ph) out.phone=fmtPhone(ph[1]+ph[2]+ph[3]);
+  const noPh=ph?body.replace(ph[0],' '):body;
+  const mk=(y,mo,d)=>{ const dt=new Date(y,mo-1,d); return (dt.getMonth()===mo-1&&dt.getDate()===d)?dt:null; };
+  const near=(mo,d)=>{ let dt=mk(today.getFullYear(),mo,d); if(dt&&(dt-today)/864e5< -60) dt=mk(today.getFullYear()+1,mo,d); return dt; };
+  let dt=null, m;
+  if((m=noPh.match(/(20\d{2})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})/))) dt=mk(+m[1],+m[2],+m[3]);
+  else if((m=noPh.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/))) dt=near(+m[1],+m[2]);
+  else if((m=noPh.match(/(?:^|[^\d.:])(\d{1,2})\s*[\/.]\s*(\d{1,2})(?=\s*\(|\s*[일월화수목금토]요일|\s|$)/m))&&+m[1]<=12) dt=near(+m[1],+m[2]);
+  else if(/모레/.test(noPh)){ dt=new Date(today); dt.setDate(dt.getDate()+2); }
+  else if(/내일/.test(noPh)){ dt=new Date(today); dt.setDate(dt.getDate()+1); }
+  else if(/오늘|금일|당일/.test(noPh)) dt=new Date(today);
+  else if((m=noPh.match(/(다음\s*주|담주)?\s*([일월화수목금토])요일/))){ const wd='일월화수목금토'.indexOf(m[2]), dow=today.getDay(); dt=new Date(today);
+    if(m[1]) dt.setDate(dt.getDate()+(((1-dow+7)%7)||7)+((wd+6)%7)); else dt.setDate(dt.getDate()+(wd-dow+7)%7); }
+  if(dt) out.date=ds(dt);
+  const tm=noPh.match(/(오전|오후|낮|저녁|밤)?\s*(\d{1,2})\s*(?::\s*(\d{2})|시\s*(?:(\d{1,2})\s*분|(반))?)/);
+  if(tm){ let h=+tm[2], mi=tm[3]!=null?+tm[3]:tm[4]!=null?+tm[4]:tm[5]?30:0; const ap=tm[1]||'';
+    if(/오후|저녁|밤/.test(ap)&&h<12) h+=12; else if(!ap&&h>=1&&h<=9) h+=12;   // "6시" = 저녁 6시
+    if(h<=23&&mi<=59) out.time=`${pad(h)}:${pad(mi)}`; }
+  const ad=noPh.match(/(?:성인|어른|대인)\s*[:：]?\s*(\d{1,2})/), kd=noPh.match(/(?:아이|아동|어린이|소아|유아|초등학생|초등|미취학|애기|아기)\s*[:：]?\s*(\d{1,2})/);
+  if(ad) out.pp=ad[1]+(kd&&+kd[1]?'+'+kd[1]:'');
+  else { const pm=noPh.match(/(\d{1,2})[ \t]*(?:명|인(?![원석]|\s*석))/) || noPh.match(/인원\s*(?:수)?\s*[:：]?\s*(\d{1,2})/); if(pm) out.pp=pm[1]+(kd&&+kd[1]?'+'+kd[1]:''); }
+  const STOP=/^(예약|예약자|예약자명|성함|이름|고객|고객명|인원|성인|어른|아이|오전|오후|저녁|오늘|내일|모레|요청|요청사항|메모|일시|이용|이용일시|예약일시|방문|확정|취소|안내|네이버|장어|일품집|본점|유천점|감사|감사합니다|부탁|부탁드려요|부탁드립니다|문의|연락처|전화|전화번호|코스|상품|상품명|룸|테이블|좌석|단체|가족|생일|예약금|입금|확인|주차|아기|의자|창가|금일|당일|입완|안녕하세요|새로운|접수|접수되었습니다|되었습니다|다음주|이번주|담주|명|가능|가능할까요|할게요|합니다|하고|싶어요|예약합니다)$/;
+  let nm=val(/(?:예약자\s*(?:명|이름|정보)?|성함|이름|고객\s*명)\s*[:：]?\s*([가-힣]{2,5})/);
+  if(nm&&STOP.test(nm)) nm='';
+  if(!nm){ const n2=noPh.match(/([가-힣]{2,4})\s*님/); if(n2&&!STOP.test(n2[1])) nm=n2[1]; }
+  if(!nm){ const n3=noPh.match(/(?:^|[^가-힣])([가-힣]{2,4}?)\s*(?:입니다|이에요|에요|예요|이요)(?![가-힣])/); if(n3&&!STOP.test(n3[1])) nm=n3[1]; }
+  if(!nm){ for(const w of noPh.replace(/\[[^\]]*\]/g,' ').replace(/[^가-힣\s]/g,' ').split(/\s+/)){ if(w.length>=2&&w.length<=4&&!STOP.test(w)&&!/요일$|(시|분|명|인|월|일|반|요|다|까|고|서|에|로|은|는|이|가|을|를)$/.test(w)){ nm=w; break; } } }
+  out.name=nm||'';
+  { const LB=/^(?:고객\s*)?(?:요청\s*사항|요청|메모|비고|특이\s*사항|기타\s*사항|기타)\s*[:：]?\s*(.*)$/, OTHER=/^(?:예약자|이용|예약|인원|연락처|전화|상품|옵션|결제|방문|성함|이름)/;
+    for(let i=0;i<lines.length;i++){ const m=lines[i].match(LB); if(!m) continue;
+      let v=m[1].trim(); const more=[]; for(let j=i+1;j<lines.length&&!OTHER.test(lines[j])&&!LB.test(lines[j])&&!/^(새로운|접수|감사|일품집|\[)/.test(lines[j]);j++) more.push(lines[j]); v=[v,...more].filter(Boolean).join(' ');
+      if(v&&!/^(없음|없습니다|-)$/.test(v)){ out.req=v.slice(0,500); break; } } }
+  { // 할인 쿠폰(2026-10-11 사용자: 10% 쿠폰 이벤트) → 메모에 "10%" (쿠폰 줄은 위에서 걸러지므로 원문으로 판단, 퍼센트가 없으면 진행 중인 10%로)
+    const cm=raw.match(/(\d{1,2})\s*%\s*(?:할인)?\s*쿠폰|쿠폰[^\n]{0,30}?(\d{1,2})\s*%|(\d{1,2})\s*%\s*할인/);
+    const pct=cm?(cm[1]||cm[2]||cm[3]):(/쿠폰/.test(raw)?'10':'');
+    if(pct&&!new RegExp('(^|[^0-9])'+pct+'\\s*[%％]').test(out.req)) out.req=(out.req?out.req+' ':'')+pct+'%'; }
+  { const nb=out.req?body.split(out.req).join(' '):body;
+    out.cancel=/취소(되었|됐|완료|하였|했|처리)|예약\s*취소/.test(nb);
+    out.change=!out.cancel&&/변경(되었|됐|완료|하였|했|처리)|예약\s*변경/.test(nb); }
+  return out;
+}
+
+
+/* ---- 통화 내용 보정 ---- */
+const SURN='김이박최정강조윤장임한오서신권황안송류유홍전고문양손배백허남심노하곽성차주우구민진나지엄채원천방공현함변염여추도소석선설마길연위표명기반왕금옥육인맹제모탁국어은편용예봉경봉사부황보';
+function callLines(text){   // 말하는 사람 표시(나:, 상대방:, 발화자 1: …)·시간 표시 떼기
+  return String(text||'').replace(/\r/g,'').split('\n').map(l=>l.replace(/^\s*(?:\[[^\]]*\]\s*)?(?:나|상대방|상대|고객|손님|발화자\s*\d+|화자\s*\d+|speaker\s*\d+|[가-힣A-Za-z]{1,8}\s*님?)\s*[:：]\s*/i,'').replace(/^\s*\d{1,2}:\d{2}(?::\d{2})?\s*/,'').trim()).filter(Boolean); }
+function nameFrom(lines){
+  const ok=n=>n&&n.length>=2&&n.length<=4&&SURN.includes(n[0])&&!/(네|데|죠|다|해|고|게|어|요|니|까|서|면|는|을|를|도|만)$/.test(n)&&!/^(성함|이름|예약|안녕|감사|네네|알겠|여보|저기|그럼|혹시|내일|모레|오늘)/.test(n);
+  const strip=s=>String(s).replace(/[.!?~,]+$/,'').replace(/\s*(?:이요|이에요|이예요|예요|에요|입니다|이고요|이구요|으로요|로요|으로|로|요)$/,'').replace(/^(?:저는|제\s*이름은|이름은|성함은|예약자는?|예약자명은?)\s*/,'').trim();
+  let ask=-1; lines.forEach((l,i)=>{ if(/(성함|이름|예약자)/.test(l)) ask=i; });
+  if(ask>=0) for(let i=ask;i<Math.min(lines.length,ask+5);i++){ const cands=[strip(lines[i]),...String(lines[i]).split(/\s+/).map(strip)]; for(const c of cands) if(ok(c)) return c; }
+  for(const l of lines){ const m=l.match(/(?:이름은|성함은|예약자명?은?)\s*([가-힣]{2,4})/); if(m&&ok(strip(m[1]))) return strip(m[1]); }
+  return ''; }
+function dayOnly(lines,todayKey){   // '22일'만 말했을 때 → 오늘 이후 가장 가까운 22일 (나중에 말한 걸로)
+  const t=new Date(todayKey+'T00:00');
+  for(let i=lines.length-1;i>=0;i--){ const m=lines[i].match(/(?:^|[^\d월])(\d{1,2})\s*일(?!\s*(?:전|후|동안|간))/); if(!m) continue; const day=+m[1]; if(day<1||day>31) continue;
+    let d=new Date(t.getFullYear(),t.getMonth(),day); if(d.getDate()!==day||d<t){ d=new Date(t.getFullYear(),t.getMonth()+1,day); } if(d.getDate()===day) return ds(d); }
+  return ''; }
+function callParse(text,todayKey){
+  const lines=callLines(text), all=parseResText(lines.join('\n'),todayKey), out={date:'',time:'',pp:'',name:'',phone:all.phone||'',req:''};
+  // 말을 바꾸면 나중에 한 말: 줄마다 해석해서 뒤에서부터 처음 나온 값
+  // 한 줄 안에서 '7시 말고 7시 반이요'처럼 고쳐 말하면 '말고/아니고/아니라' 뒤쪽만
+  for(let i=lines.length-1;i>=0;i--){ const seg=lines[i].split(/\s*(?:말고|아니고|아니라|아니\s+)\s*/).pop()||lines[i]; const p=parseResText(seg,todayKey);
+    if(!out.time&&p.time) out.time=p.time; if(!out.pp&&p.pp) out.pp=p.pp; if(!out.date&&p.date) out.date=p.date; }
+  if(!out.date) out.date=all.date||dayOnly(lines,todayKey);
+  if(!out.time) out.time=all.time; if(!out.pp) out.pp=all.pp;
+  out.name=nameFrom(lines);
+  return out; }
+
+/* ---- 화면 ---- */
+const Q=new URLSearchParams(location.search);
+const shared=[Q.get('title'),Q.get('text'),Q.get('url')].filter(Boolean).join('\n').trim();
+function form(p,text){
+  const today=ds(new Date()), dt=p.date?new Date(p.date+'T00:00'):null;
+  $('#main').innerHTML=`<div class="card"><div class="grid">
+      <div><label for="fName">이름</label><input id="fName" value="${esc(p.name)}" autocomplete="off" class="${p.name?'':'miss'}"></div>
+      <div><label for="fPhone">연락처</label><input id="fPhone" value="${esc(p.phone)}" inputmode="tel" autocomplete="off"></div>
+      <div><label for="fDate">날짜 <span id="dw">${dt?'('+DOW[dt.getDay()]+')':''}</span></label><input id="fDate" type="date" value="${esc(p.date||'')}" min="${today}" class="${p.date?'':'miss'}"></div>
+      <div><label for="fTime">시간</label><input id="fTime" value="${esc(p.time)}" inputmode="numeric" placeholder="예: 1830" autocomplete="off" class="${p.time?'':'miss'}"></div>
+      <div><label for="fPP">인원</label><input id="fPP" value="${esc(p.pp)}" placeholder="예: 4 또는 4+2" autocomplete="off" class="${p.pp?'':'miss'}"></div>
+      <div><label for="fTables">테이블 (나중에 정해도 돼요)</label><input id="fTables" value="" placeholder="예: 33 34" autocomplete="off"></div>
+      <div class="full"><label for="fReq">요청사항</label><textarea id="fReq" placeholder="예: 아기의자, 예약금 5만 확인필">${esc(p.req)}</textarea></div>
+    </div><div class="dup" id="dup"></div><button class="save" id="saveBtn">예약 저장</button></div>
+    <div class="card"><details ${text?'open':''}><summary>통화 내용 ${text?'':'(공유받은 내용 없음)'}</summary>${text?`<pre class="talk">${esc(text)}</pre>`:`<p class="empty">익시오 통화의 <b>대화 내용 → 공유 → 전화예약</b>을 누르면 여기에 통화 내용이 오고, 위 칸이 자동으로 채워져요. 아래에 직접 붙여넣어도 돼요.</p>`}
+      <textarea id="paste" placeholder="통화 내용을 붙여넣으면 위 칸을 다시 채워요" style="margin-top:8px"></textarea></details></div>`;
+  $('#fDate').onchange=e=>{ const v=e.target.value; $('#dw').textContent=v?'('+DOW[new Date(v+'T00:00').getDay()]+')':''; e.target.classList.toggle('miss',!v); checkDup(); };
+  ['fName','fTime','fPP'].forEach(id=>$('#'+id).addEventListener('input',e=>e.target.classList.toggle('miss',!e.target.value.trim())));
+  $('#fName').addEventListener('change',checkDup);
+  $('#paste').addEventListener('input',e=>{ const v=e.target.value.trim(); if(v.length<4) return; const q=callParse(v,ds(new Date())); form(q,v); });
+  $('#saveBtn').onclick=save; checkDup();
+}
+function normT(v){ v=String(v||'').replace(/\s/g,''); let m=v.match(/^(\d{1,2}):?(\d{2})$/)||v.match(/^(\d{1,2})시(?:(\d{1,2})분|(반))?$/); if(!m){ const n=v.match(/^(\d{1,2})$/); if(n) m=[0,n[1],'00']; }
+  if(!m) return ''; let h=+m[1], mi=m[3]==='반'?30:+(m[2]||0); if(h>=1&&h<=10) h+=12; if(h>23||mi>59) return ''; return `${pad(h)}:${pad(mi)}`; }
+async function fetchDay(d){ const r=await fx(`/rest/v1/res_days?store_id=eq.${SID}&id=eq.${d}&select=rev,data`); if(!r.ok) throw new Error('HTTP '+r.status); return (await r.json())[0]||null; }
+async function checkDup(){ const d=$('#fDate')&&$('#fDate').value, n=$('#fName')&&$('#fName').value.trim(), box=$('#dup'); if(!box) return; box.textContent=''; if(!d||!n||!SID) return;
+  try{ const row=await fetchDay(d); const same=((row&&row.data&&row.data.items)||[]).filter(x=>!x.deleted&&x.name===n); if(same.length) box.textContent=`⚠ 이 날 같은 이름 예약이 이미 있어요: ${same.map(x=>x.time+' '+x.pp+'명').join(', ')}`; }catch(e){} }
+async function save(){
+  const b=$('#saveBtn'), name=$('#fName').value.trim(), d=$('#fDate').value, time=normT($('#fTime').value), pp=$('#fPP').value.trim().replace(/명$/,'');
+  if(!name){ toast('이름을 넣어 주세요'); $('#fName').focus(); return; }
+  if(!d){ toast('날짜를 골라 주세요'); $('#fDate').focus(); return; }
+  if(!time){ toast('시간을 넣어 주세요 (예: 1830)'); $('#fTime').focus(); return; }
+  const tb=$('#fTables').value.trim(), tables=tb?tb.split(/[\s,]+/).filter(x=>/^[0-9]+$|^[rR]\d/.test(x)).map(x=>x.toUpperCase()):[];
+  const phone=fmtPhone($('#fPhone').value), it={id:uid(),c:ds(new Date()),u:Date.now(),name,time,pp,tables,tnote:'',phone,req:$('#fReq').value.trim(),done:false};
+  b.disabled=true;
+  try{
+    for(let i=0;i<4;i++){ const row=await fetchDay(d);
+      if(row){ const items=[...((row.data&&row.data.items)||[]),it], base=row.rev||0;
+        const p=await fx(`/rest/v1/res_days?store_id=eq.${SID}&id=eq.${d}&rev=eq.${base}&select=rev`,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({data:{...row.data,items},rev:base+1,updated_at:new Date().toISOString()})});
+        if(!p.ok) throw new Error('HTTP '+p.status); if((await p.json()).length) return done(it,d); }
+      else { const p=await fx('/rest/v1/res_days?select=rev',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({store_id:SID,id:d,data:{items:[it]},rev:1,updated_at:new Date().toISOString()})});
+        if(p.ok) return done(it,d); if(p.status!==409) throw new Error('HTTP '+p.status); }
+      await new Promise(r=>setTimeout(r,300*(i+1))); }
+    throw new Error('다른 기기와 동시에 저장 중이에요. 잠시 뒤 다시 눌러 주세요');
+  }catch(e){ b.disabled=false; if(e.auth) return needLogin(); toast(e.message||'저장하지 못했어요'); } }
+function done(it,d){ const dt=new Date(d+'T00:00');
+  $('#main').innerHTML=`<div class="card"><p style="font-size:18px;font-weight:800;margin:0 0 8px">✓ 예약을 저장했어요</p><p style="margin:0 0 12px;line-height:1.6">${esc(dt.getMonth()+1)}월 ${esc(dt.getDate())}일(${DOW[dt.getDay()]}) ${esc(it.time)} · ${esc(it.name)} · ${esc(it.pp)}명${it.tables.length?' · '+esc(it.tables.join(' ')):' · 테이블은 예약관리에서 정해 주세요'}</p>
+    <a class="save" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="callin.html">새 전화 예약</a></div>`;
+  history.replaceState(null,'','callin.html'); }
+function needLogin(){ $('#main').innerHTML=`<div class="msg"><b>로그인이 필요해요</b><br>이 폰에서 <a href="index.html">통합관리</a>에 한 번 로그인(자동 로그인)한 뒤 다시 공유해 주세요.</div>`; }
+(async function boot(){
+  if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('callin-sw.js',{scope:'callin.html'}); }catch(e){} }
+  if(!readSes()) return needLogin();
+  try{ const r=await fx('/rest/v1/rpc/sch_my_stores',{method:'POST',body:'{}'}); if(!r.ok) throw Object.assign(new Error('HTTP '+r.status),{auth:r.status===401});
+    STORES=(await r.json()).filter(x=>x.role); if(!STORES.length){ $('#main').innerHTML='<div class="msg">연결된 매장이 없어요</div>'; return; }
+    const st=STORES.find(x=>x.id===readConf().sid)||STORES.find(x=>x.is_hq)||STORES[0]; SID=st.id; $('#ttl').textContent=`전화 예약 · ${String(st.name||'').replace(/^일품집\s*/,'')}`;
+  }catch(e){ return e.auth?needLogin():($('#main').innerHTML='<div class="msg">연결 실패 — 인터넷 연결을 확인해 주세요</div>'); }
+  form(shared?callParse(shared,ds(new Date())):{date:'',time:'',pp:'',name:'',phone:'',req:''},shared);
+})();
+</script>
+</body>
+</html>

@@ -13,15 +13,19 @@ python3 - <<'PY'
 # 키만 채워서 그대로 복사하는 화면들 (예약·발주)
 import json
 k=json.load(open('keys.json'))
-for src,dst in [('src/reserve/reserve.html','dist/reserve.html'),('src/order/order.html','dist/order.html'),('src/notice/notice.html','dist/notice.html'),('src/board/board.html','dist/board.html'),('src/display/display.html','dist/display.html'),('src/deposit/deposit.html','dist/deposit.html'),('src/store3d/store3d.html','dist/store3d.html'),('src/sangkwon/sangkwon.html','dist/sangkwon.html'),('src/inspect/yc-check.html','dist-tools/yc-check.html')]:
+for src,dst in [('src/reserve/reserve.html','dist/reserve.html'),('src/order/order.html','dist/order.html'),('src/notice/notice.html','dist/notice.html'),('src/board/board.html','dist/board.html'),('src/display/display.html','dist/display.html'),('src/deposit/deposit.html','dist/deposit.html'),('src/callin/callin.html','dist/callin.html'),('src/store3d/store3d.html','dist/store3d.html'),('src/sangkwon/sangkwon.html','dist/sangkwon.html'),('src/inspect/yc-check.html','dist-tools/yc-check.html')]:
     s=open(src,encoding='utf-8').read()
     if '/*DEPCORE*/' in s:   # 예약금 문자 앱: 예약관리의 예약금·문자 규칙을 그대로 가져옴
         r=open('src/reserve/reserve.html',encoding='utf-8').read(); s=s.replace('/*DEPCORE*/',r[r.index('/*DEP-CORE-START*/'):r.index('/*DEP-CORE-END*/')])
+    if '/*PARSECORE*/' in s:   # 전화 예약 앱: 예약관리의 문자 해석기(fmtPhone·parseResText)를 그대로 가져옴(서버 naver-notify 와 같은 구간)
+        r=open('src/reserve/reserve.html',encoding='utf-8').read(); f=r.index('function fmtPhone('); g=r.index('\n}\n',f)+3; a=r.index('function parseResText('); b=r.index('// 빈 테이블 추천',a)
+        s=s.replace('/*PARSECORE*/',r[f:g]+'\n'+r[a:b])
     import datetime as _dt; s=s.replace('/*BUILD*/',(_dt.datetime.utcnow()+_dt.timedelta(hours=9)).strftime('%m%d-%H%M'))
     s=s.replace('/*OLDKEY*/',k.get('old','')).replace('/*NEWKEY*/',k['new']).replace('/*ORDKEY*/',k.get('ord','/*ORDKEY*/')).replace('/*YCKEY*/',k.get('yc',''))
     open(dst,'w',encoding='utf-8').write(s)
 PY
 python3 src/payroll/build.py
+cp src/callin/callin.webmanifest src/callin/callin-sw.js src/callin/callin-192.png src/callin/callin-512.png dist/   # 전화 예약 앱 설치·공유받기용
 python3 tools/gen_notify_parse.py
 python3 - <<'PY'
 import json
@@ -34,7 +38,7 @@ mv dist/ilpum-migrate.html dist-tools/
 # 상권분석은 따로 배포: 저장소에도 올려 두어 GitHub 에서 바로 받을 수 있게 (이름 index.html)
 mkdir -p deploy/sangkwon out/sangkwon-upload && mkdir -p deploy/sangkwon/public && cp dist/sangkwon.html deploy/sangkwon/public/index.html && cp dist/sangkwon.html out/sangkwon-upload/index.html
 # 통합관리 테스트·자동 배포용 완성본 (공개 anon 키가 들어감 — service_role 키는 절대 아님). 상권분석은 따로 배포하므로 뺌
-rm -rf deploy/main/public && mkdir -p deploy/main/public && for f in dist/*.html dist/winter.css dist/winter.js; do [ "$(basename $f)" = "sangkwon.html" ] || cp "$f" deploy/main/public/; done
+rm -rf deploy/main/public && mkdir -p deploy/main/public && for f in dist/*.html dist/winter.css dist/winter.js dist/callin.webmanifest dist/callin-sw.js dist/callin-192.png dist/callin-512.png; do [ "$(basename $f)" = "sangkwon.html" ] || cp "$f" deploy/main/public/; done
 rm -f out/ilpum-deploy.zip
-(cd deploy/main/public && zip -q ../../../out/ilpum-deploy.zip *.html winter.css winter.js)   # 통합관리 화면들만 (상권분석 제외)
+(cd deploy/main/public && zip -q ../../../out/ilpum-deploy.zip *.html winter.css winter.js callin.webmanifest callin-sw.js callin-*.png)   # 통합관리 화면들만 (상권분석 제외)
 echo "완료: dist/ 의 파일(또는 out/ilpum-deploy.zip)을 배포하세요. dist-tools/ 는 올리지 마세요"
