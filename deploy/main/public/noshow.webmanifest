@@ -1,0 +1,14 @@
+{
+  "id": "noshow.html",
+  "name": "일품집 미도착 손님",
+  "short_name": "미도착",
+  "start_url": "noshow.html",
+  "scope": "noshow.html",
+  "display": "standalone",
+  "background_color": "#f6f4f4",
+  "theme_color": "#b42318",
+  "icons": [
+    {"src": "noshow-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "noshow-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}

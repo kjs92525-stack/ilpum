@@ -607,7 +607,7 @@ html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
     <button class="btn" id="resUndo" disabled title="Ctrl+Z">↶ 실행 취소</button>
     <button class="btn" id="resRedo" disabled title="Ctrl+Y / Ctrl+Shift+Z">↷ 다시 실행</button>
     <button class="btn" id="trashBtn" title="지운 예약을 다시 볼 수 있어요">휴지통</button>
-    <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 1221-1655</small>
+    <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 1221-1734</small>
     <button class="btn wlbtn" id="wlBtn" type="button" aria-pressed="false" title="웨이팅 관리표 (번호·테이블·인원) · 단축키 Alt+W">웨이팅</button><button class="battg" id="battBtn" type="button"><span class="bbody"><span class="bfill"></span></span><span class="blbl">배터리</span></button>
   </div>
 
@@ -1873,6 +1873,12 @@ const SMS_TPL2=`안녕하세요 일품집 입니다
 
 반환받으실 계좌(은행 / 계좌번호 / 예금주)를 문자로 남겨 주세요.
 감사합니다.`;
+// 미도착 취소 안내 문구(2026-12-21 사용자: 예약 시간 지나도 안 오는 손님에게 — 미도착 앱에서만)
+const SMS_TPL3=`안녕하세요 일품집 입니다
+
+{이름}님 오늘 {시간} {인원}명 예약하셨는데 예약 시간이 지나도 도착하지 않으셔서 예약은 취소 도와드리겠습니다.
+
+방문 예정이시면 연락 부탁드립니다. 감사합니다.`;
 const SMS_TPL_OLD='[일품집 {매장}] {이름}님, {날짜}({요일}) {시간} {인원}명 예약되었습니다. 감사합니다.';
 // 예약금 메모: '예약금 5만 확인필' → 확인 필요(문자·입금확인 버튼), 금액 5만 → 50,000원
 // '예약금x'·'예약금 없음' 이라고 쓴 예약은 버튼 없음(2026-12-21 사용자)
@@ -1887,8 +1893,8 @@ function depDone(req){ const s=String(req||''), w=depWon(s), man=w?(parseInt(w.r
   return s.replace(/예약금\s*[\d.,]*\s*(?:만\s*원?|원)?\s*(?:\(?\s*확인\s*필\s*\)?)/,`예약금 ${man!==''?(Number.isInteger(man)?man+'만원':w):''} (입완)`.replace('  ',' ')).replace(/\s+/g,' ').trim(); }
 let SMSCFG=null;
 const smsAt=v=>{ const d=new Date(v); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
-async function smsCfg(){ if(SMSCFG) return SMSCFG; SMSCFG={hook:'',tpl:SMS_TPL,acct:'',tpl2:SMS_TPL2};
-  try{ const r=await fx(`/rest/v1/sch_items?store_id=eq.${SID}&kind=eq.cfg&id=eq.sms&select=data`); if(r.ok){ const a=await r.json(); if(a[0]&&a[0].data) SMSCFG={hook:a[0].data.hook||'',tpl:(a[0].data.tpl&&a[0].data.tpl!==SMS_TPL_OLD)?a[0].data.tpl:SMS_TPL,acct:a[0].data.acct||'',tpl2:a[0].data.tpl2||SMS_TPL2}; } }catch(e){}
+async function smsCfg(){ if(SMSCFG) return SMSCFG; SMSCFG={hook:'',tpl:SMS_TPL,acct:'',tpl2:SMS_TPL2,tpl3:SMS_TPL3};
+  try{ const r=await fx(`/rest/v1/sch_items?store_id=eq.${SID}&kind=eq.cfg&id=eq.sms&select=data`); if(r.ok){ const a=await r.json(); if(a[0]&&a[0].data) SMSCFG={hook:a[0].data.hook||'',tpl:(a[0].data.tpl&&a[0].data.tpl!==SMS_TPL_OLD)?a[0].data.tpl:SMS_TPL,acct:a[0].data.acct||'',tpl2:a[0].data.tpl2||SMS_TPL2,tpl3:a[0].data.tpl3||SMS_TPL3}; } }catch(e){}
   return SMSCFG; }
 function smsFill(tpl,x,d){ const dt=new Date(d+'T00:00'), st=(STORES.find(z=>z.id===SID)||{}).name||'', c=SMSCFG||{};
   const m={'매장':st.replace(/^일품집\s*/,''),'이름':x.name||'','날짜':`${dt.getMonth()+1}월 ${dt.getDate()}일`,'요일':DOW[dt.getDay()],'연도':String(dt.getFullYear()).slice(2),'시간':x.time||'','인원':String(x.pp||'').replace(/명$/,''),'예약금':depWon(x.req)||'50,000원','계좌':c.acct||'(입금 계좌를 문자 설정에서 넣어 주세요)'};
@@ -1912,7 +1918,7 @@ async function smsSetup(id){ const c=await smsCfg();
   if(!dlg.open) dlg.showModal(); }
 async function smsSaveCfg(id){ const hook=document.getElementById('smsHook').value.trim(), tpl=document.getElementById('smsTpl').value.replace(/^\s+|\s+$/g,'')||SMS_TPL, acct=document.getElementById('smsAcct').value.trim();
   if(hook&&!/^https:\/\//.test(hook)){ toast('주소는 https:// 로 시작해야 해요'); return; }
-  try{ const r=await fx('/rest/v1/sch_items?on_conflict=store_id,kind,id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({store_id:SID,kind:'cfg',id:'sms',data:{hook,tpl,acct,tpl2:(SMSCFG&&SMSCFG.tpl2)||SMS_TPL2,at:Date.now()},deleted:false})}); if(!r.ok) throw 0;
+  try{ const r=await fx('/rest/v1/sch_items?on_conflict=store_id,kind,id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({store_id:SID,kind:'cfg',id:'sms',data:{hook,tpl,acct,tpl2:(SMSCFG&&SMSCFG.tpl2)||SMS_TPL2,tpl3:(SMSCFG&&SMSCFG.tpl3)||SMS_TPL3,at:Date.now()},deleted:false})}); if(!r.ok) throw 0;
     SMSCFG={...(SMSCFG||{}),hook,tpl,acct}; toast('문자 설정을 저장했어요'); if(id&&hook) smsDialog(id); else dlg.close(); }catch(e){ toast('저장하지 못했어요. 다시 해 주세요'); } }
 async function smsSend(id){ const x=editableItem(ui.date,id); const c=await smsCfg(); const msg=(document.getElementById('smsTxt')||{}).value||''; if(!x||!c.hook||!msg.trim()) return;
   const tel=String(x.phone||'').replace(/[^\d]/g,''); if(!/^0\d{8,10}$/.test(tel)){ toast('전화번호가 이상해요. 예약 수정에서 고쳐 주세요'); return; }

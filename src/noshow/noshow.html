@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#b42318">
+<link rel="manifest" href="noshow.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="noshow-192.png">
+<link rel="apple-touch-icon" href="noshow-192.png">
+<title>미도착</title>
+<style>
+/* 미도착 손님 앱 (2026-12-21 사용자: 예약 시간 지났는데 도착 안 한 사람에게 바로 전화, 바쁘면 '예약 시간 내 도착 안 하셔서 취소 도와드리겠다' 문자)
+   오늘 예약 중 시간 지났고 도착(done) 안 했고 취소·지운 것 아닌 예약. 전화(tel:) · 문자(가게 폰 MacroDroid, 문구 cfg sms.tpl3) · 도착(체크).
+   예약금 앱과 같은 모양·같은 로그인·같은 문자 설정. 따로 설치(noshow.webmanifest, 범위 noshow.html) */
+:root{--bg:#f6f4f4;--card:#fff;--ink:#1d1919;--sub:#6b6363;--line:#e8e2e2;--red:#b42318;--blue:#1f5fa8;--green:#2f6b3f}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-text-size-adjust:100%;overflow-x:clip}
+header{position:sticky;top:0;z-index:5;background:var(--red);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;display:flex;align-items:center;gap:8px}
+header h1{margin:0;font-size:18px;font-weight:800;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{border:0;background:rgba(255,255,255,.18);color:#fff;font-family:inherit;font-weight:700;font-size:14px;padding:8px 12px;border-radius:10px;white-space:nowrap}
+main{padding:8px 12px calc(env(safe-area-inset-bottom) + 30px)}
+.sum{margin:8px 2px 10px;font-size:14px;font-weight:700;color:var(--sub)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 12px 10px;margin-bottom:8px}
+.card.late{border-color:#f3c3bd}
+.l1{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.l1 .t{font-weight:800;font-size:17px}.l1 .n{font-weight:800;font-size:19px}.l1 .p{color:var(--sub);font-weight:700}
+.l1 .over{margin-left:auto;font-weight:800;font-size:14px;color:var(--red);white-space:nowrap}
+.sub{margin-top:4px;font-size:14px;color:#3f3a3a;overflow-wrap:anywhere}
+.tbl{display:inline-block;background:#1d1919;color:#fff;border-radius:6px;padding:0 6px;font-weight:800;font-size:13px;margin-right:4px}
+.badge{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px;background:#e4eefa;color:var(--blue)}
+.acts{display:flex;gap:6px;margin-top:10px}
+.acts a,.acts button{flex:1;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-family:inherit;font-weight:800;font-size:16px;color:var(--ink);white-space:nowrap;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.acts .call{flex:2;background:var(--red);border-color:var(--red);color:#fff}
+.acts .sms{color:var(--blue);border-color:#9dbbe0}.acts .sms.sent{background:#e4eefa}
+.acts .arr{flex:.8;color:var(--green);border-color:#8cc29c;font-size:15px}
+.acts button:disabled{opacity:.5}
+.more{display:block;width:100%;margin:12px 0 2px;min-height:40px;border:1px dashed #c9bdbd;border-radius:11px;background:transparent;color:var(--sub);font-family:inherit;font-weight:700;font-size:14px}
+.empty{text-align:center;color:var(--sub);padding:50px 10px;font-weight:700;line-height:1.6}
+.msg{margin:30px 6px;padding:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;line-height:1.6}
+.msg a{color:var(--red);font-weight:800}
+#st{font-size:12px;color:var(--sub);text-align:center;margin:10px 0 0}
+dialog{border:0;border-radius:16px;padding:16px;width:min(560px,calc(100vw - 20px));max-height:calc(100dvh - 30px)}
+dialog::backdrop{background:rgba(20,10,10,.45)}
+dialog h3{margin:0 0 6px;font-size:17px}
+.smsto{font-weight:800;margin:2px 0 8px}.smsto small{font-weight:600;color:var(--sub);margin-left:6px}
+textarea,input{width:100%;font:inherit;font-size:15px;line-height:1.5;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+textarea{min-height:220px;resize:vertical}
+label{display:block;font-size:13px;font-weight:700;margin:10px 0 4px}
+.dfoot{display:flex;gap:8px;margin-top:12px}.dfoot .sp{flex:1}
+.dfoot button{min-height:44px;padding:0 16px;border-radius:11px;border:1.5px solid var(--line);background:#fff;font-family:inherit;font-weight:800;font-size:15px}
+.dfoot .pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.hint{font-size:12.5px;color:var(--sub);margin-top:6px;line-height:1.5}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);background:#1d1919;color:#fff;padding:10px 14px;border-radius:12px;font-weight:700;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:calc(100vw - 30px);z-index:50}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">미도착 손님</h1><button id="cfgBtn" hidden>문자 설정</button><button id="reload">새로고침</button></header>
+<main id="main"><div class="empty">불러오는 중…</div></main>
+<p id="st"></p>
+<dialog id="dlg"><div id="dlgBody"></div></dialog>
+<div id="toast" role="status"></div>
+<script>
+const SUPABASE_URL='https://bdqcrbnbuoujozlpttbe.supabase.co';
+const SUPABASE_KEY='/*NEWKEY*/';
+const CONF_KEY='ilpum-fr-conf';
+const DOW=['일','월','화','수','목','금','토'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const todayStr=()=>ds(new Date());
+const isCxl=x=>/취소/.test(x.tnote||'');
+const isCxlAny=x=>!x.deleted&&(isCxl(x)||/노쇼/.test(x.tnote||'')||/노쇼|취소(?!\s*(불가|시|하면|하실|할\s*경우|규정|수수료|안내))/.test(x.req||''));
+const toMin=t=>{ const m=String(t||'').match(/^(\d{1,2}):(\d{2})/); return m?(+m[1])*60+(+m[2]):null; };
+const nowMin=()=>{ const d=new Date(); return d.getHours()*60+d.getMinutes(); };
+const $=s=>document.querySelector(s);
+const dlg=$('#dlg'), dlgBody=$('#dlgBody');
+let SID='', STORES=[], DAY='', ROW=null, loadedAt=0, MORE=false, lastTouch=Date.now();
+const WINDOW=120;   // 기본은 지난 2시간 안의 미도착만(더 오래된 건 '더 보기')
+function toast(t){ const e=$('#toast'); e.textContent=t; e.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>e.classList.remove('on'),2600); }
+function setSt(t){ $('#st').textContent=t||''; }
+const readConf=()=>{ try{ return JSON.parse(localStorage.getItem(CONF_KEY))||{}; }catch(e){ return {}; } };
+const readSes=()=>{ const c=readConf(); if(c.ses) return c.ses; try{ const t=sessionStorage.getItem('fr-ses'); if(t) return JSON.parse(t); }catch(e){} return null; };
+const writeSes=j=>{ try{ const c=readConf(); if(c.ses){ c.ses=j; localStorage.setItem(CONF_KEY,JSON.stringify(c)); } else sessionStorage.setItem('fr-ses',JSON.stringify(j)); }catch(e){} };
+async function freshToken(force){
+  const run=async()=>{ const s=readSes(); if(!s) return null;
+    if(!force&&(s.expires_at||0)*1000>Date.now()+60000) return s.access_token;
+    const r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})});
+    const j=await r.json().catch(()=>({})); if(!r.ok||!j.access_token) return null; writeSes(j); return j.access_token; };
+  return navigator.locks?navigator.locks.request('ilpum-refresh',run):run();
+}
+async function fx(path,opt,retry=true){
+  opt=opt||{}; const tok=await freshToken(false); if(!tok) throw Object.assign(new Error('로그인이 필요해요'),{auth:true});
+  const r=await fetch(SUPABASE_URL+path,{...opt,headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+tok,'Content-Type':'application/json',...(opt.headers||{})},cache:'no-store'});
+  if(r.status===401&&retry){ const t2=await freshToken(true); if(t2) return fx(path,opt,false); }
+  return r;
+}
+const canEditLayout=()=>{ const st=STORES.find(x=>x.id===SID); return !!st&&['hq','owner','manager'].includes(st.role); };
+
+/* ---- 예약관리와 같은 문자 규칙·설정(빌드 때 reserve.html 에서 가져옴) ---- */
+/*DEPCORE*/
+
+// ---- 오늘 예약 하나만 읽음(작은 요청). 열 때·새로고침·다시 볼 때, 화면 켜 두면 1분마다(10분 손 안 대면 멈춤, 가려지면 안 함) ----
+async function load(){
+  DAY=todayStr();
+  try{ const r=await fx(`/rest/v1/res_days?store_id=eq.${SID}&id=eq.${DAY}&select=rev,data`); if(!r.ok) throw Object.assign(new Error('HTTP '+r.status),{auth:r.status===401});
+    ROW=(await r.json())[0]||null; loadedAt=Date.now(); render(); const t=new Date(); setSt(`${pad(t.getHours())}:${pad(t.getMinutes())} 기준 · 예약관리와 같은 데이터`);
+  }catch(e){ if(e.auth) return needLogin(); setSt('불러오지 못했어요 — 인터넷을 확인하고 새로고침을 눌러 주세요'); }
+}
+function late(){ const nm=nowMin(); return (((ROW||{}).data||{}).items||[]).filter(x=>x&&!x.deleted&&!x.done&&!isCxlAny(x)&&String(x.name||'').trim()&&toMin(x.time)!=null&&toMin(x.time)<=nm)
+  .map(x=>({x,over:nm-toMin(x.time)})).sort((a,b)=>a.over-b.over); }
+const overLbl=m=>m<1?'방금':m<60?`${m}분 지남`:`${Math.floor(m/60)}시간 ${m%60?m%60+'분 ':''}지남`;
+function render(){
+  const all=late(), L=MORE?all:all.filter(o=>o.over<=WINDOW), hidden=all.length-L.length;
+  if(!all.length){ $('#main').innerHTML=`<div class="empty">지금 시간이 지났는데 안 온 예약이 없어요 👍<br><small>예약관리에서 도착 체크한 손님은 여기 안 나와요</small></div>`; return; }
+  let h=`<div class="sum">예약 시간이 지났는데 아직 도착 안 한 손님 ${L.length}팀</div>`;
+  L.forEach(({x,over})=>{ const tel=String(x.phone||'').replace(/[^\d]/g,''), tb=(x.tables||[]);
+    h+=`<div class="card${over>=15?' late':''}" data-id="${esc(x.id)}"><div class="l1"><span class="t">${esc(x.time)}</span><span class="n">${esc(x.name)}</span><span class="p">${esc(x.pp)}명</span><span class="over">${esc(overLbl(over))}</span></div>
+      <div class="sub">${tb.map(t=>`<span class="tbl">${esc(/^\d+$/.test(t)?t+'번':t)}</span>`).join('')}${x.phone?esc(x.phone):'<span style="color:var(--sub)">전화번호 없음</span>'}${x.sms3?` <span class="badge">✉ 취소 안내 ${esc(smsAt(x.sms3))}</span>`:''}</div>
+      ${x.req?`<div class="sub">📝 ${esc(x.req)}</div>`:''}
+      <div class="acts">${tel?`<a class="call" href="tel:${tel}">📞 전화</a><button class="sms${x.sms3?' sent':''}" data-a="sms">${x.sms3?'문자 ✓':'문자'}</button>`:''}<button class="arr" data-a="arr" title="도착했으면 눌러요(목록에서 빠짐)">도착</button></div></div>`; });
+  if(hidden) h+=`<button class="more" id="moreBtn">2시간 넘게 지난 ${hidden}팀 더 보기</button>`;
+  else if(MORE&&all.some(o=>o.over>WINDOW)) h+=`<button class="more" id="moreBtn">2시간 넘게 지난 손님 숨기기</button>`;
+  $('#main').innerHTML=h;
+}
+// ---- 저장: 오늘 예약 묶음을 다시 받아 그 예약 하나만 바꾸고 rev 확인(예약관리·예약금 앱과 같은 방식) ----
+async function saveOne(id,mut){
+  for(let i=0;i<4;i++){
+    const r=await fx(`/rest/v1/res_days?store_id=eq.${SID}&id=eq.${DAY}&select=rev,data`); if(!r.ok) throw new Error('HTTP '+r.status);
+    const row=(await r.json())[0]; if(!row) throw new Error('예약을 찾지 못했어요');
+    const items=JSON.parse(JSON.stringify((row.data&&row.data.items)||[])), it=items.find(y=>y.id===id); if(!it||it.deleted) throw new Error('예약이 지워졌거나 바뀌었어요');
+    mut(it); it.u=Date.now(); const base=row.rev||0;
+    const p=await fx(`/rest/v1/res_days?store_id=eq.${SID}&id=eq.${DAY}&rev=eq.${base}&select=rev`,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({data:{...row.data,items},rev:base+1,updated_at:new Date().toISOString()})});
+    if(!p.ok) throw new Error('HTTP '+p.status);
+    if((await p.json()).length){ ROW={rev:base+1,data:{...row.data,items}}; return it; }
+    await new Promise(res=>setTimeout(res,300*(i+1)));
+  }
+  throw new Error('다른 기기와 동시에 저장 중이에요. 잠시 뒤 다시 눌러 주세요');
+}
+const findX=id=>(((ROW||{}).data||{}).items||[]).find(y=>y.id===id);
+async function act(btn){ const id=btn.closest('.card').dataset.id, a=btn.dataset.a;
+  if(a==='sms') return smsDialog(id);
+  if(a==='arr'){ btn.disabled=true; try{ const it=await saveOne(id,y=>{ y.done=true; }); toast(`${it.name} 도착`); render(); }catch(e){ btn.disabled=false; if(e.auth) return needLogin(); toast(e.message||'저장하지 못했어요'); } } }
+async function smsDialog(id){ const x=findX(id); if(!x) return; const c=await smsCfg(); if(!c.hook) return smsSetup(id);
+  dlgBody.innerHTML=`<h3>미도착 취소 안내 문자</h3><div class="smsto">${esc(x.phone)}<small>${esc(x.name)} · 오늘 ${esc(x.time)} ${esc(x.pp)}명</small></div>
+    <textarea id="smsTxt" aria-label="보낼 문자">${esc(smsFill(c.tpl3||SMS_TPL3,x,DAY))}</textarea>
+    <div class="hint">가게 폰(MacroDroid)이 가게 번호로 보내요. 예약 자체는 취소하지 않아요(예약관리에서 정리).${x.sms3?` · <b>이미 ${esc(smsAt(x.sms3))}에 보냈어요</b>`:''}</div>
+    <div class="dfoot"><button data-d="close">취소</button><span class="sp"></span><button class="pri" data-d="go" data-id="${esc(id)}">보내기</button></div>`;
+  if(!dlg.open) dlg.showModal(); }
+async function smsSetup(id){ const c=await smsCfg();
+  if(!canEditLayout()){ dlgBody.innerHTML=`<h3>문자</h3><p>문자 보내기가 아직 설정되지 않았어요. 점주·매니저에게 설정을 부탁하세요.</p><div class="dfoot"><span class="sp"></span><button data-d="close">닫기</button></div>`; if(!dlg.open) dlg.showModal(); return; }
+  dlgBody.innerHTML=`<h3>문자 설정</h3>
+    <label for="smsHook">MacroDroid 웹훅 주소</label><input id="smsHook" value="${esc(c.hook)}" placeholder="https://trigger.macrodroid.com/…" autocomplete="off" spellcheck="false">
+    <label for="smsTpl3">미도착 취소 안내 문구 <small style="font-weight:600;color:var(--sub)">{이름} {시간} {인원} {날짜} {요일}</small></label><textarea id="smsTpl3">${esc(c.tpl3||SMS_TPL3)}</textarea>
+    <div class="hint">예약관리·예약금 앱과 같은 문자 설정이에요(웹훅 주소는 한쪽에서 바꾸면 모두 바뀜). 웹훅 주소는 밖에 알리지 마세요.</div>
+    <div class="dfoot"><button data-d="close">취소</button><span class="sp"></span><button class="pri" data-d="save" data-id="${esc(id||'')}">저장</button></div>`;
+  if(!dlg.open) dlg.showModal(); }
+async function smsSave(id){ const hook=$('#smsHook').value.trim(), tpl3=$('#smsTpl3').value.replace(/^\s+|\s+$/g,'')||SMS_TPL3;
+  if(hook&&!/^https:\/\//.test(hook)){ toast('주소는 https:// 로 시작해야 해요'); return; }
+  const c=await smsCfg(), data={hook,tpl:c.tpl,acct:c.acct||'',tpl2:c.tpl2||SMS_TPL2,tpl3,at:Date.now()};
+  try{ const r=await fx('/rest/v1/sch_items?on_conflict=store_id,kind,id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({store_id:SID,kind:'cfg',id:'sms',data,deleted:false})}); if(!r.ok) throw 0;
+    SMSCFG={...c,hook,tpl3}; toast('문자 설정을 저장했어요'); if(id&&hook) smsDialog(id); else dlg.close(); }catch(e){ toast('저장하지 못했어요. 다시 해 주세요'); } }
+async function smsSend(id){ const x=findX(id); const c=await smsCfg(); const msg=($('#smsTxt')||{}).value||''; if(!x||!c.hook||!msg.trim()) return;
+  const tel=String(x.phone||'').replace(/[^\d]/g,''); if(!/^0\d{8,10}$/.test(tel)){ toast('전화번호가 이상해요. 예약관리에서 고쳐 주세요'); return; }
+  const url=c.hook+(c.hook.includes('?')?'&':'?')+'phone='+encodeURIComponent(tel)+'&msg='+encodeURIComponent(msg.replace(/^\s+|\s+$/g,''));
+  try{ await fetch(url,{mode:'no-cors',cache:'no-store'}); }catch(e){ toast('가게 폰에 전하지 못했어요. 인터넷을 확인해 주세요'); return; }
+  dlg.close(); try{ await saveOne(id,y=>{ y.sms3=Date.now(); }); }catch(e){} render(); toast(`${x.name}님께 취소 안내 문자를 보냈어요 (가게 폰에서 발송)`); }
+dlg.addEventListener('click',e=>{ if(e.target===dlg){ dlg.close(); return; } const b=e.target.closest('button'); if(!b) return; const d=b.dataset.d;
+  if(d==='close') dlg.close(); if(d==='go') smsSend(b.dataset.id); if(d==='save') smsSave(b.dataset.id); });
+$('#main').addEventListener('click',e=>{ if(e.target.closest('#moreBtn')){ MORE=!MORE; render(); return; } const b=e.target.closest('button[data-a]'); if(b) act(b); });
+$('#reload').onclick=()=>load();
+$('#cfgBtn').onclick=()=>smsSetup();
+['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{ const idle=Date.now()-lastTouch>600000; lastTouch=Date.now(); if(idle&&SID) load(); },{passive:true}));
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&SID&&Date.now()-loadedAt>30000) load(); });
+setInterval(()=>{ if(!SID||document.hidden) return; if(todayStr()!==DAY) return load(); if(Date.now()-lastTouch<600000&&Date.now()-loadedAt>=60000) load(); else render(); },30000);   // '○분 지남'은 30초마다 다시 그림, 서버는 1분마다(10분 손 안 대면 멈춤)
+function needLogin(){ $('#main').innerHTML=`<div class="msg"><b>로그인이 필요해요</b><br>이 폰에서 <a href="index.html">통합관리</a>에 한 번 로그인(자동 로그인)한 뒤 다시 열어 주세요.</div>`; setSt(''); }
+(async function boot(){
+  if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('callin-sw.js',{scope:'noshow.html'}); }catch(e){} }   // 앱 설치용(아무것도 저장 안 함, 범위는 이 페이지만)
+  if(!readSes()) return needLogin();
+  try{ const r=await fx('/rest/v1/rpc/sch_my_stores',{method:'POST',body:'{}'}); if(!r.ok) throw Object.assign(new Error('HTTP '+r.status),{auth:r.status===401});
+    STORES=(await r.json()).filter(x=>x.role); if(!STORES.length){ $('#main').innerHTML='<div class="msg">연결된 매장이 없어요</div>'; return; }
+    const st=STORES.find(x=>x.id===readConf().sid)||STORES.find(x=>x.is_hq)||STORES[0]; SID=st.id;
+    $('#ttl').textContent=`미도착 · ${String(st.name||'').replace(/^일품집\s*/,'일품집 ')}`; $('#cfgBtn').hidden=!canEditLayout();
+  }catch(e){ return e.auth?needLogin():($('#main').innerHTML='<div class="msg">연결 실패 — 인터넷 연결을 확인해 주세요</div>'); }
+  load();
+})();
+</script>
+</body>
+</html>

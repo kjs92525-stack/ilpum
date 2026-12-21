@@ -183,8 +183,8 @@ async function smsSetup(d,id){ const c=await smsCfg();
   if(!dlg.open) dlg.showModal(); }
 async function smsSave(k){ const hook=$('#smsHook').value.trim(), tpl=$('#smsTpl').value.replace(/^\s+|\s+$/g,'')||SMS_TPL, acct=$('#smsAcct').value.trim(), tpl2=$('#smsTpl2').value.replace(/^\s+|\s+$/g,'')||SMS_TPL2;
   if(hook&&!/^https:\/\//.test(hook)){ toast('주소는 https:// 로 시작해야 해요'); return; }
-  try{ const r=await fx('/rest/v1/sch_items?on_conflict=store_id,kind,id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({store_id:SID,kind:'cfg',id:'sms',data:{hook,tpl,acct,tpl2,at:Date.now()},deleted:false})}); if(!r.ok) throw 0;
-    SMSCFG={hook,tpl,acct,tpl2}; toast('문자 설정을 저장했어요'); const [d,id]=(k||'|').split('|'); if(d&&id&&hook) smsDialog(d,id); else dlg.close(); }catch(e){ toast('저장하지 못했어요. 다시 해 주세요'); } }
+  try{ const r=await fx('/rest/v1/sch_items?on_conflict=store_id,kind,id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({store_id:SID,kind:'cfg',id:'sms',data:{hook,tpl,acct,tpl2,tpl3:(SMSCFG&&SMSCFG.tpl3)||SMS_TPL3,at:Date.now()},deleted:false})}); if(!r.ok) throw 0;
+    SMSCFG={...(SMSCFG||{}),hook,tpl,acct,tpl2}; toast('문자 설정을 저장했어요'); const [d,id]=(k||'|').split('|'); if(d&&id&&hook) smsDialog(d,id); else dlg.close(); }catch(e){ toast('저장하지 못했어요. 다시 해 주세요'); } }
 async function smsSend(k){ const [d,id,kind]=k.split('|'); const x=findX(d,id); const c=await smsCfg(); const msg=($('#smsTxt')||{}).value||''; if(!x||!c.hook||!msg.trim()) return;
   const tel=String(x.phone||'').replace(/[^\d]/g,''); if(!/^0\d{8,10}$/.test(tel)){ toast('전화번호가 이상해요. 예약관리에서 고쳐 주세요'); return; }
   const url=c.hook+(c.hook.includes('?')?'&':'?')+'phone='+encodeURIComponent(tel)+'&msg='+encodeURIComponent(msg.replace(/^\s+|\s+$/g,''));
