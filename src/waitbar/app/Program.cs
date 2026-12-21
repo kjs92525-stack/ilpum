@@ -14,7 +14,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("일품집 웨이팅 줄")]
 [assembly: AssemblyProduct("일품집 웨이팅 줄")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 
 namespace IlpumWaitbar
 {
@@ -194,6 +194,7 @@ namespace IlpumWaitbar
             {   // 웨이팅 줄의 📌 버튼 = 항상 위 켜고 끄기
                 string m = null; try { m = e.TryGetWebMessageAsString(); } catch { }
                 if (m == "top") ToggleTop();
+                else if (m == "drag" && !loginMode && (MouseButtons & MouseButtons.Left) != 0) { ReleaseCapture(); SendMessage(Handle, 0xA1, new IntPtr(2), IntPtr.Zero); }   // 웨이팅 줄 빈 곳을 잡고 끌면 창 옮기기
             };
             web.CoreWebView2.NavigationCompleted += async (s, e) =>
             {

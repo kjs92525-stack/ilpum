@@ -147,6 +147,10 @@ function bind(){
   $('#undoBtn').onclick=undo;
   ['inT','inP'].forEach(id=>$('#'+id).addEventListener('keydown',e=>{ if(e.key==='Escape'&&EDIT!=null){ editOff(); $('#inT').value=''; $('#inP').value=''; render(); } }));
   $('#pinBtn').onclick=()=>{ if(INAPP){ try{ window.chrome.webview.postMessage('top'); }catch(e){} return; } pin(); };
+  if(INAPP){ $('#bar').addEventListener('pointerdown',e=>{   // 윈도우 프로그램: 빈 곳을 잡고 끌면 창 옮기기(2026-12-21 사용자: 왼쪽 점 말고 빈 공간도)
+    if(e.button!==0||e.target.closest('.chip,input,button,a,#undo')) return;
+    const L2=$('#list'); if(e.target===L2&&(L2.scrollWidth>L2.clientWidth+2||L2.scrollHeight>L2.clientHeight+2)) return;   // 칩이 넘쳐서 끌어 넘기는 중이면 그대로
+    e.preventDefault(); try{ window.chrome.webview.postMessage('drag'); }catch(_){} }, true); }
   if(INAPP){ try{ window.chrome.webview.addEventListener('message',ev=>{ const m=String(ev.data||''); if(m.slice(0,4)!=='top:') return;   // 프로그램이 알려 준 '항상 위' 상태
     document.documentElement.classList.add('hastop'); const b=$('#pinBtn'); const on=m==='top:1'; b.classList.toggle('off',!on); b.title=on?'항상 위 켜짐 — 누르면 끄기':'항상 위 꺼짐 — 누르면 켜기'; }); }catch(e){} }
 }
