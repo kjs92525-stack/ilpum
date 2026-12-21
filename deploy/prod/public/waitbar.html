@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>웨이팅 줄</title>
+<style id="wbStyle">
+/* 웨이팅 줄 (2026-12-21 사용자: 예약관리 웨이팅표는 그대로 두고, 포스 위 테이블 안 가리게 가로로 길게 + '항상 위' 고정)
+   예약관리 웨이팅표와 같은 데이터(sch_items cfg 'waitlist' {date,rows,at}) — 어느 쪽에서 바꿔도 실시간으로 같이 바뀜.
+   '항상 위' = Chrome 작은 창(Document Picture-in-Picture): 다른 프로그램(포스) 위에 떠 있고 크기·위치 자유 */
+:root{--paper:#fff8c9;--ink:#2a2410;--blue:#2d3f9e;--line:#e3cf6a;--sub:#7a6a20}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font-family:"Pretendard Variable",Pretendard,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;overflow:hidden}
+#bar{height:100%;min-height:64px;display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--paper)}
+.ttl{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:64px;font-weight:800;line-height:1.1}
+.ttl b{font-size:13px;color:var(--sub)}.ttl span{font-size:22px;color:#c0392b}
+.list{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;align-items:center;scrollbar-width:thin;height:100%}
+.chip{flex:none;display:flex;align-items:center;gap:6px;background:#fff;border:2px solid var(--blue);border-radius:12px;padding:4px 10px 4px 5px;font-weight:800;font-size:20px;color:#1d2a7a;cursor:pointer;white-space:nowrap;height:calc(100% - 6px);max-height:56px}
+.chip .no{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;font-size:15px;padding:0 4px}
+.chip .p{color:#5a4c10;font-size:17px}
+.chip:hover{background:#eef1ff}
+.empty{color:var(--sub);font-weight:700;font-size:15px;white-space:nowrap}
+.add{flex:none;display:flex;gap:4px;align-items:center}
+.add input{width:74px;height:40px;border:1.5px solid var(--line);border-radius:9px;font-family:inherit;font-weight:800;font-size:17px;text-align:center;background:#fff;color:#1d2a7a}
+.add input:focus{outline:2px solid var(--blue)}
+.btn{flex:none;height:40px;border:1.5px solid #d6c26a;background:#fffbe2;border-radius:9px;padding:0 10px;font-family:inherit;font-weight:800;font-size:14px;color:#5a4c10;cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.pin{background:#1d1919;border-color:#1d1919;color:#fff}
+#undo{position:fixed;left:50%;bottom:4px;transform:translateX(-50%);background:#1d1919;color:#fff;border-radius:10px;padding:5px 8px 5px 12px;font-size:13px;font-weight:700;display:none;align-items:center;gap:8px;z-index:5;white-space:nowrap}
+#undo button{border:0;background:#f6d860;color:#3b2f00;border-radius:7px;padding:4px 9px;font-weight:800;font-family:inherit;cursor:pointer}
+.msg{padding:14px;font-size:15px;line-height:1.6}
+.msg a{color:var(--blue);font-weight:800}
+#st{position:fixed;right:6px;bottom:2px;font-size:10px;color:var(--sub)}
+@media (max-width:560px){ .add input{width:58px} .ttl{min-width:50px} }
+</style>
+</head>
+<body>
+<div id="bar"><div class="ttl"><b>웨이팅</b><span id="cnt">-</span></div>
+  <div class="list" id="list"><span class="empty">불러오는 중…</span></div>
+  <div class="add"><input id="inT" placeholder="테이블" autocomplete="off" aria-label="테이블"><input id="inP" placeholder="인원" autocomplete="off" aria-label="인원"><button class="btn pri" id="addBtn">추가</button><button class="btn pin" id="pinBtn" title="포스 등 다른 프로그램 위에 항상 떠 있게 (Chrome)">📌 항상 위</button></div>
+  <div id="undo"><span id="undoTxt"></span><button id="undoBtn">되돌리기</button></div><span id="st"></span></div>
+<script>
+const SUPABASE_URL='https://bdqcrbnbuoujozlpttbe.supabase.co';
+const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJkcWNyYm5idW91am96bHB0dGJlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA2MTU4NDQsImV4cCI6MjEwNjE5MTg0NH0.L8Yuj46Zjg0XNoWeRr-_9xZWKiyHH3-AyC4_3i5p_X8';
+const CONF_KEY='ilpum-fr-conf';
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const todayStr=()=>ds(new Date());
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let ROOT=document, SID='', ROWS=[], DATE='', saving=Promise.resolve(), undoT=null;
+const $=s=>ROOT.querySelector(s);
+// ---- 로그인(통합관리와 같은 자동 로그인 토큰) ----
+const readConf=()=>{ try{ return JSON.parse(localStorage.getItem(CONF_KEY))||{}; }catch(e){ return {}; } };
+const readSes=()=>{ const c=readConf(); if(c.ses) return c.ses; try{ const t=sessionStorage.getItem('fr-ses'); if(t) return JSON.parse(t); }catch(e){} return null; };
+const writeSes=j=>{ try{ const c=readConf(); if(c.ses){ c.ses=j; localStorage.setItem(CONF_KEY,JSON.stringify(c)); } else sessionStorage.setItem('fr-ses',JSON.stringify(j)); }catch(e){} };
+async function freshToken(force){
+  const run=async()=>{ const s=readSes(); if(!s) return null;
+    if(!force&&(s.expires_at||0)*1000>Date.now()+60000) return s.access_token;
+    const r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})});
+    const j=await r.json().catch(()=>({})); if(!r.ok||!j.access_token) return null; writeSes(j); return j.access_token; };
+  return navigator.locks?navigator.locks.request('ilpum-refresh',run):run();
+}
+async function fx(path,opt,retry=true){
+  opt=opt||{}; const tok=await freshToken(false); if(!tok) throw Object.assign(new Error('로그인이 필요해요'),{auth:true});
+  const r=await fetch(SUPABASE_URL+path,{...opt,headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+tok,'Content-Type':'application/json',...(opt.headers||{})},cache:'no-store'});
+  if(r.status===401&&retry){ const t2=await freshToken(true); if(t2) return fx(path,opt,false); }
+  return r;
+}
+// 예약관리 웨이팅표와 같은 규칙: 테이블 숫자 뒤 T 자동, 날짜 바뀌면 비움
+const wlT=v=>String(v||'').replace(/(^|[^0-9A-Za-z가-힣])(\d{1,3})(?![0-9A-Za-z가-힣])/g,'$1$2T');
+const norm=d=>d&&d.date===todayStr()&&Array.isArray(d.rows)?d.rows.map(r=>({t:String(r.t||''),p:String(r.p||''),done:!!r.done})):[];
+function render(){
+  if(DATE!==todayStr()){ DATE=todayStr(); ROWS=[]; }
+  const wait=ROWS.map((r,i)=>({...r,i})).filter(r=>(r.t||r.p)&&!r.done);
+  $('#cnt').textContent=wait.length+'팀';
+  $('#list').innerHTML=wait.length?wait.map(r=>`<button class="chip" data-i="${r.i}" title="${r.i+1}번 — 누르면 입장 완료"><span class="no">${r.i+1}</span>${esc(r.t||'-')}${r.p?`<span class="p">${esc(r.p)}명</span>`:''}</button>`).join(''):'<span class="empty">대기 없음 · 오른쪽에 테이블·인원 쓰고 추가</span>';
+}
+async function pull(){ try{ const r=await fx(`/rest/v1/sch_items?store_id=eq.${SID}&kind=eq.cfg&id=eq.waitlist&select=data`); if(r.ok){ const a=await r.json(); ROWS=norm(a[0]&&a[0].data||{}); DATE=todayStr(); render(); setSt('실시간'); } }catch(e){ if(e.auth) needLogin(); } }
+// 저장: 서버의 최신 표를 받아 내 변경(추가·입장)만 얹어서 저장 — 예약관리에서 동시에 써도 덮어쓰지 않게
+function change(op){ saving=saving.then(async()=>{
+  for(let i=0;i<3;i++){ try{
+    const g=await fx(`/rest/v1/sch_items?store_id=eq.${SID}&kind=eq.cfg&id=eq.waitlist&select=data`); const a=g.ok?await g.json():[]; let rows=norm(a[0]&&a[0].data||{});
+    rows=op(rows)||rows; while(rows.length&&!rows[rows.length-1].t&&!rows[rows.length-1].p&&!rows[rows.length-1].done) rows.pop();
+    const r=await fx('/rest/v1/sch_items?on_conflict=store_id,kind,id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({store_id:SID,kind:'cfg',id:'waitlist',data:{date:todayStr(),rows,at:Date.now()},deleted:false})});
+    if(!r.ok) throw new Error('HTTP '+r.status); ROWS=rows; DATE=todayStr(); render(); return;
+  }catch(e){ if(e.auth) return needLogin(); await new Promise(r=>setTimeout(r,1500*(i+1))); } }
+  setSt('저장 실패 — 인터넷 확인'); }); }
+function add(){ const t=wlT($('#inT').value.trim()), p=$('#inP').value.trim().replace(/명$/,''); if(!t&&!p){ $('#inT').focus(); return; }
+  $('#inT').value=''; $('#inP').value=''; $('#inT').focus();
+  ROWS=[...ROWS,{t,p,done:false}]; render(); change(rows=>[...rows,{t,p,done:false}]); }
+function enter(i){ const r=ROWS[i]; if(!r) return; r.done=true; render(); change(rows=>{ if(rows[i]) rows[i].done=true; return rows; });
+  $('#undoTxt').textContent=`${i+1}번 ${r.t||''} 입장`; $('#undo').style.display='flex'; clearTimeout(undoT); undoT=setTimeout(()=>{ $('#undo').style.display='none'; },6000); $('#undoBtn').dataset.i=i; }
+function setSt(t){ const e=$('#st'); if(e) e.textContent=t||''; }
+function needLogin(){ $('#list').innerHTML=`<span class="msg">로그인이 필요해요 — 이 컴퓨터에서 <a href="index.html" target="_blank">통합관리</a>에 자동 로그인한 뒤 새로고침</span>`; }
+function bind(){
+  $('#addBtn').onclick=add;
+  $('#inT').onkeydown=e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); $('#inP').focus(); } };
+  $('#inT').onblur=e=>{ e.target.value=wlT(e.target.value); };
+  $('#inP').onkeydown=e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); add(); } };
+  $('#list').onclick=e=>{ const c=e.target.closest('.chip'); if(c) enter(+c.dataset.i); };
+  $('#undoBtn').onclick=e=>{ const i=+e.target.dataset.i; $('#undo').style.display='none'; if(ROWS[i]){ ROWS[i].done=false; render(); } change(rows=>{ if(rows[i]) rows[i].done=false; return rows; }); };
+  $('#pinBtn').onclick=pin;
+}
+// ---- 항상 위: Chrome 작은 창(Document Picture-in-Picture)으로 이 줄을 옮김 ----
+async function pin(){
+  if(!('documentPictureInPicture' in window)){ alert('이 브라우저는 "항상 위"를 지원하지 않아요. 컴퓨터의 Chrome(최신)으로 열어 주세요.'); return; }
+  if(window.documentPictureInPicture.window){ window.documentPictureInPicture.window.close(); return; }
+  const bar=document.getElementById('bar');
+  const pw=await window.documentPictureInPicture.requestWindow({width:Math.min(1100,screen.availWidth-40),height:90});
+  const st=pw.document.createElement('style'); st.textContent=document.getElementById('wbStyle').textContent; pw.document.head.appendChild(st); pw.document.title='웨이팅';
+  pw.document.body.appendChild(bar); ROOT=pw.document; $('#pinBtn').textContent='📌 고정 풀기'; render();
+  pw.addEventListener('pagehide',()=>{ document.body.prepend(bar); ROOT=document; $('#pinBtn').textContent='📌 항상 위'; render(); });
+}
+// ---- 실시간: 예약관리에서 웨이팅을 바꾸면 바로 반영(바뀐 것만 받음). 끊기면 점점 느리게 다시 연결, 그동안 2분마다 확인 ----
+let rtWs=null, rtWait=1000, rtRef=0, rtBeat=null, rtOk=false;
+function rtConnect(){
+  if(rtWs||!('WebSocket' in window)) return;
+  let ws; try{ ws=new WebSocket(SUPABASE_URL.replace(/^http/,'ws')+'/realtime/v1/websocket?apikey='+encodeURIComponent(SUPABASE_KEY)+'&vsn=1.0.0'); }catch(e){ return; }
+  rtWs=ws; const topic='realtime:waitbar_'+SID;
+  const send=(event,payload,t)=>{ try{ if(ws.readyState===1) ws.send(JSON.stringify({topic:t||topic,event,payload,ref:String(++rtRef)})); }catch(e){} };
+  ws.onopen=async()=>{ const tok=await freshToken(false); if(!tok){ try{ ws.close(); }catch(e){} return; }
+    send('phx_join',{config:{broadcast:{ack:false,self:false},presence:{key:''},postgres_changes:[{event:'*',schema:'public',table:'sch_items',filter:'store_id=eq.'+SID}],private:false},access_token:tok});
+    clearInterval(rtBeat); rtBeat=setInterval(()=>send('heartbeat',{},'phoenix'),25000); };
+  ws.onmessage=e=>{ let m; try{ m=JSON.parse(e.data); }catch(x){ return; }
+    if(m.event==='phx_reply'&&m.topic===topic){ rtOk=!!(m.payload&&m.payload.status==='ok'); if(rtOk){ rtWait=1000; pull(); } return; }
+    if(m.event==='postgres_changes'){ const dd=m.payload&&m.payload.data, rec=dd&&dd.record; if(rec&&rec.kind==='cfg'&&rec.id==='waitlist'){ ROWS=norm(rec.data); DATE=todayStr(); render(); } } };
+  ws.onclose=()=>{ rtOk=false; rtWs=null; clearInterval(rtBeat); setSt('다시 연결 중'); setTimeout(rtConnect,rtWait); rtWait=Math.min(rtWait*2,300000); };
+  ws.onerror=()=>{ try{ ws.close(); }catch(e){} };
+}
+setInterval(()=>{ if(!SID) return; if(DATE!==todayStr()) render(); if(!rtOk) pull(); },120000);
+(async function boot(){
+  bind();
+  if(!readSes()) return needLogin();
+  try{ const r=await fx('/rest/v1/rpc/sch_my_stores',{method:'POST',body:'{}'}); if(!r.ok) throw Object.assign(new Error('HTTP '+r.status),{auth:r.status===401});
+    const ss=(await r.json()).filter(x=>x.role); if(!ss.length) return void($('#list').innerHTML='<span class="msg">연결된 매장이 없어요</span>');
+    SID=(ss.find(x=>x.id===readConf().sid)||ss.find(x=>x.is_hq)||ss[0]).id;
+  }catch(e){ return e.auth?needLogin():void($('#list').innerHTML='<span class="msg">연결 실패 — 인터넷 확인</span>'); }
+  await pull(); rtConnect();
+})();
+</script>
+</body>
+</html>

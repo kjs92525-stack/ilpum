@@ -13,7 +13,7 @@ python3 - <<'PY'
 # 키만 채워서 그대로 복사하는 화면들 (예약·발주)
 import json
 k=json.load(open('keys.json'))
-for src,dst in [('src/reserve/reserve.html','dist/reserve.html'),('src/order/order.html','dist/order.html'),('src/notice/notice.html','dist/notice.html'),('src/board/board.html','dist/board.html'),('src/display/display.html','dist/display.html'),('src/deposit/deposit.html','dist/deposit.html'),('src/callin/callin.html','dist/callin.html'),('src/noshow/noshow.html','dist/noshow.html'),('src/store3d/store3d.html','dist/store3d.html'),('src/sangkwon/sangkwon.html','dist/sangkwon.html'),('src/inspect/yc-check.html','dist-tools/yc-check.html')]:
+for src,dst in [('src/reserve/reserve.html','dist/reserve.html'),('src/order/order.html','dist/order.html'),('src/notice/notice.html','dist/notice.html'),('src/board/board.html','dist/board.html'),('src/display/display.html','dist/display.html'),('src/deposit/deposit.html','dist/deposit.html'),('src/callin/callin.html','dist/callin.html'),('src/noshow/noshow.html','dist/noshow.html'),('src/waitbar/waitbar.html','dist/waitbar.html'),('src/store3d/store3d.html','dist/store3d.html'),('src/sangkwon/sangkwon.html','dist/sangkwon.html'),('src/inspect/yc-check.html','dist-tools/yc-check.html')]:
     s=open(src,encoding='utf-8').read()
     if '/*DEPCORE*/' in s:   # 예약금 문자 앱: 예약관리의 예약금·문자 규칙을 그대로 가져옴
         r=open('src/reserve/reserve.html',encoding='utf-8').read(); s=s.replace('/*DEPCORE*/',r[r.index('/*DEP-CORE-START*/'):r.index('/*DEP-CORE-END*/')])

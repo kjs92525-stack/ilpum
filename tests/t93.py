@@ -1,0 +1,55 @@
+# 웨이팅 줄 waitbar.html (2026-12-21): 예약관리 웨이팅표와 같은 데이터, 가로로 길게(대기만 칩), 추가(T 자동, 다음 번호)·칩 누르면 입장·되돌리기,
+# 저장은 서버 최신 표에 내 변경만 얹기, '항상 위' 버튼, 예약관리 웨이팅표에 '가로 줄' 링크 (가짜 서버)
+import asyncio, json, time, datetime
+from playwright.async_api import async_playwright
+NEW='bdqcrbnbuoujozlpttbe.supabase.co'; HQ='0134d989-757a-4b60-9cb3-93245de2cac8'
+TODAY=datetime.date.today().isoformat()
+STORE={'waitlist':{'date':TODAY,'rows':[{'t':'36T','p':'3','done':True},{'t':'14T','p':'4','done':False},{'t':'7T','p':'2','done':False}]}}; POSTS=[]
+async def handler(r):
+  u=r.request.url
+  if 'localhost' in u: return await r.continue_()
+  if NEW not in u: return await r.fulfill(status=404,body='{}')
+  J=lambda o: r.fulfill(status=200,content_type='application/json',body=json.dumps(o))
+  if '/rpc/sch_my_stores' in u: return await J([{"id":HQ,"name":"일품집 본점","is_hq":True,"role":"hq","can_pay":True}])
+  if '/rest/v1/sch_items' in u:
+    if r.request.method=='POST': b=json.loads(r.request.post_data); POSTS.append(b); STORE[b['id']]=b['data']; return await r.fulfill(status=201,body='')
+    return await J([{"data":STORE['waitlist']}] if 'id=eq.waitlist' in u else [])
+  if '/rest/v1/res_days' in u: return await J([{"rev":1,"data":{"items":[]}}] if 'select=data' in u else [{"rev":1}])
+  await J([])
+S={"ses":{"access_token":"tok","refresh_token":"r","expires_at":int(time.time())+10**8,"user":{"email":"x@ilpum.invalid"}}}
+async def main():
+  ok=True
+  def chk(n,c,x=''):
+    nonlocal ok; ok&=bool(c); print('OK  ' if c else 'FAIL',n,x)
+  async with async_playwright() as p:
+    b=await p.chromium.launch(executable_path='/opt/pw-browsers/chromium-1194/chrome-linux/chrome')
+    ctx=await b.new_context(viewport={'width':1100,'height':90}); pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
+    await ctx.route('**/*',handler); await pg.route_web_socket(f'wss://{NEW}/**',lambda ws: None)
+    await ctx.add_init_script(f"localStorage.setItem('ilpum-fr-conf',{json.dumps(json.dumps(S))})")
+    await pg.goto('http://localhost:8765/waitbar.html'); await pg.wait_for_timeout(1500)
+    chips=lambda: pg.evaluate("[...document.querySelectorAll('.chip')].map(c=>c.textContent)")
+    c=await chips(); chk('대기만 칩으로(입장한 1번 제외), 번호 그대로', c==['214T4명','37T2명'] and '2팀' in await pg.inner_text('#cnt'), c)
+    chk('높이 90px 안에 다 보임(가로 스크롤 없음)', await pg.evaluate("document.documentElement.scrollHeight<=90 && document.documentElement.scrollWidth<=innerWidth"))
+    await pg.fill('#inT','29 30'); await pg.press('#inT','Enter'); await pg.keyboard.type('6'); await pg.press('#inP','Enter'); await pg.wait_for_timeout(800)
+    rows=STORE['waitlist']['rows']
+    chk('추가 → 4번, T 자동, 기존 표에 이어 저장', len(rows)==4 and rows[3]=={'t':'29T 30T','p':'6','done':False} and rows[0]['done'], rows)
+    await pg.click('.chip[data-i="1"]'); await pg.wait_for_timeout(700)
+    chk('칩 누르면 입장(서버에도), 목록에서 빠짐', STORE['waitlist']['rows'][1]['done'] and '14T' not in ''.join(await chips()))
+    await pg.click('#undoBtn'); await pg.wait_for_timeout(700)
+    chk('되돌리기', not STORE['waitlist']['rows'][1]['done'] and '14T' in ''.join(await chips()))
+    # 예약관리에서 그사이 추가된 줄은 지우지 않음(최신 표에 얹어 저장)
+    STORE['waitlist']['rows'].append({'t':'5T','p':'2','done':False})
+    await pg.fill('#inT','9'); await pg.press('#inT','Enter'); await pg.keyboard.type('3'); await pg.press('#inP','Enter'); await pg.wait_for_timeout(800)
+    rows=STORE['waitlist']['rows']; chk('다른 기기에서 추가한 줄 보존', [r['t'] for r in rows][-2:]==['5T','9T'], [r['t'] for r in rows])
+    chk('항상 위 버튼', await pg.locator('#pinBtn').count()==1)
+    STORE['waitlist']={'date':'2000-01-01','rows':[{'t':'1T','p':'1','done':False}]}
+    await pg.reload(); await pg.wait_for_timeout(1200)
+    chk('날짜 바뀌면 비어 있음', await pg.locator('.chip').count()==0)
+    chk('오류 없음', not errs, errs)
+    # 예약관리 웨이팅표에 '가로 줄' 링크
+    p2=await ctx.new_page(); await p2.route_web_socket(f'wss://{NEW}/**',lambda ws: None); await p2.goto('http://localhost:8765/reserve.html'); await p2.wait_for_timeout(1500)
+    await p2.click('#wlBtn'); await p2.wait_for_timeout(300)
+    chk('예약관리 웨이팅표에 가로 줄 링크', await p2.get_attribute('#wlPad a.wlbar','href')=='waitbar.html')
+    await b.close()
+  print('전체 OK' if ok else '실패 있음')
+asyncio.run(main())

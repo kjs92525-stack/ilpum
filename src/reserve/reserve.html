@@ -555,6 +555,7 @@ html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
 #wlPad .wlh small{font-weight:600;color:#7a6a20;font-size:12px}
 #wlPad .wlh .sp{flex:1}
 #wlPad .wlx{border:0;background:none;font-size:18px;line-height:1;padding:2px 6px;cursor:pointer;color:#6b5c12;border-radius:6px}
+#wlPad .wlbar{font-size:12px;font-weight:700;color:#5a4c10;text-decoration:none;border:1px solid #d6c26a;border-radius:7px;padding:2px 7px;background:#fffbe2;white-space:nowrap}
 #wlPad .wlx:hover{background:#f1e39a}
 #wlPad .wlbody{overflow-y:auto;overscroll-behavior:contain;padding:2px 6px 8px}
 #wlPad .wlhead,#wlPad .wlr{display:grid;grid-template-columns:40px minmax(0,1fr) minmax(0,.8fr);align-items:center;column-gap:0}
@@ -1804,7 +1805,7 @@ function wlRender(keepFocus){
   if(WL.date!==wlToday()){ WL.date=wlToday(); WL.rows=[]; }
   const f=keepFocus&&document.activeElement&&pad.contains(document.activeElement)?{i:document.activeElement.dataset.i,k:document.activeElement.dataset.k,s:document.activeElement.selectionStart}:null;
   const rows=[...WL.rows,{t:'',p:'',done:false,blank:true}], st=pad.querySelector('.wlbody')?.scrollTop;   // 다시 그려도 스크롤 위치 유지(70번 넘게 길어져도)
-  pad.innerHTML=`<div class="wlh">웨이팅 <small>${wlLive()?`대기 ${wlLive()}팀`:'대기 없음'}</small><span class="sp"></span><button class="wlx" data-wl="close" title="웨이팅표 닫기" aria-label="웨이팅표 닫기">✕</button></div>
+  pad.innerHTML=`<div class="wlh">웨이팅 <small>${wlLive()?`대기 ${wlLive()}팀`:'대기 없음'}</small><span class="sp"></span><a class="wlbar" href="waitbar.html" target="ilpum-waitbar" title="포스 위에 가로로 길게 띄우는 웨이팅 줄 (항상 위)">가로 줄 ↗</a><button class="wlx" data-wl="close" title="웨이팅표 닫기" aria-label="웨이팅표 닫기">✕</button></div>
     <div class="wlbody"><div class="wlhead"><span>번호</span><span>테이블</span><span>인원</span></div>
     ${rows.map((r,i)=>`<div class="wlr${r.done?' done':''}${r.blank?' empty':''}"><button class="wlno" data-wl="done" data-i="${i}" ${r.blank?'tabindex="-1" disabled':''} title="${r.done?'줄 긋기 취소':'입장했으면 눌러서 줄 긋기 (Alt+Q)'}" aria-label="${i+1}번 ${r.done?'입장 완료 취소':'입장 완료'}"${i>=99?' style="font-size:11.5px"':''}>${i+1}</button><input data-i="${i}" data-k="t" value="${esc(r.t)}" placeholder="${r.blank?'테이블':''}" autocomplete="off" aria-label="${i+1}번 테이블"><input data-i="${i}" data-k="p" value="${esc(r.p)}" placeholder="${r.blank?'인원':''}" autocomplete="off" aria-label="${i+1}번 인원"></div>`).join('')}</div>
     <div class="wlf"><span class="wlk">Alt+W 열기·닫기 · Alt+Q 입장 완료</span><button data-wl="clear" title="오늘 웨이팅을 모두 지우고 1번부터">전부 지우기</button></div>`;
