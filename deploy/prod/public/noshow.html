@@ -134,6 +134,9 @@ const depNo=x=>/예약금\s*(?:[xX×✕]|없음|안\s*받)/.test(x.req||'');
 const depNeed=x=>!depNo(x)&&/예약금/.test(x.req||'')&&/확인\s*필/.test(x.req||'');
 // 반환완료(2026-12-21 사용자): 메모에 (입완)이 있고 아직 (반완)이 없으면 버튼 → 누르면 '(입완)(반완)'
 const depBack=x=>!depNo(x)&&/\(\s*입완\s*\)/.test(x.req||'')&&!/반완/.test(x.req||'');
+// 예약금 탭(2026-12-21): 예약금 메모가 있는 예약(예약금x 제외) / 손 볼 것 = 입금확인(취소 아님) 또는 반환
+const depHas=x=>!depNo(x)&&/예약금/.test(x.req||'');
+const depAct=x=>depBack(x)||(depNeed(x)&&!isCxlAny(x));
 function depWon(req){ const m=String(req||'').match(/예약금\s*([\d.,]+)\s*(만\s*원?|원)?/); if(!m) return ''; let n=parseFloat(m[1].replace(/,/g,'')); if(!isFinite(n)) return '';
   if(/만/.test(m[2]||'')||(!m[2]&&n<1000)) n=n*10000; return Math.round(n).toLocaleString('ko-KR')+'원'; }
 // 입금확인: '예약금 5만 확인필' → '예약금 5만원 (입완)' (다른 메모는 그대로)

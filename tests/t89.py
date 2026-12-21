@@ -6,7 +6,7 @@ TODAY=datetime.date.today().isoformat()
 ITEMS=[{"id":"i1","c":"x","u":1,"pp":"4","req":"예약금 5만 확인필","done":False,"name":"홍길동","time":"18:30","phone":"010-1234-5678","tnote":"","tables":["1"]},
        {"id":"i2","c":"x","u":1,"pp":"2","req":"","done":False,"name":"번호없음","time":"19:00","phone":"","tnote":"","tables":["2"]},
        {"id":"i3","c":"x","u":1,"pp":"12","req":"예약금 10만 확인필","done":False,"name":"단체","time":"19:30","phone":"","tnote":"","tables":["3"]},
-       {"id":"i4","c":"x","u":1,"pp":"8","req":"예약금 5만원 (입완)","done":False,"name":"입금됨","time":"20:00","phone":"010-2222-3333","tnote":"","tables":["4"]},
+       {"id":"i4","c":"x","u":1,"pp":"8","req":"예약금 5만원 (입완)","done":True,"name":"입금됨","time":"20:00","phone":"010-2222-3333","tnote":"","tables":["4"]},
        {"id":"i5","c":"x","u":1,"pp":"3","req":"창가 자리","done":False,"name":"일반","time":"17:00","phone":"010-3333-4444","tnote":"","tables":["5"]}]
 STORE={}; HOOK=[]; SAVED=[]
 async def handler(r):
@@ -35,6 +35,18 @@ async def main():
     c0=await b.new_context(viewport={'width':1366,'height':850}); await c0.route('**/*',handler); await c0.add_init_script(f"localStorage.setItem('ilpum-fr-conf',{json.dumps(json.dumps(S))})")
     p0=await c0.new_page(); await p0.route_web_socket(f'wss://{NEW}/**',lambda ws: None); await p0.goto('http://localhost:8765/reserve.html'); await p0.wait_for_timeout(2000)
     chk('PC: 입금확인 보이고 문자 버튼은 숨김', await p0.locator('[data-depok="i1"]').is_visible() and not await p0.locator('[data-sms="i1"]').is_visible())
+    # 예약금 탭(도착한 예약도) · 현황판 테이블 창 입금확인/반환완료 (2026-12-21)
+    await p0.click('[data-f="dep"]'); await p0.wait_for_timeout(200)
+    rows=await p0.evaluate("[...document.querySelectorAll('.res')].map(r=>r.dataset.row)")
+    chk('예약금 탭: 예약금 메모 있는 예약만(도착 포함, 일반 제외)', sorted(rows)==['i1','i3','i4'], rows)
+    chk('예약금 탭 숫자 = 손 볼 것(입금확인 2 + 반환 1)', '예약금 3' in await p0.inner_text('.filters'))
+    chk('도착한 입완 예약에도 반환완료 버튼', await p0.locator('.res[data-row="i4"] [data-depback="i4"]').count()==1)
+    await p0.click('.cell[data-pick="4"]'); await p0.wait_for_timeout(300)
+    chk('현황판 테이블 창에 반환완료', await p0.locator('#dlg [data-pdepback="i4"]').count()==1)
+    n=len(SAVED); await p0.click('#dlg [data-pdepback="i4"]'); await p0.wait_for_timeout(600)
+    chk('테이블 창 반환완료 → (입완)(반완)', len(SAVED)>n and '(입완)(반완)' in SAVED[-1])
+    await p0.keyboard.press('Escape'); await p0.click('.cell[data-pick="3"]'); await p0.wait_for_timeout(300)
+    chk('현황판 테이블 창에 입금확인', await p0.locator('#dlg [data-pdepok="i3"]').count()==1)
     await c0.close()
     ctx=await b.new_context(viewport={'width':1280,'height':850},has_touch=True,is_mobile=True); pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
     await ctx.route('**/*',handler); await pg.route_web_socket(f'wss://{NEW}/**',lambda ws: None)

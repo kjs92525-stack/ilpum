@@ -607,7 +607,7 @@ html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
     <button class="btn" id="resUndo" disabled title="Ctrl+Z">↶ 실행 취소</button>
     <button class="btn" id="resRedo" disabled title="Ctrl+Y / Ctrl+Shift+Z">↷ 다시 실행</button>
     <button class="btn" id="trashBtn" title="지운 예약을 다시 볼 수 있어요">휴지통</button>
-    <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 1221-1734</small>
+    <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 1221-1807</small>
     <button class="btn wlbtn" id="wlBtn" type="button" aria-pressed="false" title="웨이팅 관리표 (번호·테이블·인원) · 단축키 Alt+W">웨이팅</button><button class="battg" id="battBtn" type="button"><span class="bbody"><span class="bfill"></span></span><span class="blbl">배터리</span></button>
   </div>
 
@@ -1085,7 +1085,7 @@ function renderList(){
   const cxl=all.filter(isCxl), live=all.filter(x=>!isCxl(x));
   const done=live.filter(x=>x.done), left=live.filter(x=>!x.done);
   const q=ui.q.trim();
-  let list = ui.filter==='left'? left : ui.filter==='done'? done : ui.filter==='cxl'? all.filter(isCxlAny) : all;   // 취소: 취소·노쇼만(2026-11-08)
+  let list = ui.filter==='left'? left : ui.filter==='done'? done : ui.filter==='cxl'? all.filter(isCxlAny) : ui.filter==='dep'? all.filter(depHas) : all;   // 취소: 취소·노쇼만(2026-11-08) · 예약금: 예약금 메모 있는 예약만(도착·취소 상관없이, 2026-12-21)
   if(q) list=list.filter(x=>[x.name,x.phone,x.req,(x.tables||[]).map(tLabel).join(' ')].join(' ').includes(q));
   const isToday=ui.date===todayStr(); const nm=nowMin();
   const tkey=x=>{ const t=(x.tables||[])[0]; if(t==null) return 99999; return /^\d+$/.test(t)?+t:/^R(\d+)/.test(t)?1000+(+RegExp.$1):5000; };
@@ -1110,7 +1110,7 @@ function renderList(){
             ${!dw&&tw?`<div class="tightline">⏰ 임박(2시간 간격): ${esc(tw.join(', '))}</div>`:''}
             ${x.req?(hasDep(x)?`<div class="rq depq">💰 ${esc(x.req)}</div>`:`<div class="rq">📝 ${esc(x.req)}</div>`):''}
             ${x.phone?`<a class="ph" href="tel:${tel}">${esc(x.phone)}</a>`:''}</div>
-          <div class="acts">${canOut(x)?`<button class="btn sm outbtn" data-outq="${x.id}" title="이 손님이 나가서 테이블이 비었어요 — 누르면 중복 표시가 사라져요">나감</button>`:''}${x.auto?`${(STORES.find(z=>z.id===SID)||{}).is_hq?`<button class="btn sm pctbtn${hasPct(x)?' on':''}" data-pcttog="${x.id}" title="10% 쿠폰 손님이면 누르세요 (메모에 10%를 넣고 빼요)">10%</button>`:''}<button class="btn sm autook" data-autook="${x.id}" title="자동으로 넣은 예약이에요. 내용을 확인했으면 누르세요">✓ 확인</button>`:''}${depBack(x)&&!isCxlAny(x)?`<button class="btn sm depback" data-depback="${x.id}" title="예약금 돌려드렸으면 누르세요 → (입완) 옆에 (반완)">반환완료</button>`:''}${depNeed(x)&&!isCxlAny(x)?`<button class="btn sm depok" data-depok="${x.id}" title="입금 확인했으면 누르세요 → 메모가 '예약금 ○만원 (입완)'으로 바뀌어요">입금확인</button>`:''}${x.phone&&depNeed(x)&&!isCxlAny(x)?`<button class="btn sm smsbtn${x.sms?' sent':''} dep" data-sms="${x.id}" title="${x.sms?'문자 보냄 '+esc(smsAt(x.sms))+' · 다시 보내기':'가게 폰으로 예약 문자 보내기'}">${x.sms?'문자 ✓':'문자'}</button>`:''}<button class="btn sm" data-edit="${x.id}" tabindex="-1">수정</button><button class="btn sm danger" data-del="${x.id}">삭제</button></div></div>`; }).join('')}</div>`; }).join('');
+          <div class="acts">${canOut(x)?`<button class="btn sm outbtn" data-outq="${x.id}" title="이 손님이 나가서 테이블이 비었어요 — 누르면 중복 표시가 사라져요">나감</button>`:''}${x.auto?`${(STORES.find(z=>z.id===SID)||{}).is_hq?`<button class="btn sm pctbtn${hasPct(x)?' on':''}" data-pcttog="${x.id}" title="10% 쿠폰 손님이면 누르세요 (메모에 10%를 넣고 빼요)">10%</button>`:''}<button class="btn sm autook" data-autook="${x.id}" title="자동으로 넣은 예약이에요. 내용을 확인했으면 누르세요">✓ 확인</button>`:''}${depBack(x)?`<button class="btn sm depback" data-depback="${x.id}" title="예약금 돌려드렸으면 누르세요 → (입완) 옆에 (반완)">반환완료</button>`:''}${depNeed(x)&&!isCxlAny(x)?`<button class="btn sm depok" data-depok="${x.id}" title="입금 확인했으면 누르세요 → 메모가 '예약금 ○만원 (입완)'으로 바뀌어요">입금확인</button>`:''}${x.phone&&depNeed(x)&&!isCxlAny(x)?`<button class="btn sm smsbtn${x.sms?' sent':''} dep" data-sms="${x.id}" title="${x.sms?'문자 보냄 '+esc(smsAt(x.sms))+' · 다시 보내기':'가게 폰으로 예약 문자 보내기'}">${x.sms?'문자 ✓':'문자'}</button>`:''}<button class="btn sm" data-edit="${x.id}" tabindex="-1">수정</button><button class="btn sm danger" data-del="${x.id}">삭제</button></div></div>`; }).join('')}</div>`; }).join('');
   const P=document.getElementById('listPanel');
   P.innerHTML=`${quickHtml()}
     <div style="display:flex;align-items:center;gap:8px;margin-top:12px"><h2>예약 목록</h2></div>
@@ -1126,7 +1126,8 @@ function renderList(){
         <button data-f="all" aria-pressed="${ui.filter==='all'}">전체</button>
         <button data-f="left" aria-pressed="${ui.filter==='left'}">남은 예약</button>
         <button data-f="done" aria-pressed="${ui.filter==='done'}">도착</button>
-        <button data-f="cxl" aria-pressed="${ui.filter==='cxl'}" title="취소·노쇼 예약만">취소${all.some(isCxlAny)?` ${all.filter(isCxlAny).length}`:''}</button></div>
+        <button data-f="cxl" aria-pressed="${ui.filter==='cxl'}" title="취소·노쇼 예약만">취소${all.some(isCxlAny)?` ${all.filter(isCxlAny).length}`:''}</button>
+        <button data-f="dep" aria-pressed="${ui.filter==='dep'}" title="예약금 있는 예약만 (도착한 예약도) — 숫자는 입금확인·반환할 것">예약금${all.some(x=>depAct(x))?` ${all.filter(x=>depAct(x)).length}`:''}</button></div>
     </div>
     ${html || `<div class="empty"><strong>${all.length?'조건에 맞는 예약이 없어요':'예약이 없어요'}</strong>${all.length?'':'위 입력 줄에 쓰고 Enter를 누르면 추가돼요.'}</div>`}`;
   paintSeatStat();
@@ -1398,7 +1399,7 @@ function pickDialog(t){
       <div><div class="l1"><span class="t">${esc(x.time)}</span><span class="n">${esc(x.name)}</span>${x.pp?`<b>${esc(x.pp)}명</b>`:''}
         ${tablesText(x.tables).map(z=>`<span class="tbl">${esc(z)}</span>`).join('')}${x.done?'<span class="badge done">도착</span>':''}${x.outT?`<span class="badge outb">나감 ${esc(x.outT)}</span>`:''}${dupIds.has(x.id)?'<span class="badge warn">겹침</span>':tightIds.has(x.id)?'<span class="badge warn" style="background:var(--tight-bg);color:var(--tight)">임박</span>':''}</div>
         <div class="sub">${x.req?(hasDep(x)?'<span class="depchip">💰 예약금</span>':'📝 ')+esc(x.req)+' · ':''}${esc(x.phone||'')}</div></div>
-      <div style="display:flex;gap:6px">${x.outT?`<button class="btn" data-pin="${x.id}" data-pt="${esc(t)}" title="나감 표시 지우기">나감 취소</button>`:(x.done||dupIds.has(x.id))&&list.some(y=>y!==x&&(toMin(y.time)??0)>(toMin(x.time)??0))?`<button class="btn" data-pout="${x.id}" data-pt="${esc(t)}" title="이 손님이 나가서 테이블이 비었어요">나감</button>`:''}${(STORES.find(z=>z.id===SID)||{}).is_hq?`<button class="btn pctbtn${hasPct(x)?' on':''}" data-ppct="${x.id}" data-pt="${esc(t)}" title="10% 쿠폰 손님이면 누르세요 (요청사항에 10%를 넣고 빼요, 바로 저장)">10%</button>`:''}<button class="btn primary" data-pe="${x.id}">수정</button></div></div>`).join('')}</div>
+      <div style="display:flex;gap:6px">${x.outT?`<button class="btn" data-pin="${x.id}" data-pt="${esc(t)}" title="나감 표시 지우기">나감 취소</button>`:(x.done||dupIds.has(x.id))&&list.some(y=>y!==x&&(toMin(y.time)??0)>(toMin(x.time)??0))?`<button class="btn" data-pout="${x.id}" data-pt="${esc(t)}" title="이 손님이 나가서 테이블이 비었어요">나감</button>`:''}${(STORES.find(z=>z.id===SID)||{}).is_hq?`<button class="btn pctbtn${hasPct(x)?' on':''}" data-ppct="${x.id}" data-pt="${esc(t)}" title="10% 쿠폰 손님이면 누르세요 (요청사항에 10%를 넣고 빼요, 바로 저장)">10%</button>`:''}${depNeed(x)&&!isCxlAny(x)?`<button class="btn depok" data-pdepok="${x.id}" data-pt="${esc(t)}" title="입금 확인 → 메모 '예약금 ○만원 (입완)'">입금확인</button>`:''}${depBack(x)?`<button class="btn depback" data-pdepback="${x.id}" data-pt="${esc(t)}" title="예약금 돌려드렸으면 → (입완)(반완)">반환완료</button>`:''}<button class="btn primary" data-pe="${x.id}">수정</button></div></div>`).join('')}</div>
     <div class="dfoot"><span class="spacer"></span><button class="btn" data-d="add" data-add-t="${esc(t)}">＋ 이 테이블에 예약 추가</button><button class="btn" data-d="close">닫기</button></div>`;
   if(!dlg.open) dlg.showModal();
 }
@@ -1446,6 +1447,8 @@ dlg.addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return; const d=b.dataset;
   if(d.pout||d.pin){ const it=editableItem(ui.date,(d.pout||d.pin)); if(it){ if(d.pout){ it.outT=nowHM(); it.done=true; toast(`${it.name} 나감 ${it.outT} — 중복 표시를 뺐어요`); } else { delete it.outT; toast('나감 표시를 지웠어요'); } saveItem(ui.date,it); pickDialog(d.pt); } return; }
   // 테이블 창 10% 버튼(2026-11-07 사용자: 수정 창 말고 테이블 눌렀을 때 뜨는 창에) — 목록의 10% 버튼과 같게 바로 저장
+  // 현황판 테이블 창 입금확인·반환완료(2026-12-21 사용자: 예약 목록과 똑같이)
+  if(d.pdepok||d.pdepback){ const it=editableItem(ui.date,d.pdepok||d.pdepback); if(it){ if(d.pdepok){ it.req=depDone(it.req); toast(`${it.name} 입금 확인 · ${it.req}`); } else { it.req=String(it.req||'').replace(/\(\s*입완\s*\)/,'(입완)(반완)'); delete it.sms; delete it.sms2; toast(`${it.name} 예약금 반환 완료`); } saveItem(ui.date,it); pickDialog(d.pt); } return; }
   if(d.ppct){ const it=editableItem(ui.date,d.ppct); if(it){ if(hasPct(it)){ it.req=String(it.req||'').replace(/(^|[^0-9])10\s*[%％]/g,'$1').replace(/\s+/g,' ').trim(); toast('10% 뺐어요'); } else { it.req=((it.req||'')+' 10%').trim(); toast('요청사항에 10% 넣었어요'); } saveItem(ui.date,it); pickDialog(d.pt); } return; }
   if(d.pe){ const it=items(ui.date).find(x=>x.id===d.pe); if(it){ dlg.close(); openForm({...it,origDate:ui.date}); } return; }
   if(d.restore){ const x=editableItem(ui.date,d.restore); if(x){ x.deleted=false; x.u=Date.now(); saveItem(ui.date,x); toast(`${x.name||'예약'}을(를) 복원했어요`); trashDialog(); } return; }
@@ -1886,6 +1889,9 @@ const depNo=x=>/예약금\s*(?:[xX×✕]|없음|안\s*받)/.test(x.req||'');
 const depNeed=x=>!depNo(x)&&/예약금/.test(x.req||'')&&/확인\s*필/.test(x.req||'');
 // 반환완료(2026-12-21 사용자): 메모에 (입완)이 있고 아직 (반완)이 없으면 버튼 → 누르면 '(입완)(반완)'
 const depBack=x=>!depNo(x)&&/\(\s*입완\s*\)/.test(x.req||'')&&!/반완/.test(x.req||'');
+// 예약금 탭(2026-12-21): 예약금 메모가 있는 예약(예약금x 제외) / 손 볼 것 = 입금확인(취소 아님) 또는 반환
+const depHas=x=>!depNo(x)&&/예약금/.test(x.req||'');
+const depAct=x=>depBack(x)||(depNeed(x)&&!isCxlAny(x));
 function depWon(req){ const m=String(req||'').match(/예약금\s*([\d.,]+)\s*(만\s*원?|원)?/); if(!m) return ''; let n=parseFloat(m[1].replace(/,/g,'')); if(!isFinite(n)) return '';
   if(/만/.test(m[2]||'')||(!m[2]&&n<1000)) n=n*10000; return Math.round(n).toLocaleString('ko-KR')+'원'; }
 // 입금확인: '예약금 5만 확인필' → '예약금 5만원 (입완)' (다른 메모는 그대로)
