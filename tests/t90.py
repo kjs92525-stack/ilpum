@@ -62,9 +62,16 @@ async def main():
     n=await names(); chk('반환 대기: 오늘 이후 (입완)만(지난 건 숨김)', n==['김복수'], n)
     await pg.click('#pastBtn'); await pg.wait_for_timeout(200)
     n=await names(); chk('반환 대기 지난 기록 보기: (반완) 제외', n==['다녀감','김복수'], n)
+    chk('반환 대기: 반환완료 왼쪽에 반환계좌 버튼', await pg.evaluate("(()=>{const c=[...document.querySelectorAll('.card')].find(e=>e.textContent.includes('다녀감'));const bs=[...c.querySelectorAll('.acts button')].map(b=>b.dataset.a);return bs.join(',')})()")=='acct,back')
+    await pg.click('.card:has-text("다녀감") [data-a="acct"]'); await pg.wait_for_timeout(400)
+    tx=await pg.input_value('#smsTxt')
+    chk('반환계좌 요청 문구(이름·예약금·계좌 요청)', '다녀감님' in tx and '50,000원' in tx and '반환받으실 계좌' in tx, tx[:90])
+    n=len(HOOK); await pg.click('[data-d="go"]'); await pg.wait_for_timeout(700)
+    g=[x for x in DAYS[d(-2)]['data']['items'] if x['id']=='g'][0]
+    chk('보내면 웹훅 발송 + 반환계좌 표시', len(HOOK)>n and g.get('sms2') and '✉ 반환계좌' in await pg.inner_text('.card:has-text("다녀감")'))
     await pg.click('.card:has-text("다녀감") [data-a="back"]'); await pg.wait_for_timeout(800)
     g=[x for x in DAYS[d(-2)]['data']['items'] if x['id']=='g'][0]
-    chk('반환완료 → (입완)(반완), 문자 배지 지움', g['req']=='예약금 5만원 (입완)(반완)' and 'sms' not in g, g)
+    chk('반환완료 → (입완)(반완), 문자 표시 둘 다 지움', g['req']=='예약금 5만원 (입완)(반완)' and 'sms' not in g and 'sms2' not in g, g)
     chk('가로 스크롤 없음(폰)', await pg.evaluate("document.documentElement.scrollWidth<=innerWidth"))
     chk('오류 없음', not errs, errs); await b.close()
   print('전체 OK' if ok else '실패 있음')
