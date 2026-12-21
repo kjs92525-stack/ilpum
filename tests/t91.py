@@ -46,6 +46,10 @@ async def main():
     for t,exp in cases:
       r=await pg.evaluate("t=>callParse(t,'"+D0.isoformat()+"')",t)
       chk(f"해석 {exp}", all(r[k]==exp[k] for k in exp) and r['date'], r)
+    yd=(D0-datetime.timedelta(days=1)); r=await pg.evaluate("t=>callParse(t,'"+D0.isoformat()+"').date", f"{yd.month}월 {yd.day}일 6시 4명 홍길동요")
+    chk('어제 날짜를 말해도 내년으로(전화 예약은 항상 오늘 이후)', r==yd.replace(year=yd.year+1).isoformat(), r)
+    r=await pg.evaluate("t=>callParse(t,'"+D0.isoformat()+"').date", "1월 1일 6시 4명")
+    chk('1월 1일 → 오늘 이후 가장 가까운 1월 1일', r>=D0.isoformat() and r.endswith('-01-01'), r)
     await pg.fill('#fTables','33 34'); await pg.click('#saveBtn'); await pg.wait_for_timeout(800)
     d=next_day(22); it=(DAYS.get(d) or {}).get('data',{}).get('items',[{}])[-1]
     chk('저장 → 그날 예약에 추가(테이블·번호 포함)', it.get('name')=='김지수' and it.get('time')=='20:00' and it.get('pp')=='5' and it.get('tables')==['33','34'] and it.get('phone')=='010-4016-5456', it)

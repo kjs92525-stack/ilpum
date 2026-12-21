@@ -161,6 +161,8 @@ function callParse(text,todayKey){
   for(let i=lines.length-1;i>=0;i--){ const seg=lines[i].split(/\s*(?:말고|아니고|아니라|아니\s+)\s*/).pop()||lines[i]; const p=parseResText(seg,todayKey);
     if(!out.time&&p.time) out.time=p.time; if(!out.pp&&p.pp) out.pp=p.pp; if(!out.date&&p.date) out.date=p.date; }
   if(!out.date) out.date=all.date||dayOnly(lines,todayKey);
+  // 전화 예약은 항상 오늘 이후(2026-12-21 사용자: 1월 1일이면 내년) — 오늘보다 앞 날짜면 다음 해로
+  if(out.date&&out.date<todayKey){ const [y,m,d]=out.date.split('-').map(Number); let nd=new Date(y+1,m-1,d); while(ds(nd)<todayKey) nd=new Date(nd.getFullYear()+1,m-1,d); out.date=ds(nd); }
   if(!out.time) out.time=all.time; if(!out.pp) out.pp=all.pp;
   out.name=nameFrom(lines);
   return out; }

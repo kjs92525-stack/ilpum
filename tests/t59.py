@@ -86,6 +86,9 @@ async def main():
     await pg.select_option('#xShift','am'); await pg.dispatch_event('#xShift','change'); chk('오전 → 60,000', await val('xPer')=='60,000')
     await pg.select_option('#xShift','t'); await pg.fill('#xT1','2'); await pg.fill('#xT2','8'); await pg.dispatch_event('#xT2','change'); await pg.wait_for_timeout(200)
     chk('시간 지정 2~8시 = 6시간 → 72,000', await val('xPer')=='72,000', await val('xPer'))
+    for t1,t2 in [('12:30','17'),('12.5','17'),('12시반','17'),('1230','5')]:
+      await pg.fill('#xT1',t1); await pg.fill('#xT2',t2); await pg.dispatch_event('#xT2','change'); await pg.wait_for_timeout(150)
+      chk(f'30분 단위 {t1}~{t2} = 4.5시간 → 54,000', await val('xPer')=='54,000', await val('xPer'))
     await pg.fill('#xMemo','11'); await pg.dispatch_event('#xMemo','change'); await pg.wait_for_timeout(200)
     chk('비고 11 → 하루 110,000 (시급 더하지 않음)', await val('xPer')=='110,000', await val('xPer'))
     await pg.fill('#xDays','3'); await pg.dispatch_event('#xDays','change'); await pg.wait_for_timeout(200)
