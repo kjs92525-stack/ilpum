@@ -47,6 +47,11 @@ body.pinned #pinNote{display:block}
   .ttl{app-region:drag;-webkit-app-region:drag;cursor:move}
   .list,.add,.chip,#undo{app-region:no-drag;-webkit-app-region:no-drag}
 }
+/* (2026-12-21 사용자 사진: 오른쪽 빈 공간) 창이 두 줄 높이면 ㅡ□X 는 윗줄, 웨이팅 줄은 아랫줄 전체 폭을 씀(오른쪽 비워두기는 한 줄짜리 얇은 창일 때만) */
+@media (display-mode: window-controls-overlay) and (min-height:84px){
+  #bar{padding-right:6px;padding-top:calc(env(titlebar-area-height,33px) + 2px)}
+  #bar::before{content:'';position:fixed;left:0;top:0;width:100vw;height:env(titlebar-area-height,33px);app-region:drag;-webkit-app-region:drag}
+}
 @media (max-width:560px){ .add input{width:58px} .ttl{min-width:50px} }
 </style>
 </head>
