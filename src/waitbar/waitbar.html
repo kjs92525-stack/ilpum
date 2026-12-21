@@ -14,9 +14,13 @@ html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font-fam
 #bar{height:100%;min-height:44px;display:flex;align-items:center;gap:6px;padding:4px 6px;background:var(--paper);border-top:3px solid #f2d64b}
 .ttl{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:46px;font-weight:800;line-height:1.05}
 .ttl b{font-size:11px;color:var(--sub)}.ttl span{font-size:19px;color:#c0392b}
-.list{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;align-items:center;scrollbar-width:thin;height:100%}
-.chip{flex:none;display:flex;align-items:center;gap:5px;background:#fff;border:2px solid var(--blue);border-radius:10px;padding:2px 8px 2px 3px;font-weight:800;font-size:19px;color:#1d2a7a;cursor:pointer;white-space:nowrap;height:calc(100% - 4px);max-height:46px}
-.chip .no{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:50%;background:var(--blue);color:#fff;font-size:14px;padding:0 4px}
+.list{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;align-items:center;scrollbar-width:none;height:100%;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:pan-x}
+.list::-webkit-scrollbar{display:none}
+.list.drag{cursor:grabbing}
+.chip{flex:none;display:flex;align-items:center;gap:5px;background:#fff;border:2px solid var(--blue);border-radius:10px;padding:0 9px 0 4px;font-weight:800;font-size:19px;color:#1d2a7a;cursor:pointer;white-space:nowrap;height:36px;line-height:1}
+.chip.part{border-style:dashed;border-color:#c98f12;background:#fffdf3}.chip.part .no{background:#c98f12}.chip .miss{color:#b98a2a;font-size:13px;font-weight:700}
+.chip.edit{outline:3px solid #f2c14e}
+.chip .no{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:50%;background:var(--blue);color:#fff;font-size:14px;padding:0 4px}
 .chip .p{color:#5a4c10;font-size:16px}
 .chip:hover{background:#eef1ff}
 .empty{color:var(--sub);font-weight:700;font-size:15px;white-space:nowrap}
@@ -37,11 +41,11 @@ body.pinned #pinNote{display:block}
 </style>
 </head>
 <body>
-<div id="pinNote"><b>웨이팅 줄을 작은 창으로 띄웠어요.</b><br>이 창은 오른쪽 위 <b>ㅡ(최소화)</b>를 눌러 내려 두세요. 이 창을 <b>닫으면 작은 창도 닫혀요.</b><br>단축키(작은 창을 한 번 누른 뒤): <b>Alt+Q</b> 맨 앞 손님 입장 · <b>Alt+W</b> 테이블 칸으로</div>
+<div id="pinNote"><b>웨이팅 줄을 작은 창으로 띄웠어요.</b><br>이 창은 오른쪽 위 <b>ㅡ(최소화)</b>를 눌러 내려 두세요. 이 창을 <b>닫으면 작은 창도 닫혀요.</b><br>단축키(작은 창을 한 번 누른 뒤): <b>Alt+Q</b> 맨 앞 손님 입장 · <b>Alt+Z</b> 되돌리기(여러 번) · <b>Alt+W</b> 테이블 칸으로</div>
 <div id="bar"><div class="ttl"><b>웨이팅</b><span id="cnt">-</span></div>
   <div class="list" id="list"><span class="empty">불러오는 중…</span></div>
   <div class="add"><input id="inT" placeholder="테이블" autocomplete="off" aria-label="테이블"><input id="inP" placeholder="인원" autocomplete="off" aria-label="인원"><button class="btn pri" id="addBtn">추가</button><button class="btn pin" id="pinBtn" title="항상 위에 띄우기 (포스 위에 떠 있게)">📌</button></div>
-  <span class="kbd" id="kbd" hidden></span><div id="undo"><span id="undoTxt"></span><button id="undoBtn">되돌리기</button></div><span id="st"></span></div>
+  <span class="kbd" id="kbd" hidden></span><div id="undo"><span id="undoTxt"></span><button id="undoBtn" title="Alt+Z">되돌리기</button></div><span id="st"></span></div>
 <script>
 const SUPABASE_URL='https://bdqcrbnbuoujozlpttbe.supabase.co';
 const SUPABASE_KEY='/*NEWKEY*/';
@@ -50,7 +54,7 @@ const pad=n=>String(n).padStart(2,'0');
 const ds=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const todayStr=()=>ds(new Date());
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let ROOT=document, SID='', ROWS=[], DATE='', saving=Promise.resolve(), undoT=null;
+let ROOT=document, SID='', ROWS=[], DATE='', saving=Promise.resolve(), undoT=null, EDIT=null, UNDO=[];   // EDIT: 빠진 칸 채우는 중인 번호 · UNDO: 입장 되돌리기 목록(여러 번)
 const $=s=>ROOT.querySelector(s);
 // ---- 로그인(통합관리와 같은 자동 로그인 토큰) ----
 const readConf=()=>{ try{ return JSON.parse(localStorage.getItem(CONF_KEY))||{}; }catch(e){ return {}; } };
@@ -76,7 +80,7 @@ function render(){
   if(DATE!==todayStr()){ DATE=todayStr(); ROWS=[]; }
   const wait=ROWS.map((r,i)=>({...r,i})).filter(r=>(r.t||r.p)&&!r.done);
   $('#cnt').textContent=wait.length+'팀';
-  $('#list').innerHTML=wait.length?wait.map(r=>`<button class="chip" data-i="${r.i}" title="${r.i+1}번 — 누르면 입장 완료"><span class="no">${r.i+1}</span>${esc(r.t||'-')}${r.p?`<span class="p">${esc(r.p)}명</span>`:''}</button>`).join(''):'<span class="empty">대기 없음 · 오른쪽에 테이블·인원 쓰고 추가</span>';
+  $('#list').innerHTML=wait.length?wait.map(r=>{ const part=!r.t||!r.p; return `<button class="chip${part?' part':''}${EDIT===r.i?' edit':''}" data-i="${r.i}" title="${r.i+1}번 — ${part?'누르면 빠진 칸 채우기':'누르면 입장 완료'}"><span class="no">${r.i+1}</span>${r.t?esc(r.t):'<span class="miss">테이블?</span>'}${r.p?`<span class="p">${esc(r.p)}명</span>`:'<span class="miss">인원?</span>'}</button>`; }).join(''):'<span class="empty">대기 없음 · 오른쪽에 테이블·인원 쓰고 추가</span>';
 }
 async function pull(){ try{ const r=await fx(`/rest/v1/sch_items?store_id=eq.${SID}&kind=eq.cfg&id=eq.waitlist&select=data`); if(r.ok){ const a=await r.json(); ROWS=norm(a[0]&&a[0].data||{}); DATE=todayStr(); render(); setSt('실시간'); } }catch(e){ if(e.auth) needLogin(); } }
 // 저장: 서버의 최신 표를 받아 내 변경(추가·입장)만 얹어서 저장 — 예약관리에서 동시에 써도 덮어쓰지 않게
@@ -90,12 +94,18 @@ function change(op){ saving=saving.then(async()=>{
   setSt('저장 실패 — 인터넷 확인'); }); }
 function add(){ const t=wlT($('#inT').value.trim()), p=$('#inP').value.trim().replace(/명$/,''); if(!t&&!p){ $('#inT').focus(); return; }
   $('#inT').value=''; $('#inP').value=''; $('#inT').focus();
+  if(EDIT!=null){ const i=EDIT; editOff(); if(ROWS[i]){ ROWS[i].t=t; ROWS[i].p=p; } render(); change(rows=>{ if(rows[i]){ rows[i].t=t; rows[i].p=p; } return rows; }); return; }   // 빠진 칸 채우기
   ROWS=[...ROWS,{t,p,done:false}]; render(); change(rows=>[...rows,{t,p,done:false}]); }
-function enter(i){ const r=ROWS[i]; if(!r) return; r.done=true; render(); change(rows=>{ if(rows[i]) rows[i].done=true; return rows; });
-  $('#undoTxt').textContent=`${i+1}번 ${r.t||''} 입장`; $('#undo').style.display='flex'; clearTimeout(undoT); undoT=setTimeout(()=>{ $('#undo').style.display='none'; },6000); $('#undoBtn').dataset.i=i; }
+function editOn(i){ const r=ROWS[i]; if(!r) return; EDIT=i; $('#inT').value=r.t||''; $('#inP').value=r.p||''; $('#addBtn').textContent=`${i+1}번 저장`; render(); const f=!r.t?$('#inT'):$('#inP'); f.focus(); f.select(); }
+function editOff(){ EDIT=null; const b=$('#addBtn'); if(b) b.textContent='추가'; }
+function enter(i){ const r=ROWS[i]; if(!r) return; r.done=true; UNDO.push(i); if(UNDO.length>30) UNDO.shift(); render(); change(rows=>{ if(rows[i]) rows[i].done=true; return rows; }); undoShow(`${i+1}번 ${r.t||''} 입장`); }
+function undoShow(txt){ $('#undoTxt').textContent=txt+(UNDO.length>1?` (되돌릴 것 ${UNDO.length}개)`:''); $('#undo').style.display='flex'; clearTimeout(undoT); undoT=setTimeout(()=>{ $('#undo').style.display='none'; },8000); }
+function undo(){ const i=UNDO.pop(); if(i==null){ $('#undo').style.display='none'; return; } if(ROWS[i]){ ROWS[i].done=false; render(); } change(rows=>{ if(rows[i]) rows[i].done=false; return rows; });   // 가장 최근 입장부터 하나씩(여러 번 가능)
+  if(UNDO.length) undoShow(`${i+1}번 되돌림`); else { $('#undoTxt').textContent=`${i+1}번 되돌림`; clearTimeout(undoT); undoT=setTimeout(()=>{ $('#undo').style.display='none'; },2500); } }
 function onKey(e){ if(!e.altKey||e.ctrlKey||e.metaKey||e.repeat) return;
   if(e.code==='KeyQ'){ e.preventDefault(); const i=ROWS.findIndex(r=>(r.t||r.p)&&!r.done); if(i>=0) enter(i); }
-  else if(e.code==='KeyW'){ e.preventDefault(); const el=$('#inT'); if(el){ el.focus(); el.select(); } } }
+  else if(e.code==='KeyW'){ e.preventDefault(); const el=$('#inT'); if(el){ el.focus(); el.select(); } }
+  else if(e.code==='KeyZ'){ e.preventDefault(); undo(); } }   // Alt+Z 되돌리기(여러 번)
 document.addEventListener('keydown',onKey);
 function setSt(t){ const e=$('#st'); if(e) e.textContent=t||''; }
 function needLogin(){ $('#list').innerHTML=`<span class="msg">로그인이 필요해요 — 이 컴퓨터에서 <a href="index.html" target="_blank">통합관리</a>에 자동 로그인한 뒤 새로고침</span>`; }
@@ -104,8 +114,15 @@ function bind(){
   $('#inT').onkeydown=e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); $('#inP').focus(); } };
   $('#inT').onblur=e=>{ e.target.value=wlT(e.target.value); };
   $('#inP').onkeydown=e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); add(); } };
-  $('#list').onclick=e=>{ const c=e.target.closest('.chip'); if(c) enter(+c.dataset.i); };
-  $('#undoBtn').onclick=e=>{ const i=+e.target.dataset.i; $('#undo').style.display='none'; if(ROWS[i]){ ROWS[i].done=false; render(); } change(rows=>{ if(rows[i]) rows[i].done=false; return rows; }); };
+  // 칩: 끌면 좌우로 넘기기, 그냥 누르면 입장(테이블·인원이 빠진 칩은 채우기). 휠도 좌우로
+  const L=$('#list'); let dx=null, sx=0, moved=false;
+  L.onpointerdown=e=>{ if(e.button!==0) return; dx=e.clientX; sx=L.scrollLeft; moved=false; };
+  L.onpointermove=e=>{ if(dx==null) return; const d=e.clientX-dx; if(Math.abs(d)>6){ moved=true; L.classList.add('drag'); } if(moved) L.scrollLeft=sx-d; };
+  const up=()=>{ dx=null; setTimeout(()=>L.classList.remove('drag'),0); }; L.onpointerup=up; L.onpointerleave=up; L.onpointercancel=up;
+  L.onwheel=e=>{ if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){ L.scrollLeft+=e.deltaY; e.preventDefault(); } };
+  L.onclick=e=>{ if(moved){ moved=false; return; } const c=e.target.closest('.chip'); if(!c) return; const i=+c.dataset.i, r=ROWS[i]; if(!r) return; if(!r.t||!r.p) editOn(i); else enter(i); };
+  $('#undoBtn').onclick=undo;
+  ['inT','inP'].forEach(id=>$('#'+id).addEventListener('keydown',e=>{ if(e.key==='Escape'&&EDIT!=null){ editOff(); $('#inT').value=''; $('#inP').value=''; render(); } }));
   $('#pinBtn').onclick=pin;
 }
 // ---- 항상 위: Chrome 작은 창(Document Picture-in-Picture)으로 이 줄을 옮김 ----

@@ -46,6 +46,30 @@ async def main():
     chk('Alt+Q → 맨 앞 대기 입장', STORE['waitlist']['rows'][1]['done'])
     await pg.keyboard.press('Alt+KeyW'); await pg.wait_for_timeout(100)
     chk('Alt+W → 테이블 칸', await pg.evaluate("document.activeElement.id")=='inT')
+    # 여러 번 되돌리기(Alt+Z): 두 팀 입장 → 두 번 되돌리기
+    await pg.click('body'); await pg.keyboard.press('Alt+KeyQ'); await pg.wait_for_timeout(600); await pg.keyboard.press('Alt+KeyQ'); await pg.wait_for_timeout(600)
+    done2=[r['done'] for r in STORE['waitlist']['rows']]
+    await pg.keyboard.press('Alt+KeyZ'); await pg.wait_for_timeout(600); await pg.keyboard.press('Alt+KeyZ'); await pg.wait_for_timeout(600)
+    d=[r['done'] for r in STORE['waitlist']['rows']]
+    chk('Alt+Z 두 번 → 두 팀 모두 되돌림', sum(done2)-sum(d)==2, (done2,d))
+    # 테이블만 쓴 칩 → 누르면 인원 채우기(입장 아님)
+    STORE['waitlist']['rows'].append({'t':'11T','p':'','done':False}); await pg.evaluate("pull()"); await pg.wait_for_timeout(300)
+    n=len(STORE['waitlist']['rows'])-1
+    chk('빠진 칸 있는 칩은 점선·인원? 표시', await pg.locator(f'.chip.part[data-i="{n}"]').count()==1 and '인원?' in await pg.inner_text(f'.chip[data-i="{n}"]'))
+    await pg.click(f'.chip[data-i="{n}"]'); await pg.wait_for_timeout(200)
+    chk('누르면 입장 아니고 인원 칸으로', not STORE['waitlist']['rows'][n]['done'] and await pg.evaluate("document.activeElement.id")=='inP' and await pg.input_value('#inT')=='11T')
+    await pg.keyboard.type('5'); await pg.press('#inP','Enter'); await pg.wait_for_timeout(700)
+    rr=STORE['waitlist']['rows'][n]; chk('채운 뒤 저장(같은 번호, 새 줄 안 생김)', rr=={'t':'11T','p':'5','done':False} and len(STORE['waitlist']['rows'])==n+1, rr)
+    # 칩이 많으면 휠·끌기로 좌우
+    for k in range(12): STORE['waitlist']['rows'].append({'t':f'{20+k}T','p':'2','done':False})
+    await pg.evaluate("pull()"); await pg.wait_for_timeout(300)
+    await pg.mouse.move(400,26); await pg.mouse.wheel(0,400); await pg.wait_for_timeout(200)
+    s1=await pg.evaluate("document.getElementById('list').scrollLeft")
+    await pg.mouse.move(600,26); await pg.mouse.down(); await pg.mouse.move(300,26,steps=6); await pg.mouse.up(); await pg.wait_for_timeout(200)
+    s2=await pg.evaluate("document.getElementById('list').scrollLeft")
+    chk('휠·끌기로 좌우 넘김(끌어도 입장 안 됨)', s1>0 and s2>s1 and sum(r['done'] for r in STORE['waitlist']['rows'])==sum(d), (s1,s2))
+    h=await pg.evaluate("[...document.querySelectorAll('.chip')].map(c=>{const r=c.getBoundingClientRect(),n=c.querySelector('.no').getBoundingClientRect();return n.top>=r.top&&n.bottom<=r.bottom}).every(Boolean)")
+    chk('번호 동그라미가 칩 안에(겹침 없음)', h)
     STORE['waitlist']={'date':'2000-01-01','rows':[{'t':'1T','p':'1','done':False}]}
     await pg.reload(); await pg.wait_for_timeout(1200)
     chk('날짜 바뀌면 비어 있음', await pg.locator('.chip').count()==0)
