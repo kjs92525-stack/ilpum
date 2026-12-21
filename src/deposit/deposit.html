@@ -69,6 +69,8 @@ const pad=n=>String(n).padStart(2,'0');
 const ds=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const todayStr=()=>ds(new Date());
 const isCxl=x=>/취소/.test(x.tnote||'');
+// 취소·노쇼 판정은 예약관리의 '취소' 보기와 같게(2026-12-21 사용자: 취소된 건은 입금 대기에서 빼기) — 테이블 칸 취소/노쇼, 요청사항 노쇼·취소('취소 불가' 같은 안내 문구 제외)
+const isCxlAny=x=>!x.deleted&&(isCxl(x)||/노쇼/.test(x.tnote||'')||/노쇼|취소(?!\s*(불가|시|하면|하실|할\s*경우|규정|수수료|안내))/.test(x.req||''));
 const $=s=>document.querySelector(s);
 const dlg=$('#dlg'), dlgBody=$('#dlgBody');
 let SID='', STORES=[], DAYS={}, TAB='need', loadedAt=0;
@@ -107,7 +109,7 @@ async function load(){
   }catch(e){ if(e.auth) return needLogin(); setSt('불러오지 못했어요 — 인터넷을 확인하고 새로고침을 눌러 주세요'); }
 }
 function lists(){ const need=[], back=[];
-  Object.keys(DAYS).sort().forEach(d=>((DAYS[d].data||{}).items||[]).forEach(x=>{ if(!x||x.deleted||isCxl(x)) return;
+  Object.keys(DAYS).sort().forEach(d=>((DAYS[d].data||{}).items||[]).forEach(x=>{ if(!x||x.deleted||isCxlAny(x)) return;
     if(depNeed(x)) need.push({d,x}); else if(depBack(x)) back.push({d,x}); }));
   const byT=(a,b)=>a.d.localeCompare(b.d)||String(a.x.time||'').localeCompare(String(b.x.time||''));
   need.sort(byT); back.sort(byT); return {need,back}; }
