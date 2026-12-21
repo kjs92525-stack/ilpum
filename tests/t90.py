@@ -6,7 +6,7 @@ NEW='bdqcrbnbuoujozlpttbe.supabase.co'; HQ='0134d989-757a-4b60-9cb3-93245de2cac8
 D0=datetime.date.today(); d=lambda n:(D0+datetime.timedelta(days=n)).isoformat()
 def it(i,n,tm,pp,req,ph='010-1234-5678',**k): x={"id":i,"c":"x","u":1,"pp":pp,"req":req,"done":False,"name":n,"time":tm,"phone":ph,"tnote":"","tables":["1"]}; x.update(k); return x
 DAYS={d(3):{"rev":5,"data":{"items":[it('a','김복수','18:00','10','예약금 5만 확인필'),it('b','일반','19:00','2','창가'),it('c','예약금없음','19:30','8','예약금x 확인필')]}},
-      d(9):{"rev":2,"data":{"items":[it('e','단체','12:00','15','예약금 10만 확인필',ph=''),it('f','취소단체','13:00','9','예약금 5만 확인필',tnote='전화 취소'),it('f2','메모취소','14:00','9','예약금 5만 확인필 고객 취소함'),it('f3','노쇼단체','15:00','9','예약금 5만 확인필',tnote='노쇼'),it('f4','안내만','16:00','6','예약금 5만 확인필, 당일 취소 불가 안내',ph='')]}},
+      d(9):{"rev":2,"data":{"items":[it('e','단체','12:00','15','예약금 10만 확인필',ph=''),it('f','취소단체','13:00','9','예약금 5만 확인필',tnote='전화 취소'),it('f2','메모취소','14:00','9','예약금 5만 확인필 고객 취소함'),it('f3','노쇼단체','15:00','9','예약금 5만 확인필',tnote='노쇼'),it('f4','안내만','16:00','6','예약금 5만 확인필, 당일 취소 불가 안내',ph=''),it('x1','입금후취소','17:00','10','예약금 10만원 (입완)',tnote='전화 취소')]}},
       d(-2):{"rev":7,"data":{"items":[it('g','다녀감','18:00','9','예약금 5만원 (입완)',sms=1797700000000),it('h','끝남','18:30','9','예약금 5만원 (입완)(반완)'),it('p','지난대기','19:00','8','예약금 5만 확인필')]}}}
 STORE={'sms':{'hook':'https://trigger.macrodroid.com/abc/ilpum-sns','tpl':'','acct':'테스트은행 000'}}; HOOK=[]; PATCH=[]
 async def handler(r):
@@ -62,6 +62,12 @@ async def main():
     n=await names(); chk('반환 대기: 오늘 이후 (입완)만(지난 건 숨김)', n==['김복수'], n)
     await pg.click('#pastBtn'); await pg.wait_for_timeout(200)
     n=await names(); chk('반환 대기 지난 기록 보기: (반완) 제외', n==['다녀감','김복수'], n)
+    chk('입금 후 취소된 예약은 반환 대기 맨 아래 접힌 버튼(1건)', '입금후취소' not in await names() and '1건' in await pg.inner_text('#cxlBtn'))
+    await pg.click('#cxlBtn'); await pg.wait_for_timeout(200)
+    chk('펼치면 취소 표시 + 반환계좌·반환완료', await pg.locator('.card.cxl:has-text("입금후취소") [data-a="acct"]').count()==1 and await pg.locator('.card.cxl:has-text("입금후취소") [data-a="back"]').count()==1)
+    await pg.click('.card.cxl:has-text("입금후취소") [data-a="back"]'); await pg.wait_for_timeout(800)
+    xx=[x for x in DAYS[d(9)]['data']['items'] if x['id']=='x1'][0]
+    chk('취소 예약 반환완료 → (입완)(반완), 목록에서 빠짐', xx['req']=='예약금 10만원 (입완)(반완)' and await pg.locator('#cxlBtn').count()==0)
     chk('반환 대기: 반환완료 왼쪽에 반환계좌 버튼', await pg.evaluate("(()=>{const c=[...document.querySelectorAll('.card')].find(e=>e.textContent.includes('다녀감'));const bs=[...c.querySelectorAll('.acts button')].map(b=>b.dataset.a);return bs.join(',')})()")=='acct,back')
     await pg.click('.card:has-text("다녀감") [data-a="acct"]'); await pg.wait_for_timeout(400)
     tx=await pg.input_value('#smsTxt')
