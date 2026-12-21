@@ -7,7 +7,7 @@ D0=datetime.date.today(); d=lambda n:(D0+datetime.timedelta(days=n)).isoformat()
 def it(i,n,tm,pp,req,ph='010-1234-5678',**k): x={"id":i,"c":"x","u":1,"pp":pp,"req":req,"done":False,"name":n,"time":tm,"phone":ph,"tnote":"","tables":["1"]}; x.update(k); return x
 DAYS={d(3):{"rev":5,"data":{"items":[it('a','김복수','18:00','10','예약금 5만 확인필'),it('b','일반','19:00','2','창가'),it('c','예약금없음','19:30','8','예약금x 확인필')]}},
       d(9):{"rev":2,"data":{"items":[it('e','단체','12:00','15','예약금 10만 확인필',ph=''),it('f','취소단체','13:00','9','예약금 5만 확인필',tnote='전화 취소'),it('f2','메모취소','14:00','9','예약금 5만 확인필 고객 취소함'),it('f3','노쇼단체','15:00','9','예약금 5만 확인필',tnote='노쇼'),it('f4','안내만','16:00','6','예약금 5만 확인필, 당일 취소 불가 안내',ph='')]}},
-      d(-2):{"rev":7,"data":{"items":[it('g','다녀감','18:00','9','예약금 5만원 (입완)',sms=1797700000000),it('h','끝남','18:30','9','예약금 5만원 (입완)(반완)')]}}}
+      d(-2):{"rev":7,"data":{"items":[it('g','다녀감','18:00','9','예약금 5만원 (입완)',sms=1797700000000),it('h','끝남','18:30','9','예약금 5만원 (입완)(반완)'),it('p','지난대기','19:00','8','예약금 5만 확인필')]}}}
 STORE={'sms':{'hook':'https://trigger.macrodroid.com/abc/ilpum-sns','tpl':'','acct':'테스트은행 000'}}; HOOK=[]; PATCH=[]
 async def handler(r):
   u=r.request.url
@@ -43,7 +43,7 @@ async def main():
     n=await names()
     chk('입금 대기: 확인필 예약만(예약금x·취소·노쇼·메모 취소·일반 제외, 취소 불가 안내는 남김), 날짜순', n==['김복수','단체','안내만'], n)
     chk('번호 없는 예약은 문자 버튼 없고 입금확인만', await pg.locator('.card:has-text("단체") [data-a="sms"]').count()==0 and await pg.locator('.card:has-text("단체") [data-a="ok"]').count()==1)
-    chk('탭 숫자(입금 대기 3 · 반환 대기 1)', '3' in await pg.inner_text('[data-tab="need"]') and '1' in await pg.inner_text('[data-tab="back"]'))
+    chk('탭 숫자는 오늘 이후만(입금 대기 3 · 반환 대기 0)', '3' in await pg.inner_text('[data-tab="need"]') and await pg.locator('[data-tab="back"] b').count()==0)
     await pg.click('.card:has-text("김복수") [data-a="sms"]'); await pg.wait_for_timeout(400)
     txt=await pg.input_value('#smsTxt')
     chk('예약관리와 같은 문구(10명·50,000원·계좌)', '김복수 / 18:00 / 10명' in txt and '50,000원' in txt and '테스트은행 000' in txt, txt[:80])
@@ -54,8 +54,14 @@ async def main():
     await pg.click('.card:has-text("김복수") [data-a="ok"]'); await pg.wait_for_timeout(900)
     a=[x for x in DAYS[d(3)]['data']['items'] if x['id']=='a'][0]
     chk('입금확인 → 예약금 5만원 (입완), 다른 예약 그대로, 목록에서 빠짐', a['req']=='예약금 5만원 (입완)' and len(DAYS[d(3)]['data']['items'])==3 and await names()==['단체','안내만'], a['req'])
+    chk('오늘 이전 기록은 숨김 + 지난 기록 1건 보기 버튼', '지난대기' not in await names() and '1건' in await pg.inner_text('#pastBtn'))
+    await pg.click('#pastBtn'); await pg.wait_for_timeout(200)
+    chk('지난 기록 보기 → 지난대기 보임', (await names())[0]=='지난대기')
+    await pg.click('#pastBtn'); await pg.wait_for_timeout(200)
     await pg.click('[data-tab="back"]'); await pg.wait_for_timeout(200)
-    n=await names(); chk('반환 대기: (입완)만, (반완) 제외', n==['다녀감','김복수'], n)
+    n=await names(); chk('반환 대기: 오늘 이후 (입완)만(지난 건 숨김)', n==['김복수'], n)
+    await pg.click('#pastBtn'); await pg.wait_for_timeout(200)
+    n=await names(); chk('반환 대기 지난 기록 보기: (반완) 제외', n==['다녀감','김복수'], n)
     await pg.click('.card:has-text("다녀감") [data-a="back"]'); await pg.wait_for_timeout(800)
     g=[x for x in DAYS[d(-2)]['data']['items'] if x['id']=='g'][0]
     chk('반환완료 → (입완)(반완), 문자 배지 지움', g['req']=='예약금 5만원 (입완)(반완)' and 'sms' not in g, g)
