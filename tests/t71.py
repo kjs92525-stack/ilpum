@@ -80,7 +80,7 @@ async def main():
     chk('기록은 3개까지', len(last['hist'])==3, str(last['hist']))
     # 옆 컴퓨터: 서버에 기록이 있으면 새로 열 때 가져옴
     SRV['batt']=int(time.time()*1000)-1.5*864e5; SRV['data']={"at":SRV['batt'],"hist":[{"at":SRV['batt'],"by":"옆PC","t":SRV['batt']}]+last['hist'][:2]}
-    SRV['wait']={"at":int(time.time()*1000)-60000}
+    SRV['wait']={"at":int(time.time()*1000)-60000,"pend":[{"n":"홍길동","t":int(time.time()*1000)-90000,"d":""}]}
     ctx2,pg2,errs2=await run(b)
     v=await pg2.evaluate("+localStorage.getItem('ilpum-battery')")
     chk('다른 컴퓨터가 서버 기록을 가져옴', abs(v-SRV['batt'])<1, str(v))
@@ -93,10 +93,13 @@ async def main():
     chk('깜빡임(애니메이션)·누를 수 있음', await pg2.evaluate("(()=>{const s=getComputedStyle(document.getElementById('nWait'));return s.animationName!=='none'&&s.pointerEvents!=='none'})()"))
     await pg2.click('#nWait'); await pg2.wait_for_timeout(200)
     chk('누르면 닫힘', not await pg2.is_visible('#nWait'))
-    await pg2.evaluate("waitApply({at:Date.now()-30000})"); chk('닫은 뒤 새 재촉 알림이 오면 다시 뜸', await pg2.is_visible('#nWait'))
-    await pg2.evaluate("waitApply({at:Date.now()-60000,done:Date.now()})"); chk('확정 알림 들어오면 꺼짐', not await pg2.is_visible('#nWait'))
-    await pg2.evaluate("waitApply({at:Date.now()-20*60000})"); chk('15분 지나면 꺼짐', not await pg2.is_visible('#nWait'))
-    await pg2.evaluate("waitApply({at:Date.now()})"); chk('새 재촉 알림이 오면 보임', await pg2.is_visible('#nWait'))
+    await pg2.evaluate("waitApply({at:Date.now()-30000,pend:[{n:'홍길동',t:Date.now(),d:''}]})"); chk('닫은 뒤 새 재촉 알림이 오면 다시 뜸', await pg2.is_visible('#nWait'))
+    await pg2.evaluate("waitApply({at:Date.now()-60000,done:Date.now(),pend:[{n:'홍길동',t:Date.now(),d:''}]})"); chk('확정 알림 들어오면 꺼짐', not await pg2.is_visible('#nWait'))
+    await pg2.evaluate("waitApply({at:Date.now()-20*60000,pend:[{n:'홍길동',t:Date.now(),d:''}]})"); chk('15분 지나면 꺼짐', not await pg2.is_visible('#nWait'))
+    await pg2.evaluate("waitApply({at:Date.now(),pend:[{n:'홍길동',t:Date.now(),d:''}]})"); chk('새 재촉 알림이 오면 보임', await pg2.is_visible('#nWait'))
+    chk('누구 예약인지 이름이 보임', '홍길동님' in await pg2.inner_text('#nWait'))
+    await pg2.evaluate("waitApply({at:Date.now()})"); chk('누구 예약인지 모르면 안 뜸', not await pg2.is_visible('#nWait'))
+    await pg2.evaluate("waitApply({at:Date.now(),pend:[{n:'김철수',t:Date.now(),d:'2099-01-01'}]})"); chk('다른 날 예약 대기면 안 뜸', not await pg2.is_visible('#nWait'))
     await pg2.evaluate("battApply(%d)"%(int(time.time()*1000)-60000)); w=await pg2.evaluate("parseFloat(document.querySelector('#battBtn .bfill').style.width)")
     chk('받은 기록으로 배터리 칸 갱신', w>=80, str(w)); await ctx2.close()
     chk('오류 없음', not errs, str(errs)); await ctx.close(); await b.close()

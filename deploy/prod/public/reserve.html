@@ -599,7 +599,7 @@ html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
     <button class="btn today" id="todayBtn">오늘 예약</button>
     <div class="gsearch"><input type="search" id="gq" placeholder="전체 예약 검색 (이름·전화번호·테이블)" autocomplete="off" aria-label="예약 검색">
       <div class="gres" id="gres" hidden></div>
-      <button type="button" class="nwait" id="nWait" hidden title="확인했으면 누르세요 — 다음 확정 대기 알림이 오면 다시 떠요"><i></i>새 예약이 있어요 · 스마트플레이스에서 확정 대기 중 <b style="margin-left:2px;opacity:.7">✕</b></button></div>
+      <button type="button" class="nwait" id="nWait" hidden title="확인했으면 누르세요 — 다음 확정 대기 알림이 오면 다시 떠요"><i></i><span id="nWaitTxt">새 예약이 있어요 · 스마트플레이스에서 확정 대기 중</span> <b style="margin-left:2px;opacity:.7">✕</b></button></div>
     <span class="spacer"></span>
     <button class="btn" id="printBtn">인쇄</button>
     <button class="btn" id="xlsxBtn">엑셀 내보내기</button>
@@ -608,7 +608,7 @@ html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
     <button class="btn" id="resUndo" disabled title="Ctrl+Z">↶ 실행 취소</button>
     <button class="btn" id="resRedo" disabled title="Ctrl+Y / Ctrl+Shift+Z">↷ 다시 실행</button>
     <button class="btn" id="trashBtn" title="지운 예약을 다시 볼 수 있어요">휴지통</button>
-    <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 1221-2059</small>
+    <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 1222-1432</small>
     <button class="btn wlbtn" id="wlBtn" type="button" aria-pressed="false" title="웨이팅 관리표 (번호·테이블·인원) · 단축키 Alt+W">웨이팅</button><button class="battg" id="battBtn" type="button"><span class="bbody"><span class="bfill"></span></span><span class="blbl">배터리</span></button>
   </div>
 
@@ -1773,7 +1773,10 @@ battPaint(); setInterval(()=>{ battPaint(); waitPaint(); },60000);
 let WAIT={};
 function waitPaint(){ const b=document.getElementById('nWait'); if(!b) return;
   const at=+WAIT.at||0; let x=0; try{ x=+localStorage.getItem('ilpum-nwait-x')||0; }catch(e){}
-  b.hidden=!(at&&Date.now()-at<15*60000&&at>(+WAIT.done||0)&&at>x); }
+  // (2026-12-22 사용자: "예약 없는데 또 뜬다") 재촉 알림엔 매장·이름이 없어 다른 매장·다른 날 것도 본점에 떴음 → 신청 알림이 와서 이름을 아는 오늘(또는 날짜 모름) 대기가 있을 때만, 이름과 같이
+  const td=ds(new Date()), pend=(Array.isArray(WAIT.pend)?WAIT.pend:[]).filter(p=>p&&p.n&&Date.now()-(+p.t||0)<2*864e5&&(!p.d||p.d===td));
+  b.hidden=!(pend.length&&at&&Date.now()-at<15*60000&&at>(+WAIT.done||0)&&at>x);
+  if(pend.length) document.getElementById('nWaitTxt').textContent=`새 예약이 있어요 · ${pend[0].n}님${pend.length>1?` 외 ${pend.length-1}건`:''} 스마트플레이스에서 확정 대기 중`; }
 /* (2026-10-31 사용자: 다시 누를 수 있게) 누르면 닫힘 — 이 기기에서 그 알림 시각까지만, 다음 재촉 알림이 오면 다시 뜸 */
 document.getElementById('nWait').addEventListener('click',()=>{ try{ localStorage.setItem('ilpum-nwait-x',String(+WAIT.at||Date.now())); }catch(e){} waitPaint(); });
 function waitApply(d){ WAIT=d||{}; waitPaint(); }
