@@ -599,7 +599,7 @@ html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
     <button class="btn today" id="todayBtn">오늘 예약</button>
     <div class="gsearch"><input type="search" id="gq" placeholder="전체 예약 검색 (이름·전화번호·테이블)" autocomplete="off" aria-label="예약 검색">
       <div class="gres" id="gres" hidden></div>
-      <button type="button" class="nwait" id="nWait" hidden title="확인했으면 누르세요 — 다음 확정 대기 알림이 오면 다시 떠요"><i></i><span id="nWaitTxt">새 예약이 있어요 · 스마트플레이스에서 확정 대기 중</span> <b style="margin-left:2px;opacity:.7">✕</b></button></div>
+      <button type="button" class="nwait" id="nWait" hidden title="확정했으면 누르세요 — 이 손님은 다시 안 떠요"><i></i><span id="nWaitTxt">새 예약이 있어요 · 스마트플레이스에서 확정 대기 중</span> <b style="margin-left:2px;opacity:.7">✕</b></button></div>
     <span class="spacer"></span>
     <button class="btn" id="printBtn">인쇄</button>
     <button class="btn" id="xlsxBtn">엑셀 내보내기</button>
@@ -608,7 +608,7 @@ html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
     <button class="btn" id="resUndo" disabled title="Ctrl+Z">↶ 실행 취소</button>
     <button class="btn" id="resRedo" disabled title="Ctrl+Y / Ctrl+Shift+Z">↷ 다시 실행</button>
     <button class="btn" id="trashBtn" title="지운 예약을 다시 볼 수 있어요">휴지통</button>
-    <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 1222-1432</small>
+    <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 1222-1441</small>
     <button class="btn wlbtn" id="wlBtn" type="button" aria-pressed="false" title="웨이팅 관리표 (번호·테이블·인원) · 단축키 Alt+W">웨이팅</button><button class="battg" id="battBtn" type="button"><span class="bbody"><span class="bfill"></span></span><span class="blbl">배터리</span></button>
   </div>
 
@@ -1771,16 +1771,26 @@ dlgBody.addEventListener('click',e=>{ const b=e.target.closest('[data-batt]'); i
 battPaint(); setInterval(()=>{ battPaint(); waitPaint(); },60000);
 /* 네이버 확정 대기 안내 (2026-10-25): 재촉 알림이 오면 서버가 sch_items cfg naver_wait {at,done} 을 씀 → 15분 안에 왔고 확정 알림 뒤가 아니면 머리줄에 작게 */
 let WAIT={};
+// 확정했다고 누른 이름(cfg naver_wait_ok {rows:[{n,d,at}]}, 모든 기기 공유). (2026-12-22 사용자: 배원빈은 확정된 지 한참인데 왜 떠) 확정 알림이 서버에 안 온 예약은 확정됐는지 알 수 없어 이름이 남음 → 한 번 누르면 그 이름은 다시 안 뜸
+let WAITOK=[], waitOkFail=0;
+const waitOkMerge=(a,b)=>{ const m=new Map(); [...a,...b].forEach(x=>{ if(!x||!x.n||Date.now()-(+x.at||0)>3*864e5) return; const k=x.n+'|'+(x.d||''); if(!m.has(k)||m.get(k).at<x.at) m.set(k,x); }); return [...m.values()].slice(-40); };
+function waitPend(){ const now=new Date(), td=ds(now), hm=pad(now.getHours())+':'+pad(now.getMinutes()); let L=[]; try{ L=dayDoc(td).items.filter(x=>!x.deleted); }catch(e){}
+  return (Array.isArray(WAIT.pend)?WAIT.pend:[]).filter(p=>{ if(!p||!p.n||Date.now()-(+p.t||0)>=2*864e5||(p.d&&p.d!==td)) return false;
+    if(WAITOK.some(o=>o.n===p.n&&(o.d||'')===(p.d||''))) return false;
+    const my=L.filter(x=>x.name===p.n); return !(my.length&&my.every(x=>x.done||isCxlAny(x)||(x.time&&x.time<hm))); }); }   // 이미 도착·취소·시간 지난 손님이면 안 띄움
+async function waitOkPush(){ if(!REST||!SID) return; try{ const r=await fx('/rest/v1/sch_items?on_conflict=store_id,kind,id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({store_id:SID,kind:'cfg',id:'naver_wait_ok',data:{rows:WAITOK,at:Date.now()},deleted:false})}); if(!r.ok) throw 0; waitOkFail=0; }catch(e){ if(++waitOkFail<6) setTimeout(waitOkPush,3000*2**waitOkFail); } }
+function waitOkApply(d){ WAITOK=waitOkMerge(WAITOK,(d&&d.rows)||[]); waitPaint(); }
 function waitPaint(){ const b=document.getElementById('nWait'); if(!b) return;
   const at=+WAIT.at||0; let x=0; try{ x=+localStorage.getItem('ilpum-nwait-x')||0; }catch(e){}
   // (2026-12-22 사용자: "예약 없는데 또 뜬다") 재촉 알림엔 매장·이름이 없어 다른 매장·다른 날 것도 본점에 떴음 → 신청 알림이 와서 이름을 아는 오늘(또는 날짜 모름) 대기가 있을 때만, 이름과 같이
-  const td=ds(new Date()), pend=(Array.isArray(WAIT.pend)?WAIT.pend:[]).filter(p=>p&&p.n&&Date.now()-(+p.t||0)<2*864e5&&(!p.d||p.d===td));
+  const pend=waitPend();
   b.hidden=!(pend.length&&at&&Date.now()-at<15*60000&&at>(+WAIT.done||0)&&at>x);
-  if(pend.length) document.getElementById('nWaitTxt').textContent=`새 예약이 있어요 · ${pend[0].n}님${pend.length>1?` 외 ${pend.length-1}건`:''} 스마트플레이스에서 확정 대기 중`; }
-/* (2026-10-31 사용자: 다시 누를 수 있게) 누르면 닫힘 — 이 기기에서 그 알림 시각까지만, 다음 재촉 알림이 오면 다시 뜸 */
-document.getElementById('nWait').addEventListener('click',()=>{ try{ localStorage.setItem('ilpum-nwait-x',String(+WAIT.at||Date.now())); }catch(e){} waitPaint(); });
+  if(pend.length) document.getElementById('nWaitTxt').textContent=`새 예약이 있어요 · ${pend[0].n}님${pend.length>1?` 외 ${pend.length-1}건`:''} 확정 대기 중 (확정했으면 누르세요)`; }
+/* (2026-10-31 사용자: 다시 누를 수 있게) 누르면 닫힘 — (2026-12-22) 그때 떠 있던 이름은 모든 기기에서 다시 안 뜸, 다른 손님 신청이 오면 다시 뜸 */
+document.getElementById('nWait').addEventListener('click',()=>{ try{ localStorage.setItem('ilpum-nwait-x',String(+WAIT.at||Date.now())); }catch(e){}
+  const L=waitPend().map(p=>({n:p.n,d:p.d||'',at:Date.now()})); if(L.length){ WAITOK=waitOkMerge(WAITOK,L); waitOkPush(); } waitPaint(); });
 function waitApply(d){ WAIT=d||{}; waitPaint(); }
-async function waitPull(){ if(!REST||!SID) return; try{ const r=await fx(`/rest/v1/sch_items?store_id=eq.${SID}&kind=eq.cfg&id=eq.naver_wait&select=data`); if(!r.ok) return; const a=await r.json(); waitApply(a[0]&&a[0].data); }catch(e){} }
+async function waitPull(){ if(!REST||!SID) return; try{ const r=await fx(`/rest/v1/sch_items?store_id=eq.${SID}&kind=eq.cfg&id=in.(naver_wait,naver_wait_ok)&select=id,data`); if(!r.ok) return; const a=await r.json(), g=k=>(a.find(x=>x.id===k)||{}).data; waitOkApply(g('naver_wait_ok')); waitApply(g('naver_wait')); }catch(e){} }
 // 서버 동기화: 가장 늦게 누른 기록이 이김. 요청은 시작할 때·탭 다시 볼 때·실시간 알림 때만
 // 교체 기록(2026-10-25 사용자: 누가 언제 눌렀는지) — 최근 3개, 서버 data.hist=[{at:뺀 시각,by:누가,t:누른 시각}]
 const BATT_HIST='ilpum-battery-hist';
@@ -2214,7 +2224,7 @@ function rtConnect(){
   ws.onmessage=e=>{
     let m; try{ m=JSON.parse(e.data); }catch(x){ return; }
     if(m.event==='phx_reply'&&m.topic===topic){ rtSet(m.payload&&m.payload.status==='ok'); if(rtOk){ rtWait=1000; pullDay(ui.date); battPull(); waitPull(); wlPull(); } return; }     // 연결되면 한 번 맞춰 봄
-    if(m.event==='postgres_changes'){ const dd=m.payload&&m.payload.data; const rec=dd&&(dd.record||dd.old_record); if(dd&&dd.table==='sch_items'){ if(rec&&rec.kind==='cfg'&&rec.id==='battery'&&dd.record&&dd.record.data) battApply(dd.record.data.at,dd.record.data.hist); if(rec&&rec.kind==='cfg'&&rec.id==='naver_wait'&&dd.record) waitApply(dd.record.data); if(rec&&rec.kind==='cfg'&&rec.id==='waitlist'&&dd.record) wlApply(dd.record.data); return; } const d=rec&&rec.id; if(d&&(d===ui.date||days[d])) pullDay(d); return; }
+    if(m.event==='postgres_changes'){ const dd=m.payload&&m.payload.data; const rec=dd&&(dd.record||dd.old_record); if(dd&&dd.table==='sch_items'){ if(rec&&rec.kind==='cfg'&&rec.id==='battery'&&dd.record&&dd.record.data) battApply(dd.record.data.at,dd.record.data.hist); if(rec&&rec.kind==='cfg'&&rec.id==='naver_wait'&&dd.record) waitApply(dd.record.data); if(rec&&rec.kind==='cfg'&&rec.id==='naver_wait_ok'&&dd.record) waitOkApply(dd.record.data); if(rec&&rec.kind==='cfg'&&rec.id==='waitlist'&&dd.record) wlApply(dd.record.data); return; } const d=rec&&rec.id; if(d&&(d===ui.date||days[d])) pullDay(d); return; }
     if(m.event==='phx_error'||m.event==='phx_close'||(m.event==='system'&&m.payload&&m.payload.status==='error')) rtSet(false); };
   ws.onclose=()=>{ rtSet(false); rtWs=null; clearInterval(rtBeat); clearInterval(rtTok); setTimeout(rtConnect,rtWait); rtWait=Math.min(rtWait*2,300000); };
   ws.onerror=()=>{ try{ ws.close(); }catch(e){} };

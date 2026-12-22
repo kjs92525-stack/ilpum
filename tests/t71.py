@@ -18,8 +18,9 @@ async def handler(r):
   J=lambda o,st=200: r.fulfill(status=st,content_type='application/json',body=json.dumps(o))
   if '/rpc/sch_my_stores' in u: return await J([{"id":F1,"name":"유천점","is_hq":False,"role":"owner","can_pay":True}])
   if '/rest/v1/sch_items' in u and r.request.method=='POST':
+    if 'naver_wait_ok' in r.request.post_data: SRV['ok']=json.loads(r.request.post_data)['data']; return await J([])
     SRV['posts'].append(json.loads(r.request.post_data)); SRV['batt']=SRV['posts'][-1]['data']['at']; SRV['data']=SRV['posts'][-1]['data']; return await J([])
-  if '/rest/v1/sch_items' in u and 'id=eq.naver_wait' in u: return await J([{"data":SRV['wait']}] if SRV.get('wait') else [])
+  if '/rest/v1/sch_items' in u and 'naver_wait_ok' in u: return await J([{"id":k,"data":SRV[s]} for k,s in (('naver_wait','wait'),('naver_wait_ok','ok')) if SRV.get(s)])
   if '/rest/v1/sch_items' in u and 'id=eq.battery' in u: return await J([{"data":SRV.get('data') or {"at":SRV['batt']}}] if SRV['batt'] else [])
   if '/rest/v1/sch_items' in u: return await J([{"data":GRID if MODE['v']=='grid' else FREE}])
   if '/rest/v1/res_days' in u:
@@ -93,7 +94,11 @@ async def main():
     chk('깜빡임(애니메이션)·누를 수 있음', await pg2.evaluate("(()=>{const s=getComputedStyle(document.getElementById('nWait'));return s.animationName!=='none'&&s.pointerEvents!=='none'})()"))
     await pg2.click('#nWait'); await pg2.wait_for_timeout(200)
     chk('누르면 닫힘', not await pg2.is_visible('#nWait'))
-    await pg2.evaluate("waitApply({at:Date.now()-30000,pend:[{n:'홍길동',t:Date.now(),d:''}]})"); chk('닫은 뒤 새 재촉 알림이 오면 다시 뜸', await pg2.is_visible('#nWait'))
+    chk('누른 이름 서버 저장(모든 기기)', [x['n'] for x in (SRV.get('ok') or {}).get('rows',[])]==['홍길동'], SRV.get('ok'))
+    await pg2.evaluate("waitApply({at:Date.now()-30000,pend:[{n:'홍길동',t:Date.now(),d:''}]})"); chk('누른 손님은 재촉 알림이 또 와도 안 뜸', not await pg2.is_visible('#nWait'))
+    await pg2.evaluate("waitApply({at:Date.now()-20000,pend:[{n:'홍길동',t:Date.now(),d:''},{n:'김새로',t:Date.now(),d:''}]})"); chk('다른 손님 신청이면 다시 뜸', await pg2.is_visible('#nWait') and '김새로님' in await pg2.inner_text('#nWait'))
+    await pg2.evaluate("WAITOK=[]")
+    await pg2.evaluate("dayDoc(ds(new Date())).items.push({id:'zz1',name:'배도착',time:'23:59',pp:'2',tables:[],done:true}); waitApply({at:Date.now(),pend:[{n:'배도착',t:Date.now(),d:''}]})"); chk('이미 도착한 손님은 안 뜸', not await pg2.is_visible('#nWait'))
     await pg2.evaluate("waitApply({at:Date.now()-60000,done:Date.now(),pend:[{n:'홍길동',t:Date.now(),d:''}]})"); chk('확정 알림 들어오면 꺼짐', not await pg2.is_visible('#nWait'))
     await pg2.evaluate("waitApply({at:Date.now()-20*60000,pend:[{n:'홍길동',t:Date.now(),d:''}]})"); chk('15분 지나면 꺼짐', not await pg2.is_visible('#nWait'))
     await pg2.evaluate("waitApply({at:Date.now(),pend:[{n:'홍길동',t:Date.now(),d:''}]})"); chk('새 재촉 알림이 오면 보임', await pg2.is_visible('#nWait'))
