@@ -197,7 +197,7 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ TAB=b.datas
 $('#reload').onclick=()=>load();
 $('#cfgBtn').onclick=()=>smsSetup();
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&SID&&Date.now()-loadedAt>60000) load(); });
-function needLogin(){ $('#main').innerHTML=`<div class="msg"><b>로그인이 필요해요</b><br>이 폰에서 <a href="index.html">통합관리</a>에 한 번 로그인(자동 로그인)한 뒤 다시 열어 주세요.</div>`; setSt(''); }
+/*LOGINCORE*/
 (async function boot(){
   if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('callin-sw.js',{scope:'deposit'}); }catch(e){} }   // 앱 설치용(아무것도 저장 안 함, 범위는 이 페이지만)
   if(!readSes()) return needLogin();

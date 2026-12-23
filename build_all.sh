@@ -20,6 +20,7 @@ for src,dst in [('src/reserve/reserve.html','dist/reserve.html'),('src/order/ord
     if '/*PARSECORE*/' in s:   # 전화 예약 앱: 예약관리의 문자 해석기(fmtPhone·parseResText)를 그대로 가져옴(서버 naver-notify 와 같은 구간)
         r=open('src/reserve/reserve.html',encoding='utf-8').read(); f=r.index('function fmtPhone('); g=r.index('\n}\n',f)+3; a=r.index('function parseResText('); b=r.index('// 빈 테이블 추천',a)
         s=s.replace('/*PARSECORE*/',r[f:g]+'\n'+r[a:b])
+    if '/*LOGINCORE*/' in s: s=s.replace('/*LOGINCORE*/',open('src/deposit/login-core.js',encoding='utf-8').read())   # 폰 앱 안에서 바로 로그인
     import datetime as _dt; s=s.replace('/*BUILD*/',(_dt.datetime.utcnow()+_dt.timedelta(hours=9)).strftime('%m%d-%H%M'))
     s=s.replace('/*OLDKEY*/',k.get('old','')).replace('/*NEWKEY*/',k['new']).replace('/*ORDKEY*/',k.get('ord','/*ORDKEY*/')).replace('/*YCKEY*/',k.get('yc',''))
     open(dst,'w',encoding='utf-8').write(s)

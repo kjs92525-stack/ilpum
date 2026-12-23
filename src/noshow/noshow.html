@@ -173,7 +173,7 @@ $('#cfgBtn').onclick=()=>smsSetup();
 ['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{ const idle=Date.now()-lastTouch>600000; lastTouch=Date.now(); if(idle&&SID) load(); },{passive:true}));
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&SID&&Date.now()-loadedAt>30000) load(); });
 setInterval(()=>{ if(!SID||document.hidden) return; if(todayStr()!==DAY) return load(); if(Date.now()-lastTouch<600000&&Date.now()-loadedAt>=60000) load(); else render(); },30000);   // '○분 지남'은 30초마다 다시 그림, 서버는 1분마다(10분 손 안 대면 멈춤)
-function needLogin(){ $('#main').innerHTML=`<div class="msg"><b>로그인이 필요해요</b><br>이 폰에서 <a href="index.html">통합관리</a>에 한 번 로그인(자동 로그인)한 뒤 다시 열어 주세요.</div>`; setSt(''); }
+/*LOGINCORE*/
 (async function boot(){
   if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('callin-sw.js',{scope:'noshow'}); }catch(e){} }   // 앱 설치용(아무것도 저장 안 함, 범위는 이 페이지만)
   if(!readSes()) return needLogin();

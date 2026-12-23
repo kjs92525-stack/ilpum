@@ -155,7 +155,7 @@ function done(it,d){ const dt=new Date(d+'T00:00');
   $('#main').innerHTML=`<div class="card"><p style="font-size:18px;font-weight:800;margin:0 0 8px">✓ 예약을 저장했어요</p><p style="margin:0 0 12px;line-height:1.6">${esc(dt.getMonth()+1)}월 ${esc(dt.getDate())}일(${DOW[dt.getDay()]}) ${esc(it.time)} · ${esc(it.name)} · ${esc(it.pp)}명${it.tables.length?' · '+esc(it.tables.join(' ')):' · 테이블은 예약관리에서 정해 주세요'}</p>
     <a class="save" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="callin.html">새 전화 예약</a></div>`;
   history.replaceState(null,'','callin.html'); }
-function needLogin(){ $('#main').innerHTML=`<div class="msg"><b>로그인이 필요해요</b><br>이 폰에서 <a href="index.html">통합관리</a>에 한 번 로그인(자동 로그인)한 뒤 다시 공유해 주세요.</div>`; }
+/*LOGINCORE*/
 (async function boot(){
   if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('callin-sw.js',{scope:'callin'}); }catch(e){} }
   if(!readSes()) return needLogin();
