@@ -1806,7 +1806,8 @@ function battApply(t,hist){ if(Array.isArray(hist)) battSetHist(hist); t=+t||0; 
    서버(sch_items cfg 'waitlist', 매장별)에 저장 → 다른 컴퓨터도 같이 보고 실시간으로 바뀜. 날짜가 바뀌면 1번부터 새로 */
 const WL={date:'',rows:[],timer:null,open:(()=>{ try{ return localStorage.getItem('ilpum-wl-open')==='1'; }catch(e){ return false; } })()};
 function wlToday(){ return todayStr(); }
-function wlNorm(d){ return d&&d.date===wlToday()&&Array.isArray(d.rows)?d.rows.map(r=>({t:String(r.t||''),p:String(r.p||''),done:!!r.done})):[]; }
+function wlNorm(d){ return d&&d.date===wlToday()&&Array.isArray(d.rows)?d.rows.map(r=>({t:String(r.t||''),p:String(r.p||''),done:!!r.done,...(r.done&&+r.x?{x:+r.x}:{})})):[]; }
+const wlSet=(r,v)=>{ r.done=v; if(v) r.x=Date.now(); else delete r.x; };   // x: 입장 시각 — Alt+Z 가 가장 최근 입장부터 되돌림(가로 줄과 같이 씀)
 function wlLive(){ return WL.rows.filter(r=>(r.t||r.p)&&!r.done).length; }
 function wlBtnPaint(){ const b=document.getElementById('wlBtn'); if(!b) return; b.setAttribute('aria-pressed',String(WL.open)); const n=wlLive(); b.innerHTML='웨이팅'+(n?`<span class="wln">${n}</span>`:''); }
 function wlPos(){ const pad=document.getElementById('wlPad'); if(!pad) return; const h=document.querySelector('body>header'); pad.style.setProperty('--wl-top',((h?h.getBoundingClientRect().bottom:60)+8)+'px'); }
@@ -1821,7 +1822,7 @@ function wlRender(keepFocus){
   pad.innerHTML=`<div class="wlh">웨이팅 <small>${wlLive()?`대기 ${wlLive()}팀`:'대기 없음'}</small><span class="sp"></span><a class="wlbar" href="waitbar.html" target="ilpum-waitbar" title="포스 위에 가로로 길게 띄우는 웨이팅 줄 (항상 위)">가로 줄 ↗</a><button class="wlx" data-wl="close" title="웨이팅표 닫기" aria-label="웨이팅표 닫기">✕</button></div>
     <div class="wlbody"><div class="wlhead"><span>번호</span><span>테이블</span><span>인원</span></div>
     ${rows.map((r,i)=>`<div class="wlr${r.done?' done':''}${r.blank?' empty':''}"><button class="wlno" data-wl="done" data-i="${i}" ${r.blank?'tabindex="-1" disabled':''} title="${r.done?'줄 긋기 취소':'입장했으면 눌러서 줄 긋기 (Alt+Q)'}" aria-label="${i+1}번 ${r.done?'입장 완료 취소':'입장 완료'}"${i>=99?' style="font-size:11.5px"':''}>${i+1}</button><input data-i="${i}" data-k="t" value="${esc(r.t)}" placeholder="${r.blank?'테이블':''}" autocomplete="off" aria-label="${i+1}번 테이블"><input data-i="${i}" data-k="p" value="${esc(r.p)}" placeholder="${r.blank?'인원':''}" autocomplete="off" aria-label="${i+1}번 인원"></div>`).join('')}</div>
-    <div class="wlf"><span class="wlk">Alt+W 열기·닫기 · Alt+Q 입장 완료</span>${WL.rows.some(r=>!r.t&&!r.p&&!r.done)?`<button data-wl="gap" title="중간에 비어 있는 줄을 없애고 번호를 당겨요">빈 줄 없애기</button>`:''}<button data-wl="clear" title="오늘 웨이팅을 모두 지우고 1번부터">전부 지우기</button></div>`;
+    <div class="wlf"><span class="wlk">Alt+W 열기·닫기 · Alt+Q 입장 완료 · Alt+Z 되돌리기</span>${WL.rows.some(r=>!r.t&&!r.p&&!r.done)?`<button data-wl="gap" title="중간에 비어 있는 줄을 없애고 번호를 당겨요">빈 줄 없애기</button>`:''}<button data-wl="clear" title="오늘 웨이팅을 모두 지우고 1번부터">전부 지우기</button></div>`;
   const body=pad.querySelector('.wlbody'); if(st!=null) body.scrollTop=st;
   if(f){ const el=pad.querySelector(`input[data-i="${f.i}"][data-k="${f.k}"]`); if(el){ el.focus({preventScroll:true}); try{ el.setSelectionRange(f.s,f.s); }catch(e){} el.scrollIntoView({block:'nearest'}); } }
 }
@@ -1839,7 +1840,7 @@ function wlOnKey(e){ const el=e.target; if(e.key!=='Enter'||!el.matches('input[d
   const i=+el.dataset.i, k=el.dataset.k, nx=k==='t'?document.querySelector(`#wlPad input[data-i="${i}"][data-k="p"]`):document.querySelector(`#wlPad input[data-i="${i+1}"][data-k="t"]`); if(nx) nx.focus(); }
 function wlOnClick(e){ const b=e.target.closest('[data-wl]'); if(!b) return; const a=b.dataset.wl;
   if(a==='close') return wlToggle(false);
-  if(a==='done'){ const r=WL.rows[+b.dataset.i]; if(!r) return; r.done=!r.done; wlRender(); wlSave(true); return; }
+  if(a==='done'){ const r=WL.rows[+b.dataset.i]; if(!r) return; wlSet(r,!r.done); wlRender(); wlSave(true); return; }
   if(a==='gap'){ const n=WL.rows.filter(r=>!r.t&&!r.p&&!r.done).length; if(!n) return; WL.rows=WL.rows.filter(r=>r.t||r.p||r.done); wlRender(); wlSave(true); return; }   // 빈 줄 없애기(2026-12-21 사용자, 예약관리 웨이팅표에서만)
   if(a==='clear'){ if(!WL.rows.length) return; if(!confirm('오늘 웨이팅을 모두 지우고 1번부터 다시 시작할까요?')) return; WL.rows=[]; WL.date=wlToday(); wlRender(); wlSave(true); } }
 function wlToggle(v){ WL.open=v==null?!WL.open:!!v; try{ localStorage.setItem('ilpum-wl-open',WL.open?'1':'0'); }catch(e){} wlRender(); if(WL.open){ wlPull(); setTimeout(()=>{ const b=document.querySelector('#wlPad .wlbody'); if(b) b.scrollTop=b.scrollHeight; const el=document.querySelector('#wlPad .wlr.empty input'); if(el&&innerWidth>700) el.focus({preventScroll:true}); },0); } }   // 열면 맨 아래(새로 쓸 칸)
@@ -1856,11 +1857,15 @@ document.getElementById('wlBtn').addEventListener('click',()=>wlToggle());
 function wlEnter(){ const a=document.activeElement, pad=document.getElementById('wlPad'); let i=a&&pad&&pad.contains(a)&&a.dataset.i!=null?+a.dataset.i:-1;
   if(!(WL.rows[i]&&(WL.rows[i].t||WL.rows[i].p))) i=WL.rows.findIndex(r=>(r.t||r.p)&&!r.done);
   if(i<0||!WL.rows[i]){ toast('입장할 대기가 없어요'); return; }
-  const r=WL.rows[i]; r.done=!r.done; if(!WL.open) wlToggle(true); else wlRender(true); wlSave(true);
-  toast(r.done?`${i+1}번${r.t?' '+r.t:''} 입장 완료 · 번호를 누르면 취소`:`${i+1}번 입장 완료 취소`); }
+  const r=WL.rows[i]; wlSet(r,!r.done); if(!WL.open) wlToggle(true); else wlRender(true); wlSave(true);
+  toast(r.done?`${i+1}번${r.t?' '+r.t:''} 입장 완료 · Alt+Z 되돌리기`:`${i+1}번 입장 완료 취소`); }
+// Alt+Z = 가장 최근 입장부터 하나씩 되돌리기(2026-12-26 사용자: 웨이팅에 알트z 가 안 됨). 가로 줄·다른 컴퓨터에서 누른 입장도 됨
+function wlUndo(){ let i=-1; WL.rows.forEach((r,k)=>{ if(r.done&&r.x&&(i<0||r.x>=WL.rows[i].x)) i=k; }); if(i<0){ toast('되돌릴 입장이 없어요'); return; }
+  const r=WL.rows[i]; wlSet(r,false); wlRender(true); wlSave(true); toast(`${i+1}번${r.t?' '+r.t:''} 입장 되돌림`); }
 document.addEventListener('keydown',e=>{ if(!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.repeat) return;
   if(e.code==='KeyW'){ e.preventDefault(); wlToggle(); }
-  else if(e.code==='KeyQ'){ e.preventDefault(); wlEnter(); } });
+  else if(e.code==='KeyQ'){ e.preventDefault(); wlEnter(); }
+  else if(e.code==='KeyZ'){ e.preventDefault(); wlUndo(); } });
 // 날짜가 바뀌면 자동으로 비움(2026-12-20 사용자) — 켜 둔 채 자정을 넘겨도. 1분마다 이 기기 시계만 확인(서버 요청 없음)
 setInterval(()=>{ if(WL.date&&WL.date!==wlToday()){ WL.date=wlToday(); WL.rows=[]; wlRender(); } },60000);
 addEventListener('resize',wlPos);

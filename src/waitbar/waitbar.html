@@ -82,7 +82,7 @@ const ds=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const todayStr=()=>ds(new Date());
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const INAPP=/[?&]app=1/.test(location.search)&&!!(window.chrome&&window.chrome.webview);   // 윈도우 프로그램(ilpum-waitbar.exe) 안
-let ROOT=document, SID='', ROWS=[], DATE='', saving=Promise.resolve(), undoT=null, EDIT=null, UNDO=[];   // EDIT: 빠진 칸 채우는 중인 번호 · UNDO: 입장 되돌리기 목록(여러 번)
+let ROOT=document, SID='', ROWS=[], DATE='', saving=Promise.resolve(), undoT=null, EDIT=null;   // EDIT: 빠진 칸 채우는 중인 번호 · UNDO: 입장 되돌리기 목록(여러 번)
 const $=s=>ROOT.querySelector(s);
 // ---- 로그인(통합관리와 같은 자동 로그인 토큰) ----
 const readConf=()=>{ try{ return JSON.parse(localStorage.getItem(CONF_KEY))||{}; }catch(e){ return {}; } };
@@ -103,8 +103,10 @@ async function fx(path,opt,retry=true){
 }
 // 예약관리 웨이팅표와 같은 규칙: 테이블 숫자 뒤 T 자동, 날짜 바뀌면 비움
 const wlT=v=>String(v||'').replace(/(^|[^0-9A-Za-z가-힣])(\d{1,3})(?![0-9A-Za-z가-힣])/g,'$1$2T');
-const norm=d=>d&&d.date===todayStr()&&Array.isArray(d.rows)?d.rows.map(r=>({t:String(r.t||''),p:String(r.p||''),done:!!r.done})):[];
-function render(){
+const norm=d=>d&&d.date===todayStr()&&Array.isArray(d.rows)?d.rows.map(r=>({t:String(r.t||''),p:String(r.p||''),done:!!r.done,...(r.done&&+r.x?{x:+r.x}:{})})):[];
+// 되돌릴 수 있는 입장(입장 시각 x 순) — 예약관리 웨이팅표에서 누른 것·프로그램을 껐다 켠 것도 포함
+const undoList=()=>ROWS.map((r,i)=>({r,i})).filter(o=>o.r.done&&o.r.x).sort((a,b)=>a.r.x-b.r.x||a.i-b.i).map(o=>o.i);
+function render(){ undoMini();
   if(DATE!==todayStr()){ DATE=todayStr(); ROWS=[]; }
   const wait=ROWS.map((r,i)=>({...r,i})).filter(r=>(r.t||r.p)&&!r.done);
   $('#cnt').textContent=wait.length+'팀';
@@ -126,11 +128,11 @@ function add(){ const t=wlT($('#inT').value.trim()), p=$('#inP').value.trim().re
   ROWS=[...ROWS,{t,p,done:false}]; render(); change(rows=>[...rows,{t,p,done:false}]); }
 function editOn(i){ const r=ROWS[i]; if(!r) return; EDIT=i; $('#inT').value=r.t||''; $('#inP').value=r.p||''; $('#addBtn').textContent=`${i+1}번 저장`; render(); const f=!r.t?$('#inT'):$('#inP'); f.focus(); f.select(); }
 function editOff(){ EDIT=null; const b=$('#addBtn'); if(b) b.textContent='추가'; }
-function enter(i){ const r=ROWS[i]; if(!r) return; r.done=true; UNDO.push(i); if(UNDO.length>30) UNDO.shift(); render(); change(rows=>{ if(rows[i]) rows[i].done=true; return rows; }); undoShow(`${i+1}번 ${r.t||''} 입장`); }
-function undoMini(){ const b=$('#undoMini'); if(b){ b.hidden=!UNDO.length; b.title=UNDO.length?`${ROWS[UNDO[UNDO.length-1]]?UNDO[UNDO.length-1]+1+'번 ':''}입장 되돌리기 (Alt+Z)${UNDO.length>1?` · ${UNDO.length}개`:''}`:''; } }
-function undoShow(txt){ undoMini(); $('#undoTxt').textContent=txt+(UNDO.length>1?` (되돌릴 것 ${UNDO.length}개)`:''); $('#undo').style.display='flex'; clearTimeout(undoT); undoT=setTimeout(()=>{ $('#undo').style.display='none'; },8000); }
-function undo(){ const i=UNDO.pop(); undoMini(); if(i==null){ $('#undo').style.display='none'; return; } if(ROWS[i]){ ROWS[i].done=false; render(); } change(rows=>{ if(rows[i]) rows[i].done=false; return rows; });   // 가장 최근 입장부터 하나씩(여러 번 가능)
-  if(UNDO.length) undoShow(`${i+1}번 되돌림`); else { $('#undoTxt').textContent=`${i+1}번 되돌림`; clearTimeout(undoT); undoT=setTimeout(()=>{ $('#undo').style.display='none'; },2500); } }
+function enter(i){ const r=ROWS[i]; if(!r) return; const x=Date.now(); r.done=true; r.x=x; render(); change(rows=>{ if(rows[i]){ rows[i].done=true; rows[i].x=x; } return rows; }); undoShow(`${i+1}번 ${r.t||''} 입장`); }
+function undoMini(){ const UNDO=undoList(), b=$('#undoMini'); if(b){ b.hidden=!UNDO.length; b.title=UNDO.length?`${ROWS[UNDO[UNDO.length-1]]?UNDO[UNDO.length-1]+1+'번 ':''}입장 되돌리기 (Alt+Z)${UNDO.length>1?` · ${UNDO.length}개`:''}`:''; } }
+function undoShow(txt){ const UNDO=undoList(); undoMini(); $('#undoTxt').textContent=txt+(UNDO.length>1?` (되돌릴 것 ${UNDO.length}개)`:''); $('#undo').style.display='flex'; clearTimeout(undoT); undoT=setTimeout(()=>{ $('#undo').style.display='none'; },8000); }
+function undo(){ const i=undoList().pop(); if(i==null){ undoMini(); $('#undo').style.display='none'; return; } const x=ROWS[i].x; ROWS[i].done=false; delete ROWS[i].x; render(); change(rows=>{ const r=rows.find(r=>r.done&&r.x===x)||rows[i]; if(r){ r.done=false; delete r.x; } return rows; });   // 가장 최근 입장부터 하나씩(여러 번 가능)
+  if(undoList().length) undoShow(`${i+1}번 되돌림`); else { $('#undoTxt').textContent=`${i+1}번 되돌림`; clearTimeout(undoT); undoT=setTimeout(()=>{ $('#undo').style.display='none'; },2500); } }
 function onKey(e){ if(!e.altKey||e.ctrlKey||e.metaKey||e.repeat) return;
   if(e.code==='KeyQ'){ e.preventDefault(); const i=ROWS.findIndex(r=>(r.t||r.p)&&!r.done); if(i>=0) enter(i); }
   else if(e.code==='KeyW'){ e.preventDefault(); const el=$('#inT'); if(el){ el.focus(); el.select(); } }
