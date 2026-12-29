@@ -766,7 +766,7 @@ const Remote={
       if(latest && this.ses && latest.access_token!==this.ses.access_token && (latest.expires_at||0)*1000>Date.now()+60000){ this.ses=latest; return; }
       const rt=(latest&&latest.refresh_token)||this.ses.refresh_token;
       const r=await fetch(this.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:this.H(false),body:JSON.stringify({refresh_token:rt})});
-      const j=await r.json().catch(()=>({})); if(!r.ok){ this.forget(); throw Object.assign(new Error('다시 로그인해 주세요'),{auth:true}); }
+      const j=await r.json().catch(()=>({})); if(!r.ok){ if(r.status>=500||r.status===429) throw new Error('서버가 잠시 응답하지 않아요'); this.forget(); throw Object.assign(new Error('다시 로그인해 주세요'),{auth:true}); }   // 서버가 잠깐 아픈 건 로그아웃이 아님
       this.ses=j; this.persist();
     };
     return navigator.locks?navigator.locks.request('ilpum-refresh',run):run();
@@ -784,8 +784,14 @@ const Remote={
     const rows=await this.fetchJ('/rest/v1/rpc/sch_my_stores',{method:'POST',body:'{}'});
     return rows.map(r=>({id:r.id,name:r.name,isHq:!!r.is_hq,role:r.role||null,pay:!!r.can_pay,staffId:r.staff_id||null}));
   },
-  async items(sid){ const rows=await this.fetchJ(`/rest/v1/sch_items?select=kind,id,data,deleted,updated_at&store_id=eq.${encodeURIComponent(sid)}&deleted=eq.false&id=not.like.calc:*&kind=neq.site`);
-    const out={}; let last=''; rows.forEach(r=>{ (out[r.kind]=out[r.kind]||{})[r.id]=r.data; if(r.updated_at>last) last=r.updated_at; }); this.last=last||new Date(0).toISOString(); return out; },
+  // 서버는 한 번에 1000줄까지만 줌 → 끝까지 나눠 받음(2026-12-29 사용자: 바꿔도 폰에는 그대로 — 자료가 1000줄을 넘으면 나머지가 말없이 빠졌음). 10줄씩 겹쳐 받아 도중에 지워져도 안 빠짐
+  async items(sid){ const out={}; let last='';
+    for(let from=0;;from+=990){
+      const rows=await this.fetchJ(`/rest/v1/sch_items?select=kind,id,data,deleted,updated_at&store_id=eq.${encodeURIComponent(sid)}&deleted=eq.false&id=not.like.calc:*&kind=neq.site&order=kind,id&limit=1000&offset=${from}`)||[];
+      rows.forEach(r=>{ (out[r.kind]=out[r.kind]||{})[r.id]=r.data; if(r.updated_at>last) last=r.updated_at; });
+      if(rows.length<1000) break; }
+    // 나눠 받는 사이에 바뀐 것도 첫 확인 때 다시 받도록 1분 겹침
+    this.last=last?new Date(Date.parse(last)-60000).toISOString():new Date(0).toISOString(); return out; },
   async since(sid){ const rows=await this.fetchJ(`/rest/v1/sch_items?select=kind,id,data,deleted,updated_at&store_id=eq.${encodeURIComponent(sid)}&id=not.like.calc:*&kind=neq.site&updated_at=gt.${encodeURIComponent(this.last)}&order=updated_at`);
     rows.forEach(r=>{ if(r.updated_at>this.last) this.last=r.updated_at; }); return rows; },
   async putMany(batch){
@@ -1088,6 +1094,7 @@ async function poll(force){
   if(APP.be!==Remote||!APP.sid||document.hidden||pending.size||writing||Date.now()<pollNextAt) return;
   try{ if(window.frameElement&&window.frameElement.hidden) return; }catch(e){}      // 통합 틀에서 가려진 창은 쉼
   if(!force&&!rtOk&&Date.now()-lastActive>IDLE_MS) return;                            // 실시간이 안 될 때만: 10분 동안 아무도 안 만졌으면 쉼
+  if(!Remote.ses&&!APP.open){ rtStop(); renderLogin(); return; }                       // 로그인이 풀렸는데 옛 근무표를 그대로 보여 주지 않게
   try{ lastPollAt=Date.now(); const rows=await APP.be.since(APP.sid); pollFails=0; if(!rows||!rows.length) return;
     const D=APP.D; rows.forEach(r=>{ const data=r.deleted?null:r.data;
       if(r.kind==='cfg'){ if(r.id==='store'&&data) D.store=Object.assign(defStore(),data); if(r.id==='positions'&&data) D.positions=cleanPositions(data); return; }

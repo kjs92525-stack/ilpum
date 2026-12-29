@@ -581,7 +581,7 @@ async function loadDash(manual){
         if(!st) throw new Error('매장을 찾지 못했어요');
         let items;
         if(!manual&&dashItems&&dashItems.sid===st.id&&Date.now()-dashItems.at<1800000) items=dashItems.items;
-        else{ const rows=await sget(NEW,`/rest/v1/sch_items?store_id=eq.${st.id}&deleted=eq.false&id=not.like.calc:*&kind=neq.site&select=kind,id,data`,{token:tk}); items={}; rows.forEach(r=>(items[r.kind]=items[r.kind]||{})[r.id]=r.data); dashItems={sid:st.id,at:Date.now(),items}; }
+        else{ const rows=[]; for(let from=0;;from+=990){ const pg=await sget(NEW,`/rest/v1/sch_items?store_id=eq.${st.id}&deleted=eq.false&id=not.like.calc:*&kind=neq.site&select=kind,id,data&order=kind,id&limit=1000&offset=${from}`,{token:tk}); rows.push(...pg); if(pg.length<1000) break; }   /* 1000줄 넘어도 전부 */ items={}; rows.forEach(r=>(items[r.kind]=items[r.kind]||{})[r.id]=r.data); dashItems={sid:st.id,at:Date.now(),items}; }
         const D=buildD(items,st.name); out.staff={D,R:resolve(D,now),name:st.name};
       }catch(e){ out.staffErr=e.message; } })()
   ]);
