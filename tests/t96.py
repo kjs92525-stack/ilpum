@@ -171,6 +171,14 @@ async def main():
     await tell('이영희 전화 걸어줘',500); chk('이름만',await tl()=='tel:01011112222')
     CFG['calls']={'rows':[{'n':'01077778888','t':int(__import__('datetime').datetime.fromisoformat('2027-01-05T17:28:00+09:00').timestamp()*1000)}]}; await tell('방금 온 번호로 전화할게',500); chk('방금 온 번호로 전화',await tl()=='tel:01077778888',await TX())
     x=await tell('모레 일곱 시 정형돈 세 명 방금 온 번호로 해줘',500); chk('예약 말은 예약으로','정형돈' in x and '010-7777-8888' in x,x); await pg.click('#hm'); chk('오류 없음 5',not pg.errs,pg.errs)
+    # 12) 비슷한 이름
+    DB[M]['data']['items']+=[I('n1','표혜령','18:30','4',['14'],phone='010-5555-1111'),I('n2','곽휘웅','12:00','3',['15'],phone='010-5555-2222'),I('n3','박지민','18:00','2',['16']),I('n4','박재민','18:30','2',['17'])]; DB[M]['rev']+=1; await pg.reload(); await pg.wait_for_selector('.qk')
+    R=await pg.evaluate("[['김철수','김절수'],['표혜령','표혜영'],['곽휘웅','곽희웅'],['김철수','박민호'],['이영희','이용희']].map(([a,b])=>nameD(a,b))"); chk('발음 거리',R[0]<=1 and R[1]<=1 and R[2]<=1 and R[3]>4 and R[4]<=1,R)
+    x=await tell('내일 여섯 시 반 표해영 손님한테 전화할게',500); chk('비슷한 이름은 먼저 물어봄','이 손님인가요' in x and '표혜령' in x and '표해영' in x and not await pg.locator('#telA').count(),x); await shot('v23'); await tell('응',500); chk('응 하면 그 손님',await pg.get_attribute('#telA','href')=='tel:01055551111',await TX())
+    x=await tell('내일 곽희웅 예약 한 시로 바꿔줘',500); chk('바꾸기도 비슷한 이름','곽휘웅' in x and '이 손님인가요' in x,x); await pg.click('[data-p="0"]'); await pg.wait_for_timeout(400); x=await TX(); chk('새 시간은 그대로 이해','12:00' in x and '13:00' in x and '바꿀까요' in x and '인원' not in x,x); await pg.click('#no')
+    x=await tell('내일 박제민 예약 취소해줘',500); chk('비슷한 이름 둘이면 고르기','이 중에 있나요' in x and '박재민' in x and '박지민' in x and x.index('박재민')<x.index('박지민'),x)
+    x=await tell('내일 최불암 예약 취소해줘',500); chk('안 비슷하면 못 찾음','못 찾았어요' in x,x); x=await tell('내일 열두 시 최불암 손님한테 문자 보낼게',500); chk('이름을 못 알아들어도 시간으로 물어봄','곽휘웅' in x and '말한 시간에' in x,x)
+    x=await tell('내일 박지민 예약 취소해줘',500); chk('똑같은 이름이 있으면 바로','취소할까요' in x and '박재민' not in x,x); chk('바뀐 예약 없음',all(not z['tnote'] for z in DB[M]['data']['items'] if z['id'][0]=='n')); chk('오류 없음 6',not pg.errs,pg.errs)
     # 6) 앱 설치 버튼
     async def ins(ua,ini=''):
       ctx=await b.new_context(service_workers='block',viewport={'width':390,'height':844},is_mobile=True,has_touch=True,user_agent=ua,device_scale_factor=2); q=await ctx.new_page(); await ctx.route('**/*',handler); await q.add_init_script(ini) if ini else None; await q.goto('http://localhost:8765/voice.html'); await q.wait_for_selector('#lgF'); return q
