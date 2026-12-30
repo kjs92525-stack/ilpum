@@ -33,7 +33,7 @@ function dwDirty(){
     h.states.splice(++h.at,Infinity,after);
     if(h.at>30){ h.states.shift(); h.at--; }
   }
-  dwAutoSoon(); dwStatus(); dwHistoryButtons();
+  dwAutoSoon(); dwStatus(); dwHistoryButtons(); dwMissSoon();
 }
 function dwCanReplay(step){
   const h=dwHistories.get(dwKey());
@@ -143,6 +143,53 @@ function dwPastePeople(){
   DW.a={r:start,c:0}; DW.b={r:s.rows.length-1,c:s.widths.length-1}; dwDirty(); render();
   toast(`${DW.people.rows.length}명을 추가했어요. 근무 내역을 입력하면 자동 저장돼요.`);
 }
+/* 스케줄엔 있는데 명단에 없는 당일알바 (2026-12-30 사용자: "당일알바 중 이번달 스케줄에 들어갔는데 일용직근로자 당월에 없는 사람 찾는 기능")
+   보고 있는 달의 단기·당일 기록 이름을 그 달 원장 성함과 견줌. 빈자리(???)는 제외. '안 넣어도 돼요'는 그 달 원장의 skip 에 남음 */
+const dwNm=v=>String(v??'').normalize('NFKC').replace(/\([^)]*\)/g,'').replace(/[^가-힣a-zA-Z]/g,'').toLowerCase();
+const dwNameCol=s=>{ const c=(s.rows[0]||[]).findIndex(v=>/^(성함|이름|성명)$/.test(dwNormalize(v))); return c<0?1:c; };
+const dwNear=(a,b)=>a!==b&&Math.min(a.length,b.length)>=2&&(a.includes(b)||b.includes(a)||(a.length===b.length&&a.length>=3&&[...a].filter((ch,i)=>ch!==b[i]).length===1));
+function dwMissing(){
+  const s=dwSheet(),out={list:[],skipped:[],total:0}; if(!s||!DW.sheet) return out;
+  const month=DW.sheet.slice(6),c=dwNameCol(s),have=s.rows.slice(1).map(r=>String(r[c]||'').trim()).filter(Boolean),keys=new Set(have.map(dwNm)),skip=new Set(s.skip||[]),by=new Map();
+  for(const x of Object.values(APP.D.spot||{})){
+    if(!x||x.vac||!String(x.date||'').startsWith(month+'-')) continue; const k=dwNm(x.name); if(!k) continue;
+    const o=by.get(k)||{k,name:String(x.name).trim(),dates:new Set(),pos:{}}; o.dates.add(x.date); if(x.pos) o.pos[x.pos]=(o.pos[x.pos]||0)+1; by.set(k,o);
+  }
+  out.total=by.size;
+  const others=dwSheets().filter(k=>k!==DW.sheet), order=[...others.filter(k=>k<DW.sheet).reverse(),...others.filter(k=>k>DW.sheet)];
+  const staff=new Set(Object.values(APP.D.staff||{}).filter(Boolean).map(x=>dwNm(x.name)));
+  for(const o of by.values()){ if(keys.has(o.k)) continue;
+    o.dates=[...o.dates].sort(); o.pos=(Object.entries(o.pos).sort((a,b)=>b[1]-a[1])[0]||[''])[0]; o.near=have.find(n=>dwNear(dwNm(n),o.k))||''; o.staff=staff.has(o.k);
+    for(const key of order){ const p=DW.drafts.get(APP.sid+'|'+key)||APP.D.pay[key],pc=dwNameCol(p),r=p.rows.findIndex((row,i)=>i>0&&dwNm(row[pc])===o.k); if(r>0){ o.src={key,r}; break; } }
+    (skip.has(o.k)?out.skipped:out.list).push(o); }
+  const sort=(a,b)=>a.dates[0].localeCompare(b.dates[0])||a.name.localeCompare(b.name,'ko'); out.list.sort(sort); out.skipped.sort(sort); return out;
+}
+function dwMissHtml(){
+  const m=dwMissing(),mon=+DW.sheet.slice(-2),dis=DW.busy?'disabled':''; if(!m.total) return '';
+  const day=k=>`${+k.slice(8)}일`, sure=m.list.filter(o=>!o.near).length;   // 비슷한 이름이 있으면 두 번 들어갈 수 있어 '모두 추가'에서 뺌
+  const row=o=>`<li><div class="dw-miss-who"><b>${esc(o.name)}</b><span>${esc(o.pos)}${o.pos?' ':''}${o.dates.length}일 근무: ${o.dates.map(day).join(', ')}</span>${o.near?`<em>명단에 비슷한 이름이 있어요: ${esc(o.near)}</em>`:''}${o.staff?'<em>직원 목록에도 있는 이름이에요</em>':''}${o.src?`<i>${dwLabel(o.src.key)} 명단에 정보가 있어요</i>`:''}</div>
+    <div class="dw-miss-act"><button class="btn sm pri" data-dw="missadd" data-k="${esc(o.k)}" ${dis}>${o.src?'정보 가져와 추가':'이름 추가'}</button><button class="btn sm" data-dw="missskip" data-k="${esc(o.k)}" ${dis}>${o.near?'같은 사람이에요':'안 넣어도 돼요'}</button></div></li>`;
+  return `<div class="dw-miss-top"><p role="status">${m.list.length?`<b>${mon}월 스케줄엔 있는데 명단에 없는 당일알바 ${m.list.length}명</b><span>${m.list.map(o=>esc(o.name)).join(', ')}</span>`:`<b class="ok">${mon}월 당일알바 ${m.total}명을 모두 확인했어요</b>`}</p>${m.list.length||m.skipped.length?`<button class="btn" data-dw="miss" aria-expanded="${!!DW.missOpen}">${DW.missOpen?'접기':m.list.length?'자세히 보기':'뺀 사람 보기'}</button>`:''}</div>
+    ${DW.missOpen?`${m.list.length?`<ul>${m.list.map(row).join('')}</ul>${sure>1?`<button class="btn" data-dw="missall" ${dis}>${sure<m.list.length?'비슷한 이름은 빼고 ':''}${sure}명 모두 추가</button>`:''}`:''}${m.skipped.length?`<div class="dw-miss-skip"><span>안 넣기로 한 사람</span>${m.skipped.map(o=>`<button class="btn sm" data-dw="missback" data-k="${esc(o.k)}" ${dis}>${esc(o.name)} 되돌리기</button>`).join('')}</div>`:''}`:''}`;
+}
+const dwMissCard=()=>{ const h=dwMissHtml(); return `<div class="card dw-miss" id="dw-miss" ${h?'':'hidden'}>${h}</div>`; };
+// 표에서 이름을 고치면 조금 뒤 목록도 새로(바로 바꾸면 누르던 버튼이 사라져 눌리지 않음)
+let dwMissTimer=null;
+function dwMissSoon(){ clearTimeout(dwMissTimer); dwMissTimer=setTimeout(()=>{ const el=$('#dw-miss'); if(!el||!dwSheet()||!canPay()) return; const h=dwMissHtml(); if(h!==el.dwHtml){ el.innerHTML=h; el.dwHtml=h; el.hidden=!h; } },400); }
+function dwMissAdd(list){
+  if(!list.length) return; const s=dwDraft(),nc=dwNameCol(s);
+  while(s.rows.length>1&&s.rows.at(-1).every(v=>!String(v).trim())) s.rows.pop();
+  const start=s.rows.length;
+  for(const o of list){
+    const p=o.src?(DW.drafts.get(APP.sid+'|'+o.src.key)||APP.D.pay[o.src.key]):null;
+    const row=s.widths.map((_,c)=>{ const h=dwNormalize(s.rows[0][c]),from=p&&h&&!/신고금액|근무일|비고|메모/.test(h)?p.rows[0].findIndex(v=>dwNormalize(v)===h):-1; return from<0?'':p.rows[o.src.r][from]||''; });
+    row[nc]=o.name; if(nc!==0&&!row[0]) row[0]=/주방/.test(o.pos)?'주방':/홀/.test(o.pos)?'홀':o.pos; s.rows.push(row);
+  }
+  DW.a={r:start,c:0}; DW.b={r:s.rows.length-1,c:s.widths.length-1}; DW.target=null; dwDirty(); render();
+  $(`.dw-grid td[data-dwr="${start}"][data-dwc="${nc}"]`)?.scrollIntoView({block:'nearest',inline:'nearest'});
+  toast(`${list.length===1?list[0].name+' 님을':list.length+'명을'} 명단 맨 아래에 추가했어요`);
+}
+function dwMissSkip(k,on){ const s=dwDraft(),set=new Set(s.skip||[]); on?set.add(k):set.delete(k); s.skip=[...set]; dwDirty(); render(); }
 function dwFind(){
   const query=dwNormalize(DW.search),hits=[];
   if(query) for(const key of dwSheets().reverse()){
@@ -241,6 +288,7 @@ function vDaily(){
       <button class="btn" data-dw="wide" aria-pressed="${DW.wide}">${DW.wide?'기본 보기':'표 넓게 보기'}</button>
     </div>
     ${dwMonthTools()}
+    ${dwMissCard()}
     <div class="card dw-toolbar">
     <div class="dw-tool-row"><div class="dw-tool-group" role="group" aria-label="범위 선택과 편집"><button class="btn" data-dw="all">전체 선택</button><button class="btn" data-dw="clear">선택 해제</button><button class="btn" data-dw="copy" ${DW.busy||!dwRange()?'disabled':''}>선택 범위 복사</button><button class="btn" data-dw="add" ${DW.busy?'disabled':''}>+ 행 추가</button></div><div class="dw-tool-group dw-view-group"><button class="btn" data-dw="amount" aria-pressed="${DW.hideAmount}">${DW.hideAmount?'신고금액 보이기':'신고금액 숨기기'}</button></div></div>
     <div class="dw-tool-row dw-tool-bottom"><div class="dw-tool-group" role="group" aria-label="사람 복사"><button class="btn" data-dw="copypeople" ${DW.busy||!dwRange()?'disabled':''}>선택한 사람 복사</button><button class="btn" data-dw="pastepeople" ${DW.busy||!DW.people||DW.people.sid!==APP.sid?'disabled':''}>복사한 사람 추가${DW.people?.sid===APP.sid?' ('+DW.people.rows.length+'명)':''}</button></div><div class="dw-save-group"><span id="dw-status" role="status">${DW.busy?'저장 중…':DW.auto.saving?'자동 저장 중…':DW.drafts.has(dwKey())?(DW.auto.fail?'저장 실패 · 잠시 뒤 다시 저장해요':'수정됨 · 곧 자동 저장'):DW.auto.at?`자동 저장됨 ${DW.auto.at}`:'저장됨'}</span>
@@ -539,6 +587,10 @@ document.addEventListener('click',e=>{
     btn.textContent=wide?(DW.wide?'기본 보기':'표 넓게 보기'):(DW.mobileTools?'도구 접기':'검색·월·편집');
     $('.dw-heading').scrollIntoView({block:'nearest'});
   }
+  if(a==='miss'){ DW.missOpen=!DW.missOpen; $('#dw-miss').innerHTML=dwMissHtml(); $('#dw-miss [data-dw="miss"]')?.focus({preventScroll:true}); }
+  if(a==='missall') dwMissAdd(dwMissing().list.filter(o=>!o.near));
+  if(a==='missadd'){ const k=e.target.closest('[data-k]').dataset.k; dwMissAdd(dwMissing().list.filter(o=>o.k===k)); }
+  if(a==='missskip'||a==='missback') dwMissSkip(e.target.closest('[data-k]').dataset.k,a==='missskip');
   if(a==='copypeople') dwCopyPeople();
   if(a==='pastepeople') dwPastePeople();
   if(a==='amount'){ DW.hideAmount=!DW.hideAmount; DW.a=DW.b=null; render(); }
