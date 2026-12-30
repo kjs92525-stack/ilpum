@@ -2696,11 +2696,19 @@ const dwcKinds=rows=>['f','p',...[...new Set(rows.map(x=>dwcKind(x.sh)))].filter
 const dwcRateL=t=>t==='h'?'시급':`${dwcKindL(t.slice(0,-1))} ${t.endsWith('e')?'주말':'평일'}`;
 // 계산에 안 들어간 근무: 명단에 없는 이름 전부
 function dwcOut(sh,P){ const keys=new Set(P.map(p=>p.k)); return [...sh].filter(([k])=>!keys.has(k)).map(([,L])=>({name:L[0].nm||'이름 없음',n:L.length,days:[...new Set(L.map(x=>+x.date.slice(8)))].sort((a,b)=>a-b)})); }
+// 보기용: 총금액이 105만원을 넘으면 뺀 금액을 같이 보여 줌(신고금액 칸에는 늘 실제 총금액이 들어감)
+const DWC_CUT=1050000, dwcOver=t=>t>DWC_CUT?`105만원 빼면 ${won(t-DWC_CUT)}`:'';
+// 확인하면 뺀 금액을 '근무일' 칸에 남겨 명단에서 계속 보이게. 직접 적어 둔 글자·날수는 안 건드림(빈칸·전에 넣은 것·금액만 바꿈)
+function dwcOverCell(r,total){
+  const s=dwSheet(),c=s.rows[0].findIndex(v=>dwNormalize(v)==='근무일'); if(c<0) return false;
+  const old=String(s.rows[r]?.[c]??'').trim(),v=dwcOver(total),mine=/^105만원 빼면/.test(old); if(!(mine||(v&&(!old||dwcNum(old)>=1000)))||old===v) return !!v&&old===v;
+  dwEnsureRow(dwDraft(),r)[c]=v; const td=$(`.dw-grid td[data-dwr="${r}"][data-dwc="${c}"]`); if(td) td.textContent=v; return !!v;
+}
 function dwcListHtml(){
   const s=dwSheet(),sh=dwcShifts(DW.sheet.slice(6)),L=dwcPeople(s).map(p=>{ const c=dwcCalc(p.k,sh); return {...p,c,left:dwcStaffLeft(p.k,c).length}; }),X=dwcOut(sh,L),all=[...sh.values()].reduce((a,x)=>a+x.length,0),xn=X.reduce((a,x)=>a+x.n,0),done=L.filter(p=>dwcState(s,p.r,p.c)[1]==='ok').length;
   return `<div class="dwc-sum"><b>${won(L.reduce((a,p)=>a+p.c.total,0))}</b><span>${L.length}명 중 ${done}명 확인함</span></div>
     <div class="dwc-aud"><b>${dwcMon()}월 스케줄 근무 ${all}건 중 ${all-xn}건이 계산에 들어 있어요</b>${X.length?`<p>명단에 없어서 빠진 근무 ${xn}건: ${X.map(x=>`${esc(x.name)} ${x.days.join('·')}일`).join(' / ')}</p>`:'<p>빠진 근무가 없어요</p>'}</div>
-    <ul class="dwc-list">${L.map(p=>{ const [t,cl]=dwcState(s,p.r,p.c),cell=dwcCell(s,p.r); return `<li><button data-dwc="open" data-r="${p.r}"><span><b>${esc(p.name)}</b> <small>${esc(p.pos)}${dwReportable(s,p.r)?'':' · 신고 불가'}</small><em class="${cl}">${p.c.rows.length?t:'스케줄 기록 없음'}${p.c.miss?` · 금액 없는 날 ${p.c.miss}일`:''}</em>${p.left?`<em class="bad">직원으로 일한 날 ${p.left}일 확인 필요</em>`:''}</span><span class="r"><b>${won(p.c.total)}</b><small>${p.c.days}일${cell?` · 신고금액 ${esc(cell)}`:''}</small></span></button></li>`; }).join('')}</ul>`;
+    <ul class="dwc-list">${L.map(p=>{ const [t,cl]=dwcState(s,p.r,p.c),cell=dwcCell(s,p.r); return `<li><button data-dwc="open" data-r="${p.r}"><span><b>${esc(p.name)}</b> <small>${esc(p.pos)}${dwReportable(s,p.r)?'':' · 신고 불가'}</small><em class="${cl}">${p.c.rows.length?t:'스케줄 기록 없음'}${p.c.miss?` · 금액 없는 날 ${p.c.miss}일`:''}</em>${dwcOver(p.c.total)?`<em class="soft">${dwcOver(p.c.total)}</em>`:''}${p.left?`<em class="bad">직원으로 일한 날 ${p.left}일 확인 필요</em>`:''}</span><span class="r"><b>${won(p.c.total)}</b><small>${p.c.days}일${cell?` · 신고금액 ${esc(cell)}`:''}</small></span></button></li>`; }).join('')}</ul>`;
 }
 /* 달력에서 날짜를 눌러 출근/안 나옴(2026-12-30 사용자: "안나온날 안나옴 하나하나 다 눌러야돼 불편하다"). 빈 날을 누르면 출근 추가, 금액 없는 날은 한 번에 처리 */
 const dwcTurn=(o,x,on)=>{ o.d=o.d||{}; if(!on){ o.d[x.id]={...o.d[x.id],x:1}; return; } const v=o.d[x.id]; if(!v) return; delete v.x; if(!Object.keys(v).length) delete o.d[x.id]; };
@@ -2720,7 +2728,7 @@ function dwcOneHtml(p){
   const s=dwSheet(),c=dwcCalc(p.k,dwcShifts(DW.sheet.slice(6))),R=c.R,found=dwcFound(p.name,c.rows),left=dwcStaffLeft(p.k,c),as=c.rows.filter(x=>x.as),fk=Object.keys(found),cell=dwcCell(s,p.r),today=ds(new Date()),later=c.rows.filter(x=>!x.off&&x.date>today).length,same=dwcPeople(s).filter(x=>x.k===p.k).length;
   const inp=t=>`<input type="text" inputmode="decimal" data-dwc-rate="${t}" value="${R.r[t]?R.r[t].toLocaleString('ko-KR'):''}" placeholder="예: 6.5" aria-label="${dwcRateL(t)} 금액">`;
   return `<button class="btn sm" data-dwc="list">‹ 전체 명단</button>
-    <div class="dwc-sum"><b>${won(c.total)}</b><span>${c.days}일 근무 (종일 ${c.full}, 오후·시간 ${c.pm})</span>${later?`<em class="soft">앞으로 일할 ${later}일도 들어 있어요</em>`:''}${same>1?`<em>명단에 같은 이름이 ${same}줄 있어요</em>`:''}</div>
+    <div class="dwc-sum"><b>${won(c.total)}</b><span>${c.days}일 근무 (종일 ${c.full}, 오후·시간 ${c.pm})</span>${dwcOver(c.total)?`<span>${dwcOver(c.total)}</span>`:''}${later?`<em class="soft">앞으로 일할 ${later}일도 들어 있어요</em>`:''}${same>1?`<em>명단에 같은 이름이 ${same}줄 있어요</em>`:''}</div>
     ${left.length?`<div class="dwc-need"><b>직원으로 일한 날 ${left.length}일이 아직 안 들어갔어요: ${left.map(x=>+x.date.slice(8)+'일').join(', ')}</b><p>${dwNm(left[0].who)!==p.k?`직원 목록의 '${esc(left[0].who)}' 님과 이름이 비슷해요. 다른 사람이면 '안 넣기'를 누르세요. `:''}${left[0].gone?'직원 목록에서 퇴사 처리된 사람이라 예전 스케줄로 찾았어요. 넣은 뒤 실제로 안 나온 날은 달력에서 빼세요.':'직원 스케줄에 있는 날이에요.'}</p><div class="dwc-bulk"><button class="btn" data-dwc="stadd">${left.length}일 넣기</button><button class="btn" data-dwc="stno">안 넣기</button></div></div>`:''}${as.length?`<p class="dwc-none">스케줄에 '${esc([...new Set(as.map(x=>x.as))].join(', '))}'(으)로 적힌 ${as.map(x=>+x.date.slice(8)+'일').join(', ')}도 같은 사람으로 합쳤어요. <button class="btn sm" data-dwc="split">다른 사람이에요</button></p>`:''}${dwcMissHtml(c)}${dwcCalHtml(c)}
     <section class="dwc-rate"><h4>이 사람 금액 설정${R.from?` <small>${dwLabel(R.from)} 설정을 가져왔어요</small>`:''}</h4>
       <table><tr><th></th><th>평일</th><th>주말</th></tr>${dwcKinds(c.rows).map(t=>`<tr><th>${esc(dwcKindL(t))}</th><td>${inp(t+'w')}</td><td>${inp(t+'e')}</td></tr>`).join('')}${c.rows.some(x=>dwcKind(x.sh)[0]==='t')?`<tr><th>시급</th><td>${inp('h')}</td><td class="n">시간으로 적은 날에 금액이 비어 있으면</td></tr>`:''}</table>
@@ -2762,10 +2770,10 @@ function dwcOk(p){
   if(!c.days) return toast('출근한 날이 없어요. 달력에서 날짜를 눌러 넣으세요');
   if(dwcStaffLeft(p.k,c).length){ toast('직원으로 일한 날을 넣을지 먼저 골라주세요'); $('#dBody').scrollTop=0; return; }
   if(c.miss){ toast(`금액 없는 날 ${c.miss}일을 먼저 정해주세요`); $('#dBody').scrollTop=0; return; }
-  const v=c.total.toLocaleString('ko-KR'); dwcEdit(p.k,o=>{ o.ok=c.total; }); dwEnsureRow(dwDraft(),p.r)[ac]=v; dwDirty();
+  const v=c.total.toLocaleString('ko-KR'); dwcEdit(p.k,o=>{ o.ok=c.total; }); dwEnsureRow(dwDraft(),p.r)[ac]=v; const ov=dwcOverCell(p.r,c.total); dwDirty();
   const td=$(`.dw-grid td[data-dwr="${p.r}"][data-dwc="${ac}"]`); if(td) td.textContent=v;
   const s=dwSheet(),sh=dwcShifts(DW.sheet.slice(6)),P=dwcPeople(s),i=P.findIndex(x=>x.r===p.r),nx=[...P.slice(i+1),...P.slice(0,i)].find(x=>{ const y=dwcCalc(x.k,sh); return y.rows.length&&dwcState(s,x.r,y)[1]!=='ok'; });
-  toast(`${p.name} 님 신고금액에 ${v}원을 넣었어요`); DWC.r=nx?nx.r:null; dwcShow(); $('#dBody').scrollTop=0;
+  toast(`${p.name} 님 신고금액에 ${v}원을 넣었어요${ov?` · 근무일 칸에 ${dwcOver(c.total)}`:''}`); DWC.r=nx?nx.r:null; dwcShow(); $('#dBody').scrollTop=0;
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-dwc]'); if(!b||b.tagName!=='BUTTON'||DW.busy||!canPay()||!navAllowed('daily')||!dwSheet()) return; const a=b.dataset.dwc,p=DWC.r!=null?dwcP():null,id=b.dataset.id; clearTimeout(DWC.timer);

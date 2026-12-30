@@ -47,7 +47,7 @@ async def main():
             pg=await ctx.new_page(); pg.errs=[]; pg.on('pageerror',lambda e:pg.errs.append(str(e))); await pg.goto('http://localhost:8765/ilpum-schedule.html?view='+view); await pg.locator('.side,.mbar').first.wait_for(state='attached'); await pg.wait_for_timeout(700); return ctx,pg
         async def run(ctx,pg,ms=4000): await ctx.clock.run_for(ms); await pg.wait_for_timeout(500)
         seed(); pm={'k':'pm'}; T=lambda s,e='': {'k':'t','s':s,'e':e}; reg={'active':True,'type':'regular','off':[],'noSwap':True}
-        putrow('pay','daily:2026-12',sheet('12월',[('주차','주차맨')])); DB[('pay','daily:2026-12')]['data']['rows'][1][4]=''
+        putrow('pay','daily:2026-12',sheet('12월',[('주차','주차맨')])); DB[('pay','daily:2026-12')]['data']['rows'][1][4:6]=['','']
         for q,(n,d,pos,sh) in enumerate([('주차맨','01','주차',pm),('주차맨','02','주차',T('17:00','21:00')),('주차맨','03','주차',T('17:30')),('주차맨','04','주차',T('17:30','22:00')),('주차맨','07','주차',T('17:30','21:00')),('주차맨','08','주차',T('17:30','20:00'))]): putrow('spot',f'p{q}',{'id':f'p{q}','name':n,'date':f'2026-12-{d}','pos':pos,'memo':'','sh':sh})
         putrow('staff','k1',{**reg,'id':'k1','name':'주차직원','pos':'주차','order':0}); putrow('staff','k2',{**reg,'id':'k2','name':'홀직원','pos':'홀','order':1}); putrow('staff','k3',{**reg,'id':'k3','name':'새직원','pos':'홀','order':2,'join':'2027-01-01'})
         putrow('spot','n1',{'id':'n1','name':'새직원','date':'2026-12-20','pos':'홀','memo':''}); putrow('pay','staff:k1',{'k':'hour','v':10000}); putrow('pay','staff:k2',{'k':'hour','v':10000})
@@ -59,6 +59,15 @@ async def main():
         await pg.click('[data-dwc="start"]'); await pg.click('.dwc-list button:has-text("주차맨")'); await pg.wait_for_timeout(300); x=await pg.inner_text('#dBody')
         chk('일용직 계산: 주차 5시반은 모두 한 칸(9시까지), 5시~9시는 오후',sorted(await pg.locator('.dwc-rate tr th:first-child').all_inner_texts())==sorted(['','종일','오후','5시반~8시','5시반~9시','시급']) and '6일 근무' in x,x)
         await pg.fill('[data-dwc-rate="h"]','1.2'); await pg.press('[data-dwc-rate="h"]','Tab'); await pg.wait_for_timeout(300); x=await pg.inner_text('#dBody'); chk('시급 × 9시까지 시간(3.5×3 + 2.5)','156,000원' in x and '1일, 2일' in x,x)
+        chk('105만원 안쪽이면 뺀 금액 안 보임','105만원 빼면' not in x)
+        await pg.fill('[data-dwc-rate="h"]','10'); await pg.press('[data-dwc-rate="h"]','Tab'); await pg.wait_for_timeout(300); x=await pg.inner_text('#dBody'); chk('105만원 뺀 금액(130만-105만)','1,300,000원' in x and '105만원 빼면 250,000원' in x,x)
+        await pg.fill('[data-dwc-rate="pw"]','5'); await pg.press('[data-dwc-rate="pw"]','Tab'); await pg.wait_for_timeout(300)
+        ok=lambda: pg.click('[data-dwc="ok"]'); cells=lambda: pg.evaluate("[dwSheet().rows[1][4],dwSheet().rows[1][5]]"); again=lambda: pg.evaluate("DWC.r=1,dwcShow()")
+        await ok(); await pg.wait_for_timeout(300); v=await cells(); chk('확인: 신고금액은 실제 총금액, 근무일 칸에 뺀 금액 저장',v==['1,400,000','105만원 빼면 350,000원'],v)
+        await pg.wait_for_timeout(2600); v=DB[('pay','daily:2026-12')]['data']['rows'][1][4:6]; chk('서버에도 저장',v==['1,400,000','105만원 빼면 350,000원'],v)
+        await again(); await pg.fill('[data-dwc-rate="h"]','1'); await pg.press('[data-dwc-rate="h"]','Tab'); await pg.wait_for_timeout(300); await ok(); await pg.wait_for_timeout(300); v=await cells(); chk('105만원 안쪽이 되면 근무일 칸 비움',v[1]=='' and v[0]!='1,400,000',v)
+        await pg.evaluate("dwDraft().rows[1][5]='직접 적은 글'"); await again(); await pg.fill('[data-dwc-rate="h"]','10'); await pg.press('[data-dwc-rate="h"]','Tab'); await pg.wait_for_timeout(300); await ok(); await pg.wait_for_timeout(300); v=await cells(); chk('직접 적은 글은 그대로',v==['1,400,000','직접 적은 글'],v)
+        await pg.evaluate("dwcShow&&(DWC.r=null,dwcShow())"); await pg.wait_for_timeout(200); chk('목록에도 뺀 금액','105만원 빼면 350,000원' in await pg.inner_text('#dBody'))
         await pg.evaluate("closeDrawer();dStaff('k3')"); chk('입사일 안내','이 날부터 근무로 나와요' in await pg.inner_text('#dBody')); chk('오류 없음',not pg.errs,pg.errs); await ctx.close()
         # 급여 화면: 같은 엔진으로 불러올 때 주차 시간
         ctx=await b.new_context(timezone_id='Asia/Seoul'); await ctx.route('**/*',handler); pg=await ctx.new_page(); pg.errs=[]; pg.on('pageerror',lambda e:pg.errs.append(str(e))); await pg.goto('http://localhost:8765/pay.html'); await pg.wait_for_timeout(500)
