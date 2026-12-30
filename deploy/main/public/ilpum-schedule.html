@@ -2616,7 +2616,7 @@ window.addEventListener('beforeunload',e=>{ if(DW.drafts.size){ e.preventDefault
 
 /* 일용직 한 달 금액 계산 (2026-12-30 사용자: "한 명씩 눌러서 출근일 다 확인하고 금액설정도, 특정일도 바꿀 수 있게, 총합 1달치" + "내가 확인하면 신고금액란에 들어가게")
    날짜별 금액 순서: 직접 고친 금액 > 스케줄에 적힌 금액(그날 금액·메모 숫자) > 이 사람 금액 설정(종일/오후 × 평일/주말, 시급) > 직원 급여 설정.
-   저장: 그 달 원장 data.calc[이름] = {r:{fw,fe,pw,pe,'t17:30-21:00w',h}, we:[주말로 볼 요일], ig:적힌 금액 무시, d:{날짜:{a:금액|x:1 안 나옴(a·m 과 같이 올 수 있음)|m:근무 종류 f|p|a|t시각 직접 추가한 날}}, nost:직원으로 일한 날 안 넣기로 함, ok:확인한 금액}.
+   저장: 그 달 원장 data.calc[이름] = {r:{fw,fe,pw,pe,'t17:30-21:00w',h}, we:[주말로 볼 요일], ig:적힌 금액 무시, d:{날짜:{a:금액|x:1 안 나옴(a·m 과 같이 올 수 있음)|m:근무 종류 f|p|a|t시각 직접 추가한 날}}, nost:직원으로 일한 날 안 넣기로 함, ok:확인한 실제 총액, beforeSplit:초과액 입력 전 근무일 내용}.
    금액 설정(r)은 이번 달에 없으면 가장 가까운 지난달 것을 씀. 원장과 같은 급여 권한(RLS) 안에서만 저장·표시 */
 const DWC={r:null,down:false,timer:null};
 const dwcKey=o=>dwNm(o);
@@ -2680,7 +2680,19 @@ function dwcCalc(k,shifts){
 }
 const dwcCell=(s,r)=>String(s.rows[r]?.[dwAmountCol(s)]??'').trim();
 const dwcNum=v=>/\d/.test(v)&&!/[^\d,.\s원]/.test(v)?+v.replace(/[^\d]/g,''):null;
-function dwcState(s,r,c){ if(c.own.ok==null) return ['확인 전','']; return dwcNum(dwcCell(s,r))===c.total&&!c.miss?['확인함','ok']:['확인 뒤 금액이 달라졌어요','bad']; }
+const DWC_CUT=1050000;
+const dwcDayCol=s=>s.rows[0].findIndex(v=>dwNormalize(v)==='근무일');
+function dwcSplit(total){
+  const amount=Math.min(total,DWC_CUT);
+  return {amount,over:total-amount};
+}
+function dwcState(s,r,c){
+  if(c.own.ok==null) return ['확인 전',''];
+  const {amount,over}=dwcSplit(c.total);
+  const matches=!c.miss&&c.own.ok===c.total&&dwcNum(dwcCell(s,r))===amount
+    &&(!over||dwcNum(String(s.rows[r][dwcDayCol(s)]??''))===over);
+  return matches?['확인함','ok']:['확인 뒤 금액이 달라졌어요','bad'];
+}
 const dwcPeople=s=>{ const nc=dwNameCol(s); return s.rows.map((row,r)=>({r,name:String(row[nc]||'').trim(),pos:String(row[0]||'').trim(),k:dwNm(row[nc])})).filter(x=>x.r>0&&x.k); };
 const dwcMon=()=>+DW.sheet.slice(-2);
 // 지난 기록(메모 숫자)에서 이 사람이 받던 금액 찾기 → 누르면 채움
@@ -2696,13 +2708,34 @@ const dwcKinds=rows=>['f','p',...[...new Set(rows.map(x=>dwcKind(x.sh)))].filter
 const dwcRateL=t=>t==='h'?'시급':`${dwcKindL(t.slice(0,-1))} ${t.endsWith('e')?'주말':'평일'}`;
 // 계산에 안 들어간 근무: 명단에 없는 이름 전부
 function dwcOut(sh,P){ const keys=new Set(P.map(p=>p.k)); return [...sh].filter(([k])=>!keys.has(k)).map(([,L])=>({name:L[0].nm||'이름 없음',n:L.length,days:[...new Set(L.map(x=>+x.date.slice(8)))].sort((a,b)=>a-b)})); }
-// 보기용: 총금액이 105만원을 넘으면 뺀 금액을 같이 보여 줌(신고금액 칸에는 늘 실제 총금액이 들어감)
-const DWC_CUT=1050000, dwcOver=t=>t>DWC_CUT?`105만원 빼면 ${won(t-DWC_CUT)}`:'';
-// 확인하면 뺀 금액을 '근무일' 칸에 남겨 명단에서 계속 보이게. 직접 적어 둔 글자·날수는 안 건드림(빈칸·전에 넣은 것·금액만 바꿈)
-function dwcOverCell(r,total){
-  const s=dwSheet(),c=s.rows[0].findIndex(v=>dwNormalize(v)==='근무일'); if(c<0) return false;
-  const old=String(s.rows[r]?.[c]??'').trim(),v=dwcOver(total),mine=/^105만원 빼면/.test(old); if(!(mine||(v&&(!old||dwcNum(old)>=1000)))||old===v) return !!v&&old===v;
-  dwEnsureRow(dwDraft(),r)[c]=v; const td=$(`.dw-grid td[data-dwr="${r}"][data-dwc="${c}"]`); if(td) td.textContent=v; return !!v;
+function dwcOver(total){
+  const {amount,over}=dwcSplit(total);
+  return over?`신고금액 ${won(amount)} · 근무일 ${won(over)}`:'';
+}
+// 초과액을 갱신해도 원래 근무일은 보관한다. 이후 직접 수정한 칸은 복원 대상에서 제외한다.
+function dwcSaveAmounts(s,r,k,total,ac,dc){
+  const {amount,over}=dwcSplit(total),row=dwEnsureRow(s,r);
+  s.calc=s.calc||{};
+  const own=s.calc[k]=s.calc[k]||{};
+  function put(col,value){
+    row[col]=value;
+    const td=$(`.dw-grid td[data-dwr="${r}"][data-dwc="${col}"]`);
+    if(td) td.textContent=value;
+  }
+  if(dc>=0){
+    const old=String(row[dc]??''),legacy=/^105만원 빼면 [\d,]+원$/.test(old.trim());
+    const auto=own.beforeSplit!=null&&own.ok>DWC_CUT&&dwcNum(old)===own.ok-DWC_CUT;
+    if(over){
+      if(!auto) own.beforeSplit=legacy?'':old;
+      put(dc,over.toLocaleString('ko-KR'));
+    }else{
+      if(auto||legacy) put(dc,auto?own.beforeSplit||'':'');
+      delete own.beforeSplit;
+    }
+  }
+  put(ac,amount.toLocaleString('ko-KR'));
+  own.ok=total;
+  dwDirty();
 }
 function dwcListHtml(){
   const s=dwSheet(),sh=dwcShifts(DW.sheet.slice(6)),L=dwcPeople(s).map(p=>{ const c=dwcCalc(p.k,sh); return {...p,c,left:dwcStaffLeft(p.k,c).length}; }),X=dwcOut(sh,L),all=[...sh.values()].reduce((a,x)=>a+x.length,0),xn=X.reduce((a,x)=>a+x.n,0),done=L.filter(p=>dwcState(s,p.r,p.c)[1]==='ok').length;
@@ -2744,7 +2777,7 @@ function dwcOneHtml(p){
 function dwcShow(first){
   const s=dwSheet(); if(!s||!canPay()) return; const P=dwcPeople(s),i=P.findIndex(p=>p.r===DWC.r),p=P[i];
   const title=p?`${p.name} · ${dwcMon()}월 금액`:`${dwcMon()}월 알바 금액`,sub=p?`${esc(p.pos)}${dwReportable(s,p.r)?'':' · 신고 불가'}`:'이름을 누르면 출근일과 금액을 볼 수 있어요',body=p?dwcOneHtml(p):dwcListHtml();
-  const c=p&&dwcCalc(p.k,dwcShifts(DW.sheet.slice(6))),foot=p?`<button class="btn" data-dwc="go" data-r="${i>0?P[i-1].r:''}" ${i>0?'':'disabled'} aria-label="이전 사람">‹</button><button class="btn pri grow" data-dwc="ok">확인 · 신고금액에 ${won(c.total)} 넣기</button><button class="btn" data-dwc="go" data-r="${i<P.length-1?P[i+1].r:''}" ${i<P.length-1?'':'disabled'} aria-label="다음 사람">›</button>`:'';
+  const c=p&&dwcCalc(p.k,dwcShifts(DW.sheet.slice(6))),foot=p?`<button class="btn" data-dwc="go" data-r="${i>0?P[i-1].r:''}" ${i>0?'':'disabled'} aria-label="이전 사람">‹</button><button class="btn pri grow" data-dwc="ok">${dwcOver(c.total)?'확인 · 두 칸에 나눠 넣기':`확인 · 신고금액에 ${won(c.total)} 넣기`}</button><button class="btn" data-dwc="go" data-r="${i<P.length-1?P[i+1].r:''}" ${i<P.length-1?'':'disabled'} aria-label="다음 사람">›</button>`:'';
   if(first){ openDrawer(title,sub,body,foot); $('#dBody').scrollTop=0; return; }
   const B=$('#dBody'),y=B.scrollTop,f=document.activeElement,sel=f&&B.contains(f)?(f.dataset.dwcRate?`[data-dwc-rate="${f.dataset.dwcRate}"]`:f.dataset.dwcDay?`[data-dwc-day="${f.dataset.dwcDay}"]`:f.dataset.d?`[data-d="${f.dataset.d}"]`:''):'',typed=sel?f.value:'';
   $('#dTitle').textContent=title; $('#dSub').innerHTML=sub; B.innerHTML=body; $('#dFoot').innerHTML=foot; B.scrollTop=y;
@@ -2765,15 +2798,15 @@ document.addEventListener('change',e=>{
   else if('dwcIg' in t.dataset){ dwcEdit(p.k,o=>{ if(t.checked) o.ig=true; else delete o.ig; }); dwcSoon(); }
 });
 function dwcOk(p){
-  const s0=dwSheet(),c=dwcCalc(p.k,dwcShifts(DW.sheet.slice(6))),ac=dwAmountCol(s0);
+  const s0=dwSheet(),c=dwcCalc(p.k,dwcShifts(DW.sheet.slice(6))),ac=dwAmountCol(s0),dc=dwcDayCol(s0);
   if(ac<0) return toast('명단에 신고금액 칸이 없어요');
   if(!c.days) return toast('출근한 날이 없어요. 달력에서 날짜를 눌러 넣으세요');
   if(dwcStaffLeft(p.k,c).length){ toast('직원으로 일한 날을 넣을지 먼저 골라주세요'); $('#dBody').scrollTop=0; return; }
   if(c.miss){ toast(`금액 없는 날 ${c.miss}일을 먼저 정해주세요`); $('#dBody').scrollTop=0; return; }
-  const v=c.total.toLocaleString('ko-KR'); dwcEdit(p.k,o=>{ o.ok=c.total; }); dwEnsureRow(dwDraft(),p.r)[ac]=v; const ov=dwcOverCell(p.r,c.total); dwDirty();
-  const td=$(`.dw-grid td[data-dwr="${p.r}"][data-dwc="${ac}"]`); if(td) td.textContent=v;
+  if(c.total>DWC_CUT&&dc<0) return toast('명단에 초과금액을 넣을 근무일 칸이 없어요');
+  dwcSaveAmounts(dwDraft(),p.r,p.k,c.total,ac,dc);
   const s=dwSheet(),sh=dwcShifts(DW.sheet.slice(6)),P=dwcPeople(s),i=P.findIndex(x=>x.r===p.r),nx=[...P.slice(i+1),...P.slice(0,i)].find(x=>{ const y=dwcCalc(x.k,sh); return y.rows.length&&dwcState(s,x.r,y)[1]!=='ok'; });
-  toast(`${p.name} 님 신고금액에 ${v}원을 넣었어요${ov?` · 근무일 칸에 ${dwcOver(c.total)}`:''}`); DWC.r=nx?nx.r:null; dwcShow(); $('#dBody').scrollTop=0;
+  toast(`${p.name} 님 ${dwcOver(c.total)||'신고금액 '+won(c.total)} 입력`); DWC.r=nx?nx.r:null; dwcShow(); $('#dBody').scrollTop=0;
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-dwc]'); if(!b||b.tagName!=='BUTTON'||DW.busy||!canPay()||!navAllowed('daily')||!dwSheet()) return; const a=b.dataset.dwc,p=DWC.r!=null?dwcP():null,id=b.dataset.id; clearTimeout(DWC.timer);
