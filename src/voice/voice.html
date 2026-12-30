@@ -105,14 +105,21 @@ td b{display:inline-block;min-width:50px;padding:7px 4px;border-radius:13px;back
 .left b{padding:5px 14px;border-radius:14px;background:#d3f5e3;color:#0d4a31;font-size:29px}.left.no b{background:#ffdbe5;color:#97214b}.left{align-items:center}
 .who span{align-self:flex-start;width:auto;min-width:58px;padding:4px 9px;border-radius:9px;background:#f0ebff;color:#4b379b;text-align:center;font-size:14px}.rs>b{color:#1d5fa8}
 #foot.on{background:linear-gradient(180deg,#f1ecff,#e3f1ff 45%,#e0f8ec 78%,#fff3cf)}.hear p em{color:#7a7396}
+.ins{height:36px;border:0;border-radius:99px;background:var(--ink);color:#fff;padding:0 15px;font-size:14.5px;font-weight:700;letter-spacing:-.02em}.ins[hidden]{display:none}
+#insD{border:0;border-radius:26px;padding:26px 22px 20px;width:min(420px,calc(100vw - 32px));margin:auto auto 16px;color:var(--ink);background:#fff}#insD::backdrop{background:#16181d80}
+#insD h2{margin:0 0 6px;font-size:24px;letter-spacing:-.04em}#insD p{margin:0 0 14px;font-size:16px;font-weight:500;color:var(--sub);line-height:1.5}
+#insD ol{list-style:none;margin:0 0 18px;padding:0;counter-reset:n}#insD li{counter-increment:n;display:flex;gap:12px;align-items:center;padding:10px 0;font-size:17px;font-weight:600;line-height:1.4}#insD li::before{content:counter(n);flex:none;width:32px;height:32px;border-radius:11px;display:grid;place-items:center;font-weight:800;background:#e2d9ff;color:#4b379b}#insD li:nth-child(2)::before{background:#c9f2dd;color:#0f5c3c}#insD li:nth-child(3)::before{background:#ffd9e6;color:#8c2950}
+#insD li svg{width:22px;height:22px;vertical-align:-5px;fill:none;stroke:#2f6bff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#insD a,#insD button{display:grid;place-items:center;width:100%;height:56px;border:0;border-radius:18px;background:var(--ink);color:#fff;font-size:17px;font-weight:700;text-decoration:none}#insD a+button{background:var(--soft);color:var(--ink);margin-top:8px}
 button:focus-visible,input:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #2f6bff;outline-offset:2px}
 </style>
 </head>
 <body>
-<header><h1 id="ttl">가게 비서</h1><select class="sel" id="stSel" aria-label="매장" hidden></select></header>
+<header><h1 id="ttl">가게 비서</h1><button class="ins" id="ins" hidden>앱 설치</button><select class="sel" id="stSel" aria-label="매장" hidden></select></header>
 <main id="main" aria-live="polite"><p class="tip">불러오는 중…</p></main>
 <footer id="foot" hidden></footer>
 <div id="toast" role="status"></div>
+<dialog id="insD" aria-labelledby="insT"></dialog>
 <script>
 const SUPABASE_URL='https://bdqcrbnbuoujozlpttbe.supabase.co';
 const SUPABASE_KEY='/*NEWKEY*/';
@@ -189,6 +196,21 @@ function voiceParse(text,todayKey){
   out.req=r.filter((x,i)=>x&&!r.some((y,j)=>j>i&&y.includes(x))).join(', ');
   return out; }
 
+/* ---- 앱으로 설치 (2026-12-30 사용자: "어플로 설치할 수 있게 해줘") ----
+   안드로이드·PC 크롬: 버튼 한 번에 설치 창. 아이폰: 자동 설치가 막혀 있어 순서를 보여 줌. 카톡 안에서 열면 설치·마이크가 안 돼서 진짜 브라우저로 넘김. 앱으로 열었으면 버튼 숨김 */
+let INS=null; const UA=navigator.userAgent, isIOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1), isAnd=/Android/.test(UA), inApp=/KAKAOTALK|NAVER\(|Instagram|FBA[NV]|Line\//i.test(UA);
+const asApp=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
+addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); INS=e; $('#ins').hidden=asApp(); });
+addEventListener('appinstalled',()=>{ INS=null; $('#ins').hidden=true; const d=$('#insD'); if(d.open) d.close(); toast('설치했어요. 홈 화면에서 가게 비서를 눌러 주세요'); });
+$('#ins').hidden=asApp();
+$('#ins').onclick=async()=>{ if(INS){ const e=INS; INS=null; e.prompt(); try{ await e.userChoice; }catch(x){} return; }
+  const d=$('#insD'), url=location.origin+'/voice', share='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 6.500 12 3l4 3.500M7 10H5.500v10.500h13V10H17"/></svg>', L=a=>`<ol>${a.map(x=>`<li><span>${x}</span></li>`).join('')}</ol>`;
+  let h; if(inApp){ const go=/KAKAOTALK/i.test(UA)?'kakaotalk://web/openExternal?url='+encodeURIComponent(url):isAnd?`intent://${location.host}/voice#Intent;scheme=https;package=com.android.chrome;end`:'';
+      h=`<p>지금 열린 창에서는 설치와 마이크가 안 돼요. ${isIOS?'사파리':'크롬'}에서 열어 주세요.</p>${go?`<a href="${go}">${isIOS?'사파리':'크롬'}에서 열기</a>`:L(['메뉴를 눌러요','‘다른 브라우저로 열기’를 눌러요'])}`; }
+  else if(isIOS) h='<p>아이폰은 이 순서로 설치해요.</p>'+L([`화면 아래나 위의 공유 버튼 ${share}을 눌러요. 안 보이면 ‘…’ 안에 있어요`,'‘홈 화면에 추가’를 눌러요','‘추가’를 누르면 끝이에요'])+'<p>설치한 앱에서 처음 한 번만 로그인하면 돼요.</p>';
+  else if(isAnd) h='<p>크롬에서 이 순서로 설치해요. 이미 설치했으면 홈 화면에 있어요.</p>'+L(['오른쪽 위 점 세 개 메뉴를 눌러요','‘홈 화면에 추가’나 ‘앱 설치’를 눌러요','‘설치’를 누르면 끝이에요']);
+  else h='<p>크롬이나 엣지에서 열면 설치할 수 있어요.</p>'+L(['주소창 오른쪽 끝의 설치 그림을 눌러요','‘설치’를 누르면 끝이에요']);
+  d.innerHTML=`<h2 id="insT">앱으로 설치하기</h2>${h}<button type="button">닫기</button>`; d.querySelector('button').onclick=()=>d.close(); d.onclick=e=>{ if(e.target===d) d.close(); }; d.showModal(); };
 /* ---- 화면 ---- */
 const EX=[['예약 넣기','내일 여섯 시 김철수 여덟 명 룸으로 예약해줘'],['예약 바꾸기','내일 김철수 예약 일곱 시로 바꿔줘'],['취소, 도착','김철수 예약 취소해줘 / 김철수 도착'],['남은 자리','토요일 저녁 6인석이랑 룸 몇 개 남았어?'],['예약금','김철수 입금 확인했어'],['웨이팅','웨이팅 네 명 추가 / 웨이팅 입장'],['근무','일요일에 누구 쉬어?']];
 const QUICK=[['오늘 브리핑','오늘 브리핑'],['남은 자리','오늘 남은 자리 몇 개야?'],['안 온 손님','안 온 손님 누구야?'],['웨이팅','웨이팅 몇 팀이야?'],['예약금','예약금 입금 대기 알려줘'],['오늘 휴무','오늘 누구 쉬어?']];

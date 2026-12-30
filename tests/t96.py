@@ -105,6 +105,18 @@ async def main():
     pg=await page(SR+"window.__err='not-allowed';"); await pg.click('#mic'); await pg.wait_for_timeout(200); chk('마이크 거절 안내','키보드' in await pg.inner_text('#toast') and await pg.evaluate("document.activeElement.id")=='tx')
     pg=await page("delete window.webkitSpeechRecognition; delete window.SpeechRecognition;"); await pg.click('#mic'); await pg.wait_for_timeout(100); chk('음성 없는 폰','키보드의 마이크' in await pg.inner_text('#toast'))
     pg=await page(login=False); chk('로그인 칸',await pg.locator('#lgF').count()==1 and not pg.errs)
+    # 6) 앱 설치 버튼
+    async def ins(ua,ini=''):
+      ctx=await b.new_context(service_workers='block',viewport={'width':390,'height':844},is_mobile=True,has_touch=True,user_agent=ua,device_scale_factor=2); q=await ctx.new_page(); await ctx.route('**/*',handler); await q.add_init_script(ini) if ini else None; await q.goto('http://localhost:8765/voice.html'); await q.wait_for_selector('#lgF'); return q
+    IP='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1'; AN='Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36'
+    q=await ins(IP); await q.click('#ins'); chk('아이폰: 순서 안내','홈 화면에 추가' in await q.inner_text('#insD'))
+    if os.path.isdir(SC): await q.wait_for_timeout(200); await q.screenshot(path=SC+'v11.png')
+    await q.click('#insD button'); chk('닫기',not await q.evaluate("insD.open"))
+    q=await ins(AN); await q.evaluate("(()=>{const e=new Event('beforeinstallprompt'); e.prompt=()=>{window.__p=1}; e.userChoice=Promise.resolve({}); dispatchEvent(e)})()"); await q.click('#ins'); chk('안드로이드: 한 번에 설치 창',await q.evaluate("__p")==1)
+    await q.evaluate("dispatchEvent(new Event('appinstalled'))"); chk('설치 뒤 버튼 숨김',not await q.is_visible('#ins'))
+    q=await ins(AN+' KAKAOTALK 10.0'); await q.click('#ins'); chk('카톡 안: 크롬으로 열기','openExternal' in await q.get_attribute('#insD a','href') and '크롬' in await q.inner_text('#insD'))
+    q=await ins(IP,"Object.defineProperty(navigator,'standalone',{get:()=>true})"); chk('앱으로 열면 버튼 없음',not await q.is_visible('#ins'))
+    mf=json.load(open('dist/voice.webmanifest')); chk('설치 정보',mf['display']=='standalone' and mf['start_url']=='voice' and {i['purpose'] for i in mf['icons']}=={'any','maskable'})
     await b.close()
   print('전체 OK' if ok else '실패 있음')
 asyncio.run(main())
