@@ -17,6 +17,7 @@ def seed():
     pm={'k':'pm'}
     sp('가나다','2026-11-02',sh=pm,memo='6'); sp('가나다','2026-12-01',memo='11'); sp('가나다','2026-12-05'); sp('가나다','2026-12-07',sh=pm); sp('가나다','2026-12-08',sh=pm,memo='6.5+0.5'); sp('가나다','2026-12-12',sh=pm,memo='7'); sp('가나다','2026-12-14',sh=pm,vac=True)
     sp('라마바','2026-12-02',sh=pm); sp('라마바','2026-12-04',sh=pm,memo='늦게 옴'); sp('라마바','2026-12-09',sh={'k':'t','s':'18:00','e':'20:00'},memo='시급 1.1')
+    sp('마바','2026-12-10',sh=pm,memo='6'); sp('딴사람','2026-12-11'); DB[('pay','daily:2026-12')]['data']['skip']=['마바']
     base={'active':True,'type':'regular','pos':'주차','off':[0,1,2,3,4,5]}
     putrow('staff','s1',{**base,'id':'s1','name':'영호','order':0,'dw':True,'dwName':'정영호'})
 async def handler(route):
@@ -50,21 +51,27 @@ async def main():
         w=lambda: pg.wait_for_timeout(300)
         async def put(sel,v): await pg.fill(sel,v); await pg.press(sel,'Tab'); await w()
         day=lambda n: f'.dwc-days li:has(b:text-is("{n}"))'
+        cal=lambda n: f'[data-d="2026-12-{n:02d}"]'
         await pg.click('[data-dwc="start"]'); await w(); x=await D(); chk('명단 4명과 총합','4명 중 0명 확인함' in x and x.count('확인 전')==3 and '스케줄 기록 없음' in x,x); await shot(pg,'a')
+        chk('빠진 근무 표시','근무 14건 중 13건' in x and '딴사람 11일' in x,x)
         await pg.click('.dwc-list button:has-text("가나다")'); await w(); x=await D()
-        chk('출근한 날 5일(휴가 제외), 메모 금액 합',await pg.locator('.dwc-days li').count()==5 and '250,000원' in x and '금액 없는 날 2일' in x and '14일' not in x,x)
+        chk('출근한 날 5일(휴가 제외), 메모 금액 합',await pg.locator('.dwc-days li').count()==5 and '250,000원' in x and '금액 없는 날 2일: 5일, 7일' in x and '오후 평일' in x and await pg.locator('.dwc-cal .on').count()==3 and await pg.locator('.dwc-cal .bad').count()==2,x)
         await pg.click('[data-dwc="ok"]'); await w(); chk('금액 빠진 날이 있으면 안 넣음',J()['rows'][1][4]=='' and 'calc' not in J())
+        await pg.click('[data-dwc="missoff"]'); await w(); x=await D(); chk('금액 없는 날 한 번에 안 나옴','3일 근무' in x and '금액 없는 날' not in x and await pg.locator('.dwc-cal .x').count()==2,x)
+        await pg.click('[data-dwc="alloff"]'); await w(); chk('모두 안 나옴',(await D()).count('안 나옴')>=5 and '0일 근무' in await D()); await pg.click(cal(1)); await w(); chk('나온 날만 누르기','1일 근무' in await D() and '110,000원' in await D()); await pg.click('[data-dwc="allon"]'); await w(); chk('모두 출근','5일 근무' in await D())
         x=await pg.inner_text('[data-dwc="fill"]'); chk('지난 메모 금액 찾기','종일 평일 11만' in x and '오후 평일 6만' in x and '오후 주말 7만' in x and '종일 주말' not in x,x); await pg.click('[data-dwc="fill"]'); await w()
         x=await D(); chk('오후 평일 채워짐','310,000원' in x and '금액 없는 날 1일' in x,x)
         await put('[data-dwc-rate="fe"]','13'); x=await D(); chk('종일 주말 13만','440,000원' in x and '금액 없는 날' not in x,x); await shot(pg,'b')
         await put(day('7일 (월)')+' input','7.5'); x=await pg.inner_text(day('7일 (월)')); chk('특정일만 변경','직접 고침 (원래 60,000원)' in x and '455,000원' in await D(),x)
-        await pg.click(day('8일 (화)')+' [data-dwc="off"]'); await w(); x=await D(); chk('안 나온 날 빼기','385,000원' in x and '4일 근무' in x,x); await pg.click(day('8일 (화)')+' [data-dwc="reset"]'); await w(); chk('원래대로','455,000원' in await D())
-        await pg.fill('#dwcDate','2026-12-20'); await pg.select_option('#dwcKind','p'); await pg.click('[data-dwc="add"]'); await w(); chk('빠진 날짜 추가(일요일 오후 7만)','525,000원' in await D(),await D())
+        await pg.click(day('8일 (화)')+' [data-dwc="off"]'); await w(); x=await D(); chk('안 나온 날 빼기','385,000원' in x and '4일 근무' in x,x); await pg.click(cal(8)); await w(); chk('원래대로','455,000원' in await D())
+        await pg.click(cal(20)); await w(); chk('빠진 날짜 추가(일요일 오후 7만)','525,000원' in await D(),await D())
+        await pg.click(cal(7)); await w(); await pg.click(cal(7)); await w(); chk('뺐다 넣어도 고친 금액 유지','525,000원' in await D())
+        await pg.click('[data-dwc="kind"]'); await w(); chk('추가한 날 종일로','585,000원' in await D()); await pg.click('[data-dwc="kind"]'); await w(); await pg.click(cal(21)); await w(); await pg.click(cal(21)); await w(); chk('추가한 날 다시 누르면 사라짐','525,000원' in await D() and await pg.locator('.dwc-cal .x').count()==0)
         await put(day('5일 (토)')+' input','abc'); chk('이상한 금액은 무시','525,000원' in await D()); await put(day('5일 (토)')+' input','130,000'); chk('원 단위로도','525,000원' in await D())
         await pg.click('[data-dwc="ok"]'); await run(ctx,pg); r=J()['rows']; chk('확인하면 신고금액에 저장',r[1][4]=='525,000' and r[2][4]=='' and r[1][8]=='메모',r); chk('계산 기록 저장',J()['calc']['가나다']['ok']==525000 and J()['calc']['가나다']['r']['fe']==130000,J().get('calc')); chk('표에도 바로','525,000' in await pg.inner_text('.dw-grid'))
-        chk('다음 사람으로','라마바' in await pg.inner_text('#dTitle')); x=await D(); chk('지난달 설정 이어받기(금요일도 주말, 시급 메모 2시간)','2026년 11월 설정을 가져왔어요' in x and '152,000원' in x and '늦게 옴' in x,x)
-        await pg.click('[data-dwc="we"][data-w="5"]'); await w(); chk('주말 요일 바꾸기','142,000원' in await D()); await pg.click('[data-dwc="ok"]'); await run(ctx,pg); chk('지난달 자료는 그대로',J()['rows'][2][4]=='142,000' and DB[('pay','daily:2026-11')]['data']['calc']['라마바']['we']==[5,6,0])
-        x=await D(); chk('고정알바(직원, 토요일만)는 명단 이름으로, 기록 없는 사람은 건너뜀','정영호' in await pg.inner_text('#dTitle') and await pg.locator('.dwc-days li').count()==4,x)
+        chk('다음 사람으로','라마바' in await pg.inner_text('#dTitle')); x=await D(); chk('지난달 설정 이어받기(금요일도 주말, 시급 메모 2시간)','2026년 11월 설정을 가져왔어요' in x and '212,000원' in x and '늦게 옴' in x and "'마바'" in x,x)
+        await pg.click('[data-dwc="we"][data-w="5"]'); await w(); chk('주말 요일 바꾸기','202,000원' in await D()); await pg.click('[data-dwc="ok"]'); await run(ctx,pg); chk('지난달 자료는 그대로',J()['rows'][2][4]=='202,000' and DB[('pay','daily:2026-11')]['data']['calc']['라마바']['we']==[5,6,0])
+        x=await D(); chk('짧게 적힌 이름 합침',J()['rows'][2][4]=='202,000',J()['rows'][2]); chk('고정알바(직원, 토요일만)는 명단 이름으로, 기록 없는 사람은 건너뜀','정영호' in await pg.inner_text('#dTitle') and await pg.locator('.dwc-days li').count()==4,x)
         await pg.click('[data-dwc="list"]'); await w(); x=await D(); chk('명단에 확인 표시','4명 중 2명 확인함' in x and '신고금액 525,000' in x,x); await shot(pg,'c')
         v=await pg.evaluate("['2.4 2시간 / 6시-8시','2시간','6.5만','시급 1.1',''].map(m=>(dwcWritten({sh:{k:'pm'},ruleIds:[]},'2026-12-08',2,m)||{}).v||0)"); chk('설명이 붙은 메모 금액',v==[24000,0,65000,55000,0],v)
         # 화면을 새로 열어도 그대로, 스케줄이 바뀌면 알려줌
@@ -72,6 +79,18 @@ async def main():
         await pg.keyboard.press('Escape'); await w(); await pg.click('.dw-grid td[data-dwr="1"][data-dwc="1"]'); await w(); await pg.click('[data-dwc="one"]'); await w(); chk('표에서 이름을 골라 바로 열기','가나다' in await pg.inner_text('#dTitle'))
         await pg.set_viewport_size({'width':390,'height':844}); await w(); chk('폰에서 옆으로 안 넘침',await pg.evaluate("(b=>b.scrollWidth<=b.clientWidth+1)(document.querySelector('#dBody'))") and await pg.locator('[data-dwc="ok"]').is_visible()); await shot(pg,'m'); await pg.evaluate("document.querySelector('.dwc-days').scrollIntoView()"); await shot(pg,'n')
         chk('오류 없음',not pg.errs,pg.errs); await ctx.close()
+        # 시간으로 적은 고정알바(5시반~9시), 퇴사 처리된 직원, 쉬는 날 금액 메모, 휴무지급
+        seed(); st={'k':'t','s':'17:30','e':'21:00'}; reg={'active':True,'type':'regular','pos':'주차','off':[0,6],'noSwap':True}
+        putrow('pay','daily:2026-12',sheet('12월',[('주차','시간맨'),('주차','퇴사맨')])); putrow('staff','s1',{**reg,'id':'s1','name':'시간맨','order':0,'dw':True,'wk':{str(i):{'sh':st} for i in range(1,6)}}); putrow('staff','s2',{**reg,'id':'s2','name':'퇴사맨','order':1,'active':False,'wk':{str(i):{'sh':{'k':'pm'}} for i in range(1,6)}})
+        for d,v in (('01',{'st':'off'}),('05',{'memo':'5'}),('06',{'st':'paidoff'}),('21',{'memo':'4.2'})): putrow('dc',f'2026-12-{d}|s1',v)
+        for d in range(16,32): putrow('dc',f'2026-12-{d}|s2',{'st':'off'})
+        putrow('spot','z1',{'id':'z1','name':'퇴사맨','date':'2026-12-15','pos':'주차','memo':'4.8','sh':{'k':'pm'}})
+        ctx,pg=await opn('daily'); await pg.locator('.dw-grid').wait_for(); await pg.click('[data-dwc="start"]'); await w(); x=await D(); chk('퇴사 직원 확인 필요 표시','직원으로 일한 날 10일 확인 필요' in x,x); await pg.click('.dwc-list button:has-text("시간맨")'); await w(); x=await D()
+        chk('시간 근무 빠짐없이(평일 22 + 메모날 + 휴무지급)','24일 근무' in x and '5시반~9시 평일' in x and await pg.locator('[data-dwc-rate="t17:30-21:00w"]').count()==1 and '쉬는 날인데 금액이 적혀' in x and '휴무지급' in x,x); await shot(pg,'t')
+        await put('[data-dwc-rate="fw"]','9'); chk('종일 금액으로 어림하지 않음','금액 없는 날 22일' in await D(),await D())
+        x=await pg.inner_text('[data-dwc="fill"]'); chk('직원 메모에서도 금액 찾기','5시반~9시 평일 4.2만' in x,x); await pg.click('[data-dwc="fill"]'); await w(); await put('[data-dwc-rate="fe"]','7'); x=await D(); chk('합계(22×4.2 + 5 + 7)','1,044,000원' in x and '금액 없는 날' not in x,x); await pg.click('[data-dwc="ok"]'); await run(ctx,pg); chk('저장',J()['rows'][1][4]=='1,044,000')
+        x=await D(); chk('퇴사 직원 물어보기','직원으로 일한 날 10일' in x and '1일 근무' in x,x); await shot(pg,'u'); await pg.click('[data-dwc="ok"]'); await w(); chk('고르기 전에는 확인 안 됨',J()['rows'][2][4]=='120,000'); await pg.click('[data-dwc="stadd"]'); await w(); await put('[data-dwc-rate="pw"]','4.8'); x=await D(); chk('넣은 뒤 합계','11일 근무' in x and '528,000원' in x and '아직 안 들어갔어요' not in x,x)
+        await pg.click('[data-dwc="ok"]'); await run(ctx,pg); chk('퇴사 직원 저장',J()['rows'][2][4]=='528,000'); chk('오류 없음2',not pg.errs,pg.errs); await ctx.close()
         ctx,pg=await opn('daily',at='2027-01-01T03:00:00Z'); await pg.click('[data-dw="newmonth"]'); await pg.click('[data-dw="createmonth"]'); await run(ctx,pg,1500); chk('새 달에 계산은 안 따라옴','calc' not in DB[('pay','daily:2027-01')]['data']); await ctx.close()
         ctx,pg=await opn('daily',pay='0'); chk('금액을 숨기면 버튼 없음',await pg.locator('[data-dwc]:visible[data-dwc="start"]').count()==0); await ctx.close()
         await b.close()

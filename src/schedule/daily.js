@@ -205,7 +205,7 @@ function dwMissAdd(list){
   $(`.dw-grid td[data-dwr="${start}"][data-dwc="${nc}"]`)?.scrollIntoView({block:'nearest',inline:'nearest'});
   toast(`${list.length===1?list[0].name+' 님을':list.length+'명을'} 명단 맨 아래에 추가했어요`);
 }
-function dwMissSkip(k,on){ const s=dwDraft(),set=new Set(s.skip||[]); on?set.add(k):set.delete(k); s.skip=[...set]; dwDirty(); render(); }
+function dwMissSkip(k,on){ const near=on?(dwMissing().list.find(o=>o.k===k)||{}).near:'',s=dwDraft(),set=new Set(s.skip||[]); on?set.add(k):set.delete(k); s.skip=[...set]; s.alias=s.alias||{}; if(near) s.alias[k]=dwNm(near); else delete s.alias[k]; if(!Object.keys(s.alias).length) delete s.alias; dwDirty(); render(); }
 function dwFind(){
   const query=dwNormalize(DW.search),hits=[];
   if(query) for(const key of dwSheets().reverse()){
@@ -439,7 +439,7 @@ async function dwCreateMonth(){
   const fallback={rows:[['근무형태','성함','주민번호','신고가능여부','신고금액','근무일','계좌번호','연락처','비고(근무일자 등)']],widths:[90,130,140,100,100,100,220,140,250],styles:{}};
   const data=dwClone(DW.drafts.get(sid+'|'+source)||APP.D.pay[source]||fallback); data.name=month+'월';
   data.rows=[data.rows[0].slice(),data.widths.map(()=>'')];
-  delete data.skip; delete data.calc;   // 그 달에만 해당
+  delete data.skip; delete data.alias; delete data.calc;   // 그 달에만 해당
   data.styles=Object.fromEntries(Object.entries(data.styles||{}).filter(([k])=>k.startsWith('0,')));
   const btn=$('[data-dw="createmonth"]'); btn.disabled=true; DW.busy=true; error.textContent='저장 중…';
   try{
