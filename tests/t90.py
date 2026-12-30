@@ -46,6 +46,10 @@ async def main():
     chk('탭 숫자는 오늘 이후만(입금 대기 3 · 반환 대기 0)', '3' in await pg.inner_text('[data-tab="need"]') and await pg.locator('[data-tab="back"] b').count()==0)
     await pg.click('.card:has-text("김복수") [data-a="sms"]'); await pg.wait_for_timeout(400)
     txt=await pg.input_value('#smsTxt')
+    Y=lambda s: pg.evaluate("s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.top,r.bottom]}",s)
+    await pg.screenshot(path='/tmp/claude-0/s/891019995268/scratchpad/dp1.png') if __import__('os').path.isdir('/tmp/claude-0/s/891019995268/scratchpad') else None
+    g0,x0=await Y('[data-d="go"]'),await Y('#smsTxt'); chk('보내기 버튼이 문자 내용 위', g0[1]<=x0[0], (g0,x0)); chk('키보드가 바로 안 올라옴', await pg.evaluate("document.activeElement.id")!='smsTxt')
+    await pg.set_viewport_size({'width':390,'height':400}); await pg.evaluate("document.querySelector('#dlg').scrollTop=9999"); await pg.wait_for_timeout(150); g1=await Y('[data-d="go"]'); chk('키보드로 화면이 좁고 내려도 보내기가 보임', 0<=g1[0] and g1[1]<=200, g1); await pg.set_viewport_size({'width':390,'height':844})
     chk('예약관리와 같은 문구(10명·50,000원·계좌)', '김복수 / 18:00 / 10명' in txt and '50,000원' in txt and '테스트은행 000' in txt, txt[:80])
     await pg.click('[data-d="go"]'); await pg.wait_for_timeout(700)
     qq=urllib.parse.parse_qs(urllib.parse.urlparse(HOOK[-1]).query) if HOOK else {}
