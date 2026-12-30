@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="application-name" content="가게 비서"><meta name="apple-mobile-web-app-title" content="가게 비서">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="voice.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="voice-192.png">
+<link rel="apple-touch-icon" href="voice-192.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" media="print" onload="this.media='all'" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<title>가게 비서</title>
+<style>
+/* 가게 비서 (2026-12-30 사용자: 말로 하는 가게 비서 → "예약 말로 넣기부터"). 말한 문장 → 예약 칸 → 확인하고 '예약 저장' 눌러야 저장.
+   음성 인식은 폰 브라우저 기능(추가 요금 없음). 안 되는 폰·앱은 글 칸에서 키보드 마이크로. 해석은 예약관리(PARSECORE)·전화예약(TALKCORE) 것을 빌드 때 그대로 가져옴 */:root{--bg:#fff;--soft:#f3f4f6;--card:#fff;--ink:#16181d;--sub:#5f6673;--line:#e9ebef;--g:#16181d;--g2:#f3f4f6;--miss:#e0321c;--missbg:#fff0ed}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;word-break:keep-all}
+body{display:flex;flex-direction:column;max-width:520px;margin:0 auto;min-height:100dvh}
+button,input{font-family:inherit;color:inherit}button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #7fb394;outline-offset:2px}
+header{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 14px) 16px 10px}
+header h1{margin:0;font-size:19px;font-weight:800;flex:1}
+header span{font-size:12.5px;font-weight:700;color:var(--sub);border:1px solid var(--line);padding:4px 9px;border-radius:8px}
+main{flex:1;padding:6px 16px 20px;overflow-y:auto}
+.lead{font-size:15px;font-weight:700;color:var(--sub);margin:10px 0 4px}
+.ex{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:15px 0;font-size:18px;font-weight:700;line-height:1.4}
+.ex small{display:block;font-size:13.5px;font-weight:600;color:var(--sub);margin-bottom:2px}
+.said{margin:8px 0 14px;font-size:16px;font-weight:600;color:var(--sub);line-height:1.45}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 16px}
+.card h2{margin:0 0 12px;font-size:16px;font-weight:800;color:var(--g)}
+.when{font-size:25px;font-weight:800;line-height:1.25;letter-spacing:-.02em;margin-bottom:12px}
+.row{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line);font-size:18px;font-weight:700;min-height:50px}
+.row>span{width:62px;flex:none;font-size:14.5px;color:var(--sub)}
+.row input{flex:1;min-width:0;font-size:17px;font-weight:700;height:42px;padding:0 10px;border:1.5px solid var(--line);border-radius:10px;background:#fff}
+.row.miss{color:var(--miss)}.row.miss button{margin-left:auto;border:0;background:var(--missbg);color:var(--miss);font-weight:800;font-size:15px;padding:0 12px;height:40px;border-radius:10px}
+.note{margin:12px 0 0;padding:11px 12px;border-radius:11px;background:var(--g2);color:#1d4730;font-size:15px;font-weight:700;line-height:1.45}
+.btns{display:flex;gap:8px;margin-top:14px}.btns button{height:54px;border-radius:13px;font-size:17.5px;font-weight:800;border:1.5px solid var(--line);background:#fff;flex:1}
+.btns .go{flex:2;background:var(--g);border-color:var(--g);color:#fff}
+.again{margin:14px 0 0;border:0;background:none;font-size:15.5px;font-weight:700;color:var(--sub);padding:10px 0;text-decoration:underline;text-underline-offset:4px}
+footer{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:14px 16px calc(env(safe-area-inset-bottom) + 14px)}
+.mic{width:100%;height:68px;border:0;border-radius:18px;background:var(--g);color:#fff;font-size:20px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px}
+.mic svg{width:28px;height:28px}
+.type{display:flex;gap:8px;margin-top:10px}.type input{flex:1;min-width:0;height:46px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;font-weight:600;background:var(--bg)}.type button{height:46px;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:0 15px;font-weight:800;font-size:15.5px}
+.hear{min-height:88px}.hear p{margin:0 0 14px;font-size:23px;font-weight:800;line-height:1.35;min-height:62px}.hear p em{font-style:normal;color:var(--sub)}
+.stop{width:100%;height:52px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-size:17px;font-weight:800}
+
+.left{display:grid;grid-template-columns:64px auto 1fr;align-items:baseline;gap:0 10px;padding:12px 0;border-top:1px solid var(--line)}.left span{font-size:17px;font-weight:800}.left b{font-size:28px;font-weight:800;letter-spacing:-.02em}.left small{font-size:14px;font-weight:600;color:var(--sub);text-align:right}.left p{grid-column:1/-1;margin:4px 0 0;font-size:16px;font-weight:600;line-height:1.45}
+.qk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}.qk button{height:54px;border:1.5px solid var(--line);border-radius:13px;background:#fff;font-size:17px;font-weight:800}
+.card h3{margin:18px 0 6px;font-size:15.5px;font-weight:800}.pp{font-size:17px;font-weight:600;line-height:1.5}.pp a,.rs a{color:var(--g);font-weight:700}
+.who{display:flex;gap:10px;padding:11px 0;border-top:1px solid var(--line);font-size:17.5px}.who span{flex:none;width:58px;font-size:14.5px;font-weight:700;color:var(--sub);padding-top:2px}.who b{font-weight:700;line-height:1.45}
+.pk{display:block;width:100%;text-align:left;border:0;background:none;padding:0}.rs i,.rs em{display:block;font-style:normal;font-size:14.5px;font-weight:600;color:var(--sub)}
+.chg{display:flex;flex-wrap:wrap;gap:4px 10px;padding:11px 0;border-top:1px solid var(--line);font-size:17px;font-weight:600;margin-top:10px}.chg+.chg{margin-top:0}.chg em{font-style:normal;width:52px;font-size:14.5px;font-weight:700;color:var(--sub)}.chg span{color:var(--sub);text-decoration:line-through}.chg b{font-weight:800}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{font-size:14.5px;color:var(--sub);font-weight:700;padding:4px}td{border-top:1px solid var(--line);text-align:center;font-size:22px;font-weight:800;padding:11px 4px}td:first-child{text-align:left;font-size:17px;white-space:nowrap}td.zero{color:var(--miss)}td[colspan]{font-size:15px}
+.all{margin:10px 0 0;font-size:16px;font-weight:600;line-height:1.45}.all b{font-weight:800;margin-right:4px}
+.rs{display:grid;grid-template-columns:58px 1fr auto;gap:8px;align-items:baseline;padding:11px 0;border-top:1px solid var(--line);font-size:17px;font-weight:700}.rs small{font-size:14.5px;font-weight:600;color:var(--sub)}
+.sel{height:36px;border:1px solid var(--line);border-radius:9px;background:#fff;padding:0 8px;font-family:inherit;font-weight:700;font-size:14px;max-width:46vw}
+.note.warn{background:var(--missbg);color:#8a3208}.note:empty{display:none}
+.tip{font-size:15px;font-weight:600;color:var(--sub);line-height:1.5;margin:14px 0 0}
+.type input{font-size:16px}
+.btns button:disabled{opacity:.55}
+.msg{padding:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;line-height:1.6}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 170px);transform:translateX(-50%);background:#1c1917;color:#fff;padding:11px 15px;border-radius:12px;font-weight:700;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;width:max-content;max-width:calc(100vw - 30px);z-index:50}
+#toast.on{opacity:1}
+/* ===== 모양(2026-12-30 사용자: "디자인 스킬 써서 예쁘게" → "장어는 넣지 말고 트렌디하게") : 흰 바탕·큰 글씨·검정 버튼, 색은 빛나는 구슬(마이크) 하나에만. 듣는 동안만 움직임 ===== */
+header{padding:calc(env(safe-area-inset-top) + 14px) 20px 6px}header h1{font-size:18px;letter-spacing:-.02em}
+.sel{background:var(--soft);border:0;border-radius:99px;padding:0 12px;font-size:14.5px}
+main{padding:0 20px 24px}main>.tip:first-child,main>.msg:first-child{margin-top:16px}main>.card:first-child{margin-top:12px}
+.said{margin:14px 0 18px auto;width:fit-content;max-width:86%;padding:11px 16px;border-radius:20px 20px 5px 20px;background:var(--soft);color:var(--ink);font-size:16.5px;font-weight:600;letter-spacing:-.015em}
+.card{border:0;border-radius:0;padding:0}
+.card h2{color:var(--sub);font-size:16px;font-weight:600;letter-spacing:-.015em;margin-bottom:5px}
+.when{font-size:31px;letter-spacing:-.04em;line-height:1.24;margin-bottom:16px}
+.row,.who,.rs,.left,.chg,td{border-color:var(--line)}.row{min-height:54px}.row>span,.who span{font-weight:500}
+.hero{padding:22px 0 26px}.hero p{margin:0;font-size:34px;font-weight:800;line-height:1.24;letter-spacing:-.045em}.hero .say{margin-top:12px;font-size:16.5px;font-weight:500;letter-spacing:-.015em;line-height:1.5;color:var(--sub)}
+.qk{grid-template-columns:repeat(3,1fr);gap:8px;margin:0}
+.qk button{height:104px;border:0;background:var(--soft);border-radius:20px;padding:15px 13px;font-size:15.5px;font-weight:700;letter-spacing:-.03em;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left;transition:transform .12s}
+.qk svg{width:27px;height:27px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.qk button:active{transform:scale(.96);background:#e8eaee}
+details.how{margin-top:16px}details.how summary{padding:14px 0;font-size:16px;font-weight:600;color:var(--sub);cursor:pointer}
+.ex{font-size:17px;border-bottom:0;padding:11px 0}.ex small{font-size:14px;font-weight:500}
+.btns{margin-top:20px}.btns button{height:58px;border-radius:18px;border:0;background:var(--soft);font-weight:700}.btns .go{background:var(--ink);color:#fff}
+.note{border-radius:16px;padding:13px 15px;color:var(--ink);font-weight:600;letter-spacing:-.015em}.note.warn{color:#b3260f}
+td{font-size:25px;padding:14px 4px;letter-spacing:-.03em}.left b{font-size:34px;letter-spacing:-.04em}
+.again{text-decoration:none;display:block;margin:12px auto 0;min-height:44px;padding:0 18px;font-weight:600}
+footer{border-top:0;background:linear-gradient(#fff0,#fff 22px);padding:16px 20px calc(env(safe-area-inset-bottom) + 14px)}
+.mic{width:fit-content;height:auto;margin:0 auto;padding:0;background:none;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:9px;font-size:15.5px;font-weight:700;letter-spacing:-.02em}
+.orb{position:relative;display:grid;place-items:center;width:78px;height:78px;border-radius:50%;isolation:isolate;transition:transform .15s}.mic:active .orb{transform:scale(.93)}
+.orb::before,.orb::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 200deg,#2f6bff,#19c8ff,#37e6b0,#ffe066,#ff7a59,#ff4fa0,#2f6bff);z-index:-1}
+.orb::after{filter:blur(15px);opacity:.5;z-index:-2;transform:translateY(5px)}
+.orb svg{width:34px;height:34px;color:#fff;filter:drop-shadow(0 1px 3px #0005)}.orb i{position:absolute;inset:5px;border-radius:50%;background:#16181d;z-index:-1}
+.type{margin-top:14px}.type input{background:var(--soft);border-color:transparent;border-radius:16px;height:48px}.type button{border:0;background:var(--soft);border-radius:16px;height:48px;font-weight:700}
+#foot.on{position:fixed;inset:0;max-width:520px;margin:0 auto;z-index:20;background:#fff;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 74px) 24px calc(env(safe-area-inset-bottom) + 22px)}
+.hear{flex:1;display:flex;flex-direction:column}.hear p{flex:1;font-size:33px;letter-spacing:-.045em;line-height:1.3}.hear p em{color:#a3a9b3}
+.hear .orb{width:150px;height:150px;margin:0 auto 54px}.hear .orb::before{animation:spin 3.2s linear infinite}.hear .orb::after{filter:blur(34px);opacity:.75;animation:spin 3.2s linear infinite,breath 1.3s ease-in-out infinite alternate}.hear .orb i{inset:9px}.hear .orb svg{width:52px;height:52px}
+@keyframes spin{to{rotate:1turn}}@keyframes breath{to{scale:1.22}}@media (prefers-reduced-motion:reduce){.hear .orb::before,.hear .orb::after{animation:none}}
+#foot.on .stop{background:var(--ink);border:0;color:#fff;height:60px;border-radius:20px;font-weight:700}
+#toast{background:var(--ink);border-radius:16px;bottom:calc(env(safe-area-inset-bottom) + 205px)}
+#foot.c{display:flex;align-items:center;gap:14px;padding-top:18px}#foot.c .mic{margin:0;flex:none}#foot.c .lb{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#foot.c .orb{width:62px;height:62px}#foot.c .orb svg{width:27px;height:27px}#foot.c .orb i{inset:4px}#foot.c .type{flex:1;min-width:0;margin:0}#foot.c~#toast{bottom:calc(env(safe-area-inset-bottom) + 108px)}
+.row.opt{color:#8a909b;font-weight:500}
+button:focus-visible,input:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #2f6bff;outline-offset:2px}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">가게 비서</h1><select class="sel" id="stSel" aria-label="매장" hidden></select></header>
+<main id="main" aria-live="polite"><p class="tip">불러오는 중…</p></main>
+<footer id="foot" hidden></footer>
+<div id="toast" role="status"></div>
+<script>
+const SUPABASE_URL='https://bdqcrbnbuoujozlpttbe.supabase.co';
+const SUPABASE_KEY='/*NEWKEY*/';
+const CONF_KEY='ilpum-fr-conf';
+const DOW=['일','월','화','수','목','금','토'];
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const $=s=>document.querySelector(s);
+let SID='', STORES=[];
+function toast(t){ const e=$('#toast'); e.textContent=t; e.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>e.classList.remove('on'),2800); }
+// ---- 로그인(통합관리와 같은 자동 로그인 토큰) ----
+const readConf=()=>{ try{ return JSON.parse(localStorage.getItem(CONF_KEY))||{}; }catch(e){ return {}; } };
+const readSes=()=>{ const c=readConf(); if(c.ses) return c.ses; try{ const t=sessionStorage.getItem('fr-ses'); if(t) return JSON.parse(t); }catch(e){} return null; };
+const writeSes=j=>{ try{ const c=readConf(); if(c.ses){ c.ses=j; localStorage.setItem(CONF_KEY,JSON.stringify(c)); } else sessionStorage.setItem('fr-ses',JSON.stringify(j)); }catch(e){} };
+async function freshToken(force){
+  const run=async()=>{ const s=readSes(); if(!s) return null;
+    if(!force&&(s.expires_at||0)*1000>Date.now()+60000) return s.access_token;
+    const r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})});
+    const j=await r.json().catch(()=>({})); if(!r.ok||!j.access_token) return null; writeSes(j); return j.access_token; };
+  return navigator.locks?navigator.locks.request('ilpum-refresh',run):run();
+}
+async function fx(path,opt,retry=true){
+  opt=opt||{}; const tok=await freshToken(false); if(!tok) throw Object.assign(new Error('로그인이 필요해요'),{auth:true});
+  const r=await fetch(SUPABASE_URL+path,{...opt,headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+tok,'Content-Type':'application/json',...(opt.headers||{})},cache:'no-store'});
+  if(r.status===401&&retry){ const t2=await freshToken(true); if(t2) return fx(path,opt,false); }
+  return r;
+}
+
+
+/* ---- 예약관리·전화예약과 같은 해석기(빌드 때 가져옴) ---- */
+/*PARSECORE*/
+/*TALKCORE*/
+/*LAYOUTCORE*/
+/*SKILLS*/
+
+/* ---- 말로 한 문장 다듬기 ---- */
+const ONE={하나:1,한:1,둘:2,두:2,셋:3,세:3,석:3,넷:4,네:4,넉:4,다섯:5,여섯:6,일곱:7,여덟:8,아홉:9}, TEN={열:10,스물:20,스무:20,서른:30,마흔:40};
+const NAT='(?:(?:열|스물|서른|마흔)\\s*(?:하나|다섯|여섯|일곱|여덟|아홉|한|둘|두|셋|세|넷|네)|스무|스물|서른|마흔|열|하나|다섯|여섯|일곱|여덟|아홉|한|둘|두|셋|세|넷|네)';
+const natNum=s=>{ s=s.replace(/\s/g,''); for(const k in TEN) if(s.startsWith(k)) return TEN[k]+(ONE[s.slice(k.length)]||0); return ONE[s]||0; };
+const SINO={공:0,영:0,일:1,이:2,삼:3,사:4,오:5,육:6,륙:6,칠:7,팔:8,구:9};
+const sino=s=>{ let n=0,c=0; for(const ch of s.replace(/\s/g,'')){ if(ch==='십'){ n+=(c||1)*10; c=0; } else c=SINO[ch]; } return n+c; };
+function tidy(t){
+  t=' '+String(t||'').replace(/[“”"]/g,'').replace(/\s+/g,' ').trim()+' ';
+  // 전화번호: "공일공 일이삼사 오육칠팔", "010 1234 5678"
+  t=t.replace(/(공일공|영일영|공 일 공|010)[\s\-.,]*((?:[공영일이삼사오육륙칠팔구\d][\s\-.,]*(?:에\s+)?){8})/g,(m,a,b)=>{ const d=[...b].map(ch=>/\d/.test(ch)?ch:ch in SINO?SINO[ch]:'').join(''); return d.length===8?` 010-${d.slice(0,4)}-${d.slice(4)} `:m; });
+  t=t.replace(/(저녁|오후|오전|낮|밤|점심|아침|어른|성인|아이|애기|아기)(?=[가-힣\d])(?!(?:은|는|이|가|에|의|들|용))/g,'$1 ');
+  t=t.replace(new RegExp('(?<![가-힣])('+NAT+')\\s*(시(?!간|월|작)|명|분(?!위|이서)|팀|사람)','g'),(m,a,b)=>natNum(a)+(b==='시'?'시':b==='팀'?'팀':'명'));
+  t=t.replace(new RegExp('(어른|성인|아이|어린이|애기|아기)\\s*('+NAT+')(?![가-힣])','g'),(m,a,b)=>a+' '+natNum(b));
+  t=t.replace(/(?<![가-힣])([일이삼사오육칠팔구십]{1,3})\s*(월)\s*(?=[일이삼사오육칠팔구십\d])/g,(m,a)=>sino(a)+'월 ').replace(/(월|이번 달|이번달)\s*([이삼]?십[일이삼사오육칠팔구]?|[일이삼사오육칠팔구])\s*일/g,(m,a,b)=>`${a} ${sino(b)}일`);
+  t=t.replace(/(시)\s*(이십오|삼십오|사십오|오십오|십오|이십|삼십|사십|오십|십|오)\s*분/g,(m,a,b)=>`${a} ${sino(b)}분`).replace(/(\d)\s*사람/g,'$1명');
+  t=t.replace(/([공영일이삼사오육칠팔구십]{1,3})\s*인\s*석/g,(m,a)=>sino(a)+'인석').replace(/(\d+)\s*인\s+석/g,'$1인석');
+  t=t.replace(/예약금\s*([일이삼사오육칠팔구십]{1,3})\s*만/g,(m,a)=>`예약금 ${sino(a)}만`);
+  t=t.replace(/(?:점심|낮|대낮)(?=\s*(?:에\s*)?[1-5]\s*시)/g,'오후').replace(/점심|아침/g,m=>m==='점심'?'낮':'오전').replace(/(시(?:\s*(?:\d{1,2}\s*분|반))?)\s*(에|로|쯤|정도)(?=\s|$)/g,'$1 ');
+  return t.replace(/\s+/g,' ').trim();
+}
+const REQ=[[/(\d{1,2})\s*번\s*룸|룸\s*(\d{1,2})\s*번|룸|방으로|방에|조용한 방/,m=>'룸'+(m[1]||m[2]?' '+(m[1]||m[2])+'번':'')],[/창가/,'창가'],[/조용한\s*(?:자리|데|곳)/,'조용한 자리'],[/(?:아기|애기|유아)\s*의자(?:\s*(\d+)\s*개)?/,m=>'아기의자'+(m[1]?' '+m[1]+'개':'')],[/휠체어/,'휠체어'],[/유모차/,'유모차'],[/생일/,'생일'],[/예약금\s*(\d+)\s*만/,m=>`예약금 ${m[1]}만 확인필`],[/돌잔치/,'돌잔치'],[/상견례/,'상견례'],[/회식/,'회식'],[/(\d{1,2})\s*(?:%|퍼센트|프로)/,m=>m[1]+'%']];
+const NOTNAME=/^(사장|사모|대표|부장|과장|차장|이사|원장|선생|지인|아홉|방금|이따|남은|나머지|오늘|오후|오전|이번|이따|이거|이날|이름|전화|주차|주말|주문|예약|예약자|아기|아이|여기|여덟|여섯|방으로|방에|성인|성함|어른|어린이|인원|유모차|유아|하나|한명|모임|조용한|반갑|연락처|연말|연초|신년|추가|추석|설날|기념일|명절|금일|금요일|우리|손님|단체|가족|생일|점심|남자|여자|차로|구정|지금|오시|오신|오면|이상|이후|이전|공휴일|현장|장어|한우|소주|맥주|정도|정식|변경|고객|황금)/;
+function voiceName(t){
+  const jo=s=>/^[가-힣]{2,3}$/.test(s)&&/^(정다은|.[가-힣]은)$/.test(s)?s:s.replace(/(?:이라고|라고|이름으로|앞으로|이요|이에요|이예요|예요|에요|입니다|이고요|이고|이야|으로|씨가|님이|손님|고객님|님|씨|로|요|야)$/,'').trim();
+  const ok=n=>n.length>=2&&n.length<=4&&SURN.includes(n[0])&&!NOTNAME.test(n);
+  let m=t.match(/(?:예약자\s*(?:명|이름)?|이름|성함)\s*(?:은|는|이)?\s*([가-힣]{2,7})/)||t.match(/([가-힣]{2,4})\s*(?:님|씨|이름으로|앞으로|손님)(?![가-힣]{2})/); if(m&&ok(jo(m[1]))) return jo(m[1]);
+  const L=t.replace(/[^가-힣\s]/g,' ').split(/\s+/).map(jo).filter(ok).filter(n=>!/(네|죠|다|해|게|어|니|까|서|면|는|을|를|만|에|요일|줘|기|고)$/.test(n));
+  return L.find(n=>n.length===3)||L.find(n=>n.length===4&&/^(남궁|황보|제갈|선우|독고|사공)/.test(n))||''; }
+function voiceParse(text,todayKey){
+  const s=tidy(text), p=callParse(s,todayKey), out={date:p.date,time:p.time,pp:p.pp,phone:p.phone,name:voiceName(s.replace(/010-\d{4}-\d{4}/g,' ')),req:'',tables:[]};
+  const plus=n=>{ const d=new Date(todayKey+'T00:00'); d.setDate(d.getDate()+n); return ds(d); };
+  if(/글피/.test(s)) out.date=plus(3); else if(/내일\s*모레/.test(s)) out.date=plus(2);
+  if(/다다음\s*주/.test(s)&&out.date){ const d=new Date(out.date+'T00:00'); d.setDate(d.getDate()+7); out.date=ds(d); }
+  const tb=[...s.matchAll(/(?<!\d)(\d{1,2})\s*번\s*(?=(?:테이블|자리|석|하고|이랑|랑|,|\d))/g)].map(m=>String(+m[1])); if(/테이블|자리|석/.test(s)) out.tables=[...new Set(tb)];
+  const r=[]; REQ.forEach(([re,v])=>{ const m=s.match(re); if(m) r.push(typeof v==='string'?v:v(m)); });
+  const memo=String(text).match(/(?:메모|요청\s*사항|요청)(?:은|는|에|으로|로)?\s+(.+)$/); if(memo) r.push(memo[1].replace(/\s*(?:이라고|라고)?\s*(?:적어|써|넣어|남겨)\s*(?:줘|주세요|놔)?\s*$/,'').trim());
+  out.req=r.filter((x,i)=>x&&!r.some((y,j)=>j>i&&y.includes(x))).join(', ');
+  return out; }
+
+/* ---- 화면 ---- */
+const EX=[['예약 넣기','내일 여섯 시 김철수 여덟 명 룸으로 예약해줘'],['예약 바꾸기','내일 김철수 예약 일곱 시로 바꿔줘'],['취소, 도착','김철수 예약 취소해줘 / 김철수 도착'],['남은 자리','토요일 저녁 6인석이랑 룸 몇 개 남았어?'],['예약금','김철수 입금 확인했어'],['웨이팅','웨이팅 네 명 추가 / 웨이팅 입장'],['근무','일요일에 누구 쉬어?']];
+const QUICK=[['오늘 브리핑','오늘 브리핑'],['남은 자리','오늘 남은 자리 몇 개야?'],['안 온 손님','안 온 손님 누구야?'],['웨이팅','웨이팅 몇 팀이야?'],['예약금','예약금 입금 대기 알려줘'],['오늘 휴무','오늘 누구 쉬어?']];
+let DR=null, SAID='', EDIT=false, SEQ=0, REC=null, BUSY=false;
+const MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>';
+const main=h=>{ $('#main').innerHTML=h; $('#main').scrollTop=0; };
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function foot(){ REC=null; $('#foot').hidden=false; const hm=!!$('.hero'); $('#foot').className=hm?'':'c'; $('#foot').innerHTML=`<button class="mic" id="mic"><span class="orb"><i></i>${MIC}</span><span class="lb">${DR?'이어서 말하기':'눌러서 말하기'}</span></button><form class="type" id="ty"><input id="tx" placeholder="${hm?'글로 써도 돼요':DR?'이어서 말하거나 쓰기':'말하거나 쓰기'}" aria-label="글로 쓰기" autocomplete="off" enterkeyhint="done"><button>확인</button></form>`;
+  $('#mic').onclick=listen; $('#ty').onsubmit=e=>{ e.preventDefault(); const v=$('#tx').value.trim(); if(v){ $('#tx').blur(); hearDone(v); } }; }
+const IC=['<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>','<path d="M4 9h16M6 9v10M18 9v10M9.5 13h5"/>','<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>','<circle cx="6" cy="8" r="2.3"/><circle cx="12" cy="8" r="2.3"/><circle cx="18" cy="8" r="2.3"/><path d="M3.5 18v-2a2.5 2.5 0 0 1 5 0v2M9.5 18v-2a2.5 2.5 0 0 1 5 0v2M15.5 18v-2a2.5 2.5 0 0 1 5 0v2"/>','<rect x="3" y="6.5" width="18" height="12" rx="2.5"/><path d="M3 10.5h18M15.5 15h2"/>','<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z"/>'];
+function home(){ DR=null; EDIT=false; PEND=null; const my=++SEQ; main(`<div class="hero"><p id="hi">무엇을<br>도와드릴까요?</p><p class="say">“내일 여섯 시 김철수 네 명 예약해줘”<br>이렇게 말하면 돼요</p></div><div class="qk">${QUICK.map((x,i)=>`<button data-q="${i}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[i]}</svg>${x[0]}</button>`).join('')}</div><details class="how"><summary>할 수 있는 말 모두 보기</summary>${EX.map(x=>`<div class="ex"><small>${x[0]}</small>“${x[1]}”</div>`).join('')}<p class="tip">빠진 것은 이어서 말하면 채워져요. 예약을 넣거나 바꿀 때는 저장 전에 꼭 한 번 보여줘요.</p></details>`); foot(); document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>hearDone(QUICK[+b.dataset.q][1]));
+  // 첫 줄에 앞으로 올 손님(오늘 예약 하루치만 읽음, 1분 기억)
+  dayItems(ds(new Date())).then(L=>{ const n=nowMin(), a=L.filter(x=>!x.done&&mins(x.time)!=null&&mins(x.time)>=n), e=$('#hi'); if(my!==SEQ||!e) return; e.innerHTML=a.length?`오늘 ${a.length}팀,<br>${a.reduce((s,x)=>s+ppl(x.pp),0)}명이 더 와요`:'오늘 남은 예약은<br>없어요'; }).catch(()=>{}); }
+// ---- 듣기 ----
+function useKeyboard(msg){ foot(); toast(msg); const t=$('#tx'); if(t) t.focus(); }
+function listen(){
+  if(REC) return; if(!SR) return useKeyboard('키보드의 마이크를 눌러 말해 주세요');
+  let rec; try{ rec=new SR(); }catch(e){ return useKeyboard('키보드의 마이크를 눌러 말해 주세요'); }
+  let heard='', ended=false, err=''; REC=rec; rec.lang='ko-KR'; rec.interimResults=true; rec.continuous=false; rec.maxAlternatives=1;
+  $('#foot').innerHTML=`<div class="hear"><p id="hp"><em>듣고 있어요…</em></p><span class="orb"><i></i>${MIC}</span></div><button class="stop" id="stop">다 말했어요</button>`; $('#foot').className='on';
+  const fin=()=>{ if(ended) return; ended=true; clearTimeout(guard); foot();
+    if(heard.trim()) return hearDone(heard.trim());
+    if(err==='not-allowed') return useKeyboard('마이크를 쓸 수 없어요. 브라우저 설정에서 마이크를 허용하거나, 키보드의 마이크로 말해 주세요');
+    if(err==='service-not-allowed'||err==='language-not-supported') return useKeyboard('이 폰에서는 키보드의 마이크를 눌러 말해 주세요');
+    if(err==='network') return toast('인터넷 연결을 확인해 주세요');
+    if(err!=='aborted') toast('잘 못 들었어요. 다시 눌러 말해 주세요'); };
+  const guard=setTimeout(()=>{ try{ rec.stop(); }catch(e){} setTimeout(fin,1500); },30000);   // 폰이 끝났다고 안 알려줘도 30초면 마무리
+  rec.onresult=e=>{ heard=[...e.results].map(r=>r[0].transcript).join(' ').replace(/\s+/g,' '); const p=$('#hp'); if(p&&!ended) p.textContent=heard; };
+  rec.onerror=e=>{ err=e.error||'error'; }; rec.onend=fin;
+  $('#stop').onclick=()=>{ try{ rec.stop(); }catch(e){} setTimeout(fin,1500); };
+  try{ rec.start(); }catch(e){ err='start'; fin(); } }
+function hearDone(t){ if(BUSY) return; SAID=t; const bare=t.replace(/[\s.!?,]/g,'');
+  if(PEND){ const go=PEND; if(/^(?:응|네|예|어|그래|맞아|맞아요|좋아)?(?:이대로|그대로)?(?:저장|바꿔|변경|취소|확인|해)?(?:해|해줘|줘|해주세요|주세요|할게)?$/.test(bare)&&!/^(?:취소|해)$/.test(bare)) return go(); PEND=null; if(/^(?:아니|아니요|아니야|그만|취소|됐어|하지마)/.test(bare)&&bare.length<=5) return home(); }
+  if(DR&&/^(?:응|네|예|어)?(?:이대로|그대로)?(?:예약)?저장(?:해|해줘|해주세요|할게|하자)?$/.test(bare)) return save();
+  if(DR&&/^(?:취소|처음부터|다시|처음으로)(?:할게|해줘|해)?$/.test(bare)) return home();
+  const s=tidy(t); if(route(s)!==false) return;
+  const p=voiceParse(t,ds(new Date()));
+  if(!DR){ if(!(p.date||p.time||p.pp||p.phone||p.name)) { main(`<p class="said">“${esc(t)}”</p><div class="card"><h2>예약 내용을 못 찾았어요</h2><div style="font-size:17px;font-weight:600;line-height:1.5">날짜, 시간, 이름, 인원을 같이 말해 주세요.<br>예: “${EX[0][1]}”</div></div>`); return foot(); }
+    DR={date:'',time:'',pp:'',name:'',phone:'',req:'',tables:[]}; }
+  // 이어서 말한 것은 들은 칸만 바꿈 ("일곱 시로 바꿔줘", "공일공 …")
+  let ch=false; ['date','time','pp','name','phone'].forEach(k=>{ if(p[k]){ if(DR[k]!==p[k]) ch=true; DR[k]=p[k]; } }); if(p.tables.length){ DR.tables=p.tables; ch=true; }
+  if(p.req&&!DR.req.includes(p.req)){ DR.req=[DR.req,p.req].filter(Boolean).join(', '); ch=true; }
+  EDIT=false; draw(); if(!ch) toast('바뀐 내용이 없어요'); }
+// ---- 확인 화면 ----
+const tLbl=t=>{ const [a,b]=t.split(':').map(Number); return `${a<12?'오전':'오후'} ${a%12||12}시${b?' '+b+'분':''}`; };
+function dLbl(k){ const d=new Date(k+'T00:00'), n=Math.round((d-new Date(ds(new Date())+'T00:00'))/864e5), y=d.getFullYear()!==new Date().getFullYear(); return `${n===0?'오늘 ':n===1?'내일 ':n===2?'모레 ':''}${y?d.getFullYear()+'년 ':''}${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`; }
+const past=()=>{ if(DR.date!==ds(new Date())||!DR.time) return false; const n=new Date(), [h,m]=DR.time.split(':').map(Number); return h*60+m<n.getHours()*60+n.getMinutes(); };
+function normT(v){ v=String(v||'').replace(/\s/g,''); let m=v.match(/^(\d{1,2}):?(\d{2})$/); if(!m){ const n=v.match(/^(\d{1,2})시?$/); if(n) m=[0,n[1],'00']; } if(!m) return ''; const h=+m[1], mi=+m[2]; return h>23||mi>59?'':`${pad(h)}:${pad(mi)}`; }
+function draw(){
+  const miss=(l,t)=>`<div class="row miss"><span>${l}</span>${t}</div>`, row=(k,l,u='')=>DR[k]?`<div class="row"><span>${l}</span>${esc(DR[k])}${u}</div>`:miss(l,'아직 없어요');
+  const inp=(k,l,a)=>`<label class="row"><span>${l}</span><input data-k="${k}" ${a||''} value="${esc(k==='tables'?DR.tables.join(' '):DR[k])}"></label>`;
+  main(`<p class="said">“${esc(SAID)}”</p><div class="card"><h2>${EDIT?'직접 고치기':'이대로 예약할까요?'}</h2>`+(EDIT?
+    inp('date','날짜',`type="date" min="${ds(new Date())}"`)+inp('time','시간','type="time"')+inp('name','이름','autocomplete="off"')+inp('pp','인원','autocomplete="off" placeholder="예: 4 또는 4+2"')+inp('phone','전화','inputmode="tel" autocomplete="off"')+inp('tables','테이블','autocomplete="off" placeholder="예: 33 34"')+inp('req','요청','autocomplete="off"')
+    :`<div class="when">${DR.date?dLbl(DR.date):'<span style="color:var(--miss)">날짜가 빠졌어요</span>'}<br>${DR.time?tLbl(DR.time):'<span style="color:var(--miss)">시간이 빠졌어요</span>'}</div>${row('name','이름')}${row('pp','인원','명')}${DR.phone?row('phone','전화'):'<div class="row opt"><span>전화</span>없음</div>'}${DR.tables.length?`<div class="row"><span>테이블</span>${esc(DR.tables.join(', '))}번</div>`:''}${DR.req?row('req','요청'):''}<div class="note" id="info"></div>`)
+    +`<div class="btns"><button id="ed">${EDIT?'다 고쳤어요':'고치기'}</button>${EDIT?'':'<button class="go" id="sv">예약 저장</button>'}</div></div><button class="again" id="hm">처음부터 다시</button>`);
+  foot(); $('#hm').onclick=home;
+  document.querySelectorAll('[data-k]').forEach(i=>i.oninput=()=>{ const k=i.dataset.k, v=i.value.trim(); DR[k]=k==='tables'?v.split(/[\s,]+/).filter(x=>/^\d+$|^[rR]\d/.test(x)).map(x=>x.toUpperCase()):k==='phone'?fmtPhone(v):k==='pp'?v.replace(/명$/,''):v; });
+  $('#ed').onclick=()=>{ EDIT=!EDIT; if(!EDIT) DR.time=normT(DR.time); draw(); }; if($('#sv')) $('#sv').onclick=save; if(!EDIT) info(); }
+async function fetchDay(d){ const r=await fx(`/rest/v1/res_days?store_id=eq.${SID}&id=eq.${d}&select=rev,data`); if(!r.ok) throw new Error('HTTP '+r.status); return (await r.json())[0]||null; }
+const mins=t=>{ const m=String(t||'').match(/^(\d{1,2}):(\d{2})/); return m?+m[1]*60+ +m[2]:null; }, ppl=s=>String(s||'').split(/[+,]/).reduce((a,x)=>a+(parseInt(x,10)||0),0);
+let DAY={};   // 날짜별 예약(1분 기억) — 이어서 말할 때마다 다시 받지 않게
+async function info(){ const my=++SEQ, r=DR, set=(t,w)=>{ const e=$('#info'); if(e&&my===SEQ){ e.textContent=t; e.classList.toggle('warn',!!w); } };
+  if(past()) return set('이미 지난 시간이에요. 시간을 확인해 주세요.',true); if(!r.date) return;
+  try{ const c={items:await dayItems(r.date)};
+    const nm=s=>String(s||'').replace(/\s+/g,''), dup=c.items.filter(x=>(r.name&&nm(x.name)===nm(r.name))||(r.phone&&x.phone===r.phone));
+    if(dup.length) return set(`이 날 같은 손님 예약이 이미 있어요: ${dup.map(x=>`${x.name} ${x.time} ${x.pp}명`).join(', ')}`,true);
+    const busy=r.tables.length?c.items.filter(x=>(x.tables||[]).some(t=>r.tables.includes(String(t)))&&r.time&&Math.abs((mins(x.time)??-999)-mins(r.time))<120):[];
+    if(busy.length) return set(`${busy.map(x=>`${x.tables.join(', ')}번은 ${x.time} ${x.name} 예약이 있어요`).join('. ')}`,true);
+    let rm=''; if(/룸/.test(r.req)&&r.time){ await loadLay(); const f=freeUnits(c.items,'룸',mins(r.time)); rm=f.length?` 빈 룸은 ${f.map(u=>u.name).join(', ')}이에요.`:' 이 시간에 빈 룸이 없어요.'; if(!f.length) return set(rm.trim(),true); }
+    if(!r.time) return set(`이 날 예약은 ${c.items.length}팀이에요.`);
+    const s=c.items.filter(x=>mins(x.time)!=null&&Math.abs(mins(x.time)-mins(r.time))<=30); set(s.length?`비슷한 시간(앞뒤 30분)에 ${s.length}팀, ${s.reduce((a,x)=>a+ppl(x.pp),0)}명 예약이 있어요.${rm}`:'비슷한 시간에 다른 예약이 없어요.'+rm);
+  }catch(e){ if(e.auth) return needLogin(); set(''); } }
+// ---- 물어보기(2026-12-30 사용자: "오늘 저녁 6인석 or 8인석 or 룸 몇 개 남았어?", "룸 예약 몇 개야?") ----
+// 남은 자리 기준은 예약관리와 같음: 앞뒤 2시간(WIN) 안에 예약이 있으면 찬 자리, 룸은 전체가 비어야 빈 룸, 인석은 배치 수정에서 정한 인원(없으면 본점 기본 큰 자리)
+const WIN=120;
+const natT=(a,b)=>String(a).localeCompare(String(b),'en',{numeric:true});
+const isAsk=s=>!/예약\s*(?:좀\s*)?(?:해|할게|할께|하자|잡아|넣어|받아|추가)|(?:잡아|넣어)\s*(?:줘|주세요)/.test(s)&&/몇|남았|남아|남은|비었|비어|빈\s*(?:자리|테이블|방|룸|데)|얼마나|누구|언제|알려|보여|있어(?:요)?$|있나(?:요)?$|있니$|있어\?|있나\?|있지\??$|있을까|\?$/.test(s);
+let LAY={};   // 매장별 배치(5분 기억)
+async function loadLay(){ const c=LAY[SID]; if(c&&Date.now()-c.at<300000) return use(c);
+  const r=await fx(`/rest/v1/sch_items?store_id=eq.${SID}&kind=eq.cfg&id=eq.tables&deleted=eq.false&select=data`); if(!r.ok) throw new Error('HTTP '+r.status);
+  const d=((await r.json())[0]||{}).data; let F=DEFAULT_FLOORS, S={}; if(d&&Array.isArray(d.floors)&&d.floors.length){ F=d.floors; S=d.seats&&typeof d.seats==='object'?d.seats:{}; }
+  return use(LAY[SID]={at:Date.now(),F,S}); }
+let SEATS={}; function use(c){ FLOORS=c.F; SEATS=c.S; ALL_TABLES=tablesOf(FLOORS); rebuildRoomSubs(); return c; }
+async function dayItems(d){ const key=SID+d; let c=DAY[key]; if(!c||Date.now()-c.at>60000){ const row=await fetchDay(d); c=DAY[key]={at:Date.now(),items:((row&&row.data&&row.data.items)||[]).filter(x=>!x.deleted&&!isCxlAny(x))}; } return c.items; }
+const seatsOf=t=>+SEATS[t]||0, isHQ=()=>!!(STORES.find(x=>x.id===SID)||{}).is_hq, legacy=()=>!Object.keys(SEATS).length&&isHQ();
+// 자리 종류 → 묶음 목록([{name, ts}]) : '룸' 또는 몇 인석
+function unitsOf(k){
+  if(k==='룸'){ const o=Object.keys(ROOM_SUBS).map(r=>({name:'룸'+r,n:+r,ts:ROOM_SUBS[r].map(x=>`R${r}-${x}`)})); ALL_TABLES.filter(t=>/^R\d+$/.test(t)).forEach(t=>o.push({name:'룸'+t.slice(1),n:+t.slice(1),ts:[t]})); return o.sort((a,b)=>a.n-b.n); }
+  const AT=[...ALL_TABLES].sort(natT), big=Object.values(BIG6).flat(), one=t=>({name:/^R/.test(t)?tLabel(t):t+'번',ts:[t]});
+  if(legacy()){ if(k===8) return BIG8.filter(p=>p.every(t=>ALL_TABLES.includes(t))).map(p=>({name:p.join('·')+'번',ts:p})); if(k===6) return AT.filter(t=>big.includes(t)).map(one); if(k===4) return AT.filter(t=>!/^R/.test(t)&&!big.includes(t)&&!BIG8.flat().includes(t)).map(one); return []; }
+  return AT.filter(t=>seatsOf(t)===k||(k===4&&!seatsOf(t)&&!/^R/.test(t))).map(one); }
+const capsNow=()=>legacy()?[6,8]:[...new Set(Object.values(SEATS).map(Number).filter(n=>n>=6))].sort((a,b)=>a-b);
+function busyAt(items,T){ const b=new Set(); items.forEach(x=>{ const m=mins(x.time); if(m==null||Math.abs(m-T)>=WIN||(x.outT&&m<T)) return; (x.tables||[]).forEach(t=>{ t=String(t); b.add(t); const r=/^R(\d+)$/.exec(t); if(r&&ROOM_SUBS[r[1]]) ROOM_SUBS[r[1]].forEach(n=>b.add(`R${r[1]}-${n}`)); }); }); return b; }
+const freeUnits=(items,k,T)=>{ const b=busyAt(items,T); return unitsOf(k).filter(u=>u.ts.every(t=>!b.has(t))); };
+const isRoom=x=>(x.tables||[]).some(t=>/^R/.test(t))||(!(x.tables||[]).length&&/룸/.test(x.req||''));
+const hLbl=m=>`${Math.floor(m/60)%12||12}시${m%60?' '+m%60+'분':''}`;
+async function ask(s){
+  const out=screen(), my=SEQ, today=ds(new Date());
+  const p=voiceParse(s,today), d=p.date||today, now=new Date(), nowM=now.getHours()*60+now.getMinutes(); const T=mins(p.time);
+  const meal=/저녁|밤/.test(s)?'저녁':/낮|오전/.test(s)?'점심':'', isLeft=/만석|꽉\s*찼|남았|남아|남은|비었|비어|빈\s|자리\s*(?:있|몇)|테이블\s*(?:있|몇)/.test(s)||(/룸|인석/.test(s)&&/있/.test(s)&&!/예약/.test(s))||(/룸|인석/.test(s)&&/몇\s*(?:개|곳)/.test(s)&&!/예약/.test(s));
+  let kinds=[...new Set([...s.matchAll(/(\d{1,2})인석/g)].map(m=>+m[1]))]; if(/룸|방\s/.test(s)) kinds.push('룸');
+  out('<p class="tip">찾아보는 중…</p>');
+  try{
+    const [items]=await Promise.all([dayItems(d),loadLay()]); if(my!==SEQ) return;
+    if(isLeft){
+      const n=ppl(p.pp), caps=capsNow(); if(!kinds.length) kinds=n?[...caps.filter(c=>c>=n).slice(0,1),'룸']:[...caps,'룸'];
+      const m2=meal||(d===today&&nowM<870?'점심':'저녁'); let ts=T!=null?[T]:m2==='점심'?[660,720,780,840]:[1020,1080,1140,1200]; if(T==null&&d===today){ const f=ts.filter(x=>x+59>=nowM); ts=f.length?f:ts.slice(-1); }
+      const none=items.filter(x=>!(x.tables||[]).length&&mins(x.time)!=null&&ts.some(q=>Math.abs(mins(x.time)-q)<WIN)), nr=none.filter(isRoom).length;
+      const kl=k=>k==='룸'?'룸':k+'인석', title=`${dLbl(d)} ${T!=null?tLbl(p.time):m2}`; let h='';
+      if(ts.length===1) h=kinds.map(k=>{ const all=unitsOf(k), f=freeUnits(items,k,ts[0]); return `<div class="left"><span>${kl(k)}</span><b>${all.length?f.length+'개':'없음'}</b><small>${all.length?`전체 ${all.length}개`:'이 매장 배치에 없어요'}</small>${f.length?`<p>${esc(f.map(u=>u.name).join(', '))}</p>`:''}</div>`; }).join('');
+      else{ h=`<div class="tw"><table><tr><th></th>${ts.map(x=>`<th>${hLbl(x)}</th>`).join('')}</tr>${kinds.map(k=>{ const all=unitsOf(k); return `<tr><td>${kl(k)}</td>${all.length?ts.map(x=>{ const c=freeUnits(items,k,x).length; return `<td class="${c?'':'zero'}">${c}</td>`; }).join(''):`<td colspan="${ts.length}" class="zero">배치에 없어요</td>`}</tr>`; }).join('')}</table></div>`
+        +kinds.map(k=>{ const u=unitsOf(k).filter(u=>ts.every(x=>freeUnits(items,k,x).some(y=>y.name===u.name))); return unitsOf(k).length?`<p class="all"><b>${kl(k)}</b> ${u.length?`계속 빈 곳: ${esc(u.map(x=>x.name).join(', '))}`:'계속 비어 있는 곳은 없어요'}</p>`:''; }).join(''); }
+      return out(`<div class="card"><h2>${title} 남은 자리</h2>${h}<div class="note${none.length?' warn':''}">${none.length?`테이블을 아직 안 정한 예약 ${none.length}팀${nr?`(룸 요청 ${nr}팀)`:''}은 빠져 있어요. 실제로는 더 적을 수 있어요.`:'그 시간 앞뒤 2시간에 예약이 없는 자리예요. 예약 없이 온 손님은 빠져 있어요.'}</div></div>`); }
+    // 예약 수
+    let L=items.filter(x=>{ const m=mins(x.time); if(T!=null) return m!=null&&Math.abs(m-T)<=30; if(meal) return m!=null&&(meal==='점심'?m<960:m>=960); return true; });
+    const nm=voiceName(s.replace(/예약.*$/,' ')); let what='예약';
+    if(kinds.includes('룸')){ L=L.filter(isRoom); what='룸 예약'; }
+    else if(kinds.length){ const set=new Set(kinds.flatMap(k=>unitsOf(k).flatMap(u=>u.ts))); L=L.filter(x=>(x.tables||[]).some(t=>set.has(String(t)))); what=kinds.map(k=>k+'인석').join(', ')+' 예약'; }
+    else if(nm){ L=L.filter(x=>String(x.name||'').replace(/\s/g,'').includes(nm)); what=nm+' 예약'; }
+    else if(/단체/.test(s)){ L=L.filter(x=>ppl(x.pp)>=8); what='단체(8명 이상) 예약'; }
+    L.sort((a,b)=>(mins(a.time)??0)-(mins(b.time)??0));
+    const MAX=12; out(`<div class="card"><h2>${dLbl(d)} ${T!=null?tLbl(p.time)+' 앞뒤 30분 ':meal?meal+' ':''}${esc(what)}</h2><div class="when">${L.length?`${L.length}팀 · ${L.reduce((a,x)=>a+ppl(x.pp),0)}명`:'없어요'}</div>${L.slice(0,MAX).map(x=>resRow(x)).join('')}${L.length>MAX?`<p class="all">그 밖에 ${L.length-MAX}팀은 예약관리에서 볼 수 있어요</p>`:''}</div>`);
+  }catch(e){ if(my!==SEQ) return; if(e.auth) return needLogin(); out('<div class="card"><h2>불러오지 못했어요</h2><div style="font-size:17px;font-weight:600">인터넷을 확인하고 다시 물어봐 주세요.</div></div>'); } }
+// ---- 저장: 그날 자료를 받아 덧붙이고 rev 로 겹침 확인(예약관리·전화예약과 같은 방식) ----
+async function change(d,fn){
+  for(let i=0;i<4;i++){ const row=await fetchDay(d);
+    if(row){ const items=fn([...((row.data&&row.data.items)||[])]), base=row.rev||0;
+      const p=await fx(`/rest/v1/res_days?store_id=eq.${SID}&id=eq.${d}&rev=eq.${base}&select=rev`,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({data:{...row.data,items},rev:base+1,updated_at:new Date().toISOString()})});
+      if(!p.ok) throw new Error('저장하지 못했어요 ('+p.status+')'); if((await p.json()).length) return; }
+    else { const p=await fx('/rest/v1/res_days?select=rev',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({store_id:SID,id:d,data:{items:fn([])},rev:1,updated_at:new Date().toISOString()})});
+      if(p.ok) return; if(p.status!==409) throw new Error('저장하지 못했어요 ('+p.status+')'); }
+    await new Promise(r=>setTimeout(r,300*2**i)); }
+  throw new Error('다른 기기와 동시에 저장 중이에요. 잠시 뒤 다시 눌러 주세요'); }
+async function save(){
+  if(BUSY||!DR) return; const lack=[['date','날짜'],['time','시간'],['name','이름'],['pp','인원']].filter(x=>!DR[x[0]]).map(x=>x[1]);
+  if(lack.length) return toast(`${lack.join(', ')}${/[가-힣]/.test(lack.at(-1))&&(lack.at(-1).charCodeAt(lack.at(-1).length-1)-44032)%28?'을':'를'} 말해 주세요`);
+  if(DR.date<ds(new Date())) return toast('지난 날짜예요. 날짜를 확인해 주세요');
+  const r=DR, d=r.date, it={id:uid(),c:ds(new Date()),u:Date.now(),name:r.name,time:r.time,pp:r.pp,tables:r.tables,tnote:'',phone:r.phone,req:r.req,done:false}, b=$('#sv'); BUSY=true; if(b){ b.disabled=true; b.textContent='저장 중…'; }
+  try{ await change(d,L=>L.some(x=>x.id===it.id)?L:[...L,it]); forget(); BUSY=false; saved(it,d,r); }
+  catch(e){ BUSY=false; if(b){ b.disabled=false; b.textContent='예약 저장'; } if(e.auth) return needLogin(); toast(/fetch/i.test(e.message)?'인터넷 연결을 확인해 주세요':e.message||'저장하지 못했어요'); } }
+function saved(it,d,r){ DR=null; SEQ++;
+  main(`<div class="card"><h2>예약을 저장했어요</h2><div class="when">${esc(it.name)} ${esc(it.pp)}명</div><div style="font-size:17px;font-weight:600;line-height:1.5">${dLbl(d)} ${tLbl(it.time)}${it.req?' · '+esc(it.req):''}${it.tables.length?`<br>테이블 ${esc(it.tables.join(', '))}번`:'<br>테이블은 예약관리에서 정해 주세요'}</div><div class="btns"><button id="un">되돌리기</button></div></div><p class="tip">다음 예약은 바로 이어서 말하면 돼요.</p>`); foot();
+  $('#un').onclick=async e=>{ const b=e.target; if(BUSY) return; BUSY=true; b.disabled=true; try{ await change(d,L=>L.map(x=>x.id===it.id?{...x,deleted:true,u:Date.now()}:x)); forget(); BUSY=false; DR=r; EDIT=false; draw(); toast('저장한 예약을 지웠어요'); }catch(x){ BUSY=false; b.disabled=false; if(x.auth) return needLogin(); toast('되돌리지 못했어요. 인터넷을 확인해 주세요'); } }; }
+/*LOGINCORE*/
+(async function boot(){
+  if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('callin-sw.js',{scope:'voice'}); }catch(e){} }   // 앱 설치용(아무것도 저장 안 함)
+  if(!readSes()) return needLogin();
+  try{ const r=await fx('/rest/v1/rpc/sch_my_stores',{method:'POST',body:'{}'}); if(!r.ok) throw Object.assign(new Error('HTTP '+r.status),{auth:r.status===401});
+    STORES=(await r.json()).filter(x=>x.role); if(!STORES.length){ main('<div class="msg">연결된 매장이 없어요</div>'); return; }
+    SID=(STORES.find(x=>x.id===readConf().sid)||STORES.find(x=>x.is_hq)||STORES[0]).id;
+    if(STORES.length>1){ const s=$('#stSel'); s.innerHTML=STORES.map(x=>`<option value="${esc(x.id)}"${x.id===SID?' selected':''}>${esc(String(x.name||'').replace(/^일품집\s*/,''))}</option>`).join(''); s.hidden=false; s.onchange=()=>{ SID=s.value; if(DR) draw(); else home(); }; }   // 어느 매장에 넣는지 항상 보이게
+  }catch(e){ return e.auth?needLogin():main('<div class="msg">연결하지 못했어요. 인터넷을 확인하고 다시 열어 주세요</div>'); }
+  home();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "id": "voice.html",
+  "name": "일품집 가게 비서",
+  "short_name": "가게 비서",
+  "start_url": "voice",
+  "scope": "voice",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "voice-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "voice-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

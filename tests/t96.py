@@ -1,0 +1,110 @@
+# 가게 비서(voice.html): 말로 예약 넣기·바꾸기·취소·도착·예약금·웨이팅, 남은 자리·예약 수·휴무·브리핑 (가짜 서버 + 가짜 음성 인식, 시계 2027-01-05 화 17:30)
+import asyncio, json, time, re, os
+from urllib.parse import unquote
+from playwright.async_api import async_playwright
+NEW='bdqcrbnbuoujozlpttbe.supabase.co'; T='2027-01-05'; M='2027-01-06'
+SC='/tmp/claude-0/s/891019995268/scratchpad/'
+def I(i,n,t,pp,tb=(),**k): return dict(id=i,name=n,time=t,pp=pp,tables=list(tb),tnote='',phone='',req='',done=False,u=1,**{})|k
+DB={}; CFG={}; WR=[]; FAIL={'conflict':0}
+def reset():
+  DB.clear(); WR.clear(); CFG.clear()
+  DB[T]={'rev':3,'data':{'items':[I('a','김철수','18:00','4',['6']),I('b','이영희','17:00','2',['12'],phone='010-1111-2222'),I('c','박단체','18:30','10',['R1-1','R1-2'],req='예약금 5만 확인필'),I('d','룸손님','19:00','8',req='룸'),I('e','취소손님','18:00','6',['42'],tnote='네이버취소'),I('f','점심손님','12:00','3',['13'],done=True)]}}
+  DB[M]={'rev':1,'data':{'items':[I('g','김철수','18:00','8',['R2-1']),I('h','최반환','19:00','6',['7'],req='예약금 5만원 (입완)')]}}
+  DB['2027-01-08']={'rev':1,'data':{'items':[I('i','오영수','19:00','4')]}}
+reset()
+ITEMS=[dict(kind='staff',id='s1',data=dict(name='정다은',pos='홀',active=True,off=[0])),dict(kind='staff',id='s2',data=dict(name='한영우',pos='주방',active=True,off=[2])),dict(kind='staff',id='s3',data=dict(name='최가은',pos='홀',active=True,off=[2]))]
+async def handler(r):
+  u=unquote(r.request.url); m=r.request.method
+  if 'localhost' in u: return await r.continue_()
+  J=lambda o,s=200: r.fulfill(status=s,content_type='application/json',body=json.dumps(o))
+  if NEW not in u: return await r.fulfill(status=404,body='{}')
+  if '/rpc/sch_my_stores' in u: return await J([{"id":"h","name":"일품집 본점","is_hq":True,"role":"hq"},{"id":"y","name":"일품집 유천점","is_hq":False,"role":"hq"}])
+  if '/res_days' in u:
+    if 'store_id=eq.y' in u: return await J([])
+    if m=='PATCH':
+      b=json.loads(r.request.post_data); d=re.search(r'&id=eq\.([\d-]+)',u)[1]; rv=int(re.search(r'rev=eq\.(\d+)',u)[1])
+      if FAIL['conflict']: FAIL['conflict']-=1; DB[d]['rev']+=1; DB[d]['data']['items'].append(I('zz','끼어든손님','20:00','2')); return await J([])
+      if DB[d]['rev']!=rv: return await J([])
+      DB[d]={'rev':b['rev'],'data':b['data']}; WR.append(d); return await J([{'rev':b['rev']}])
+    if m=='POST': b=json.loads(r.request.post_data); DB[b['id']]={'rev':1,'data':b['data']}; WR.append(b['id']); return await J([{'rev':1}],201)
+    if 'id=gte' in u: a,z=re.search(r'gte\.([\d-]+)',u)[1],re.search(r'lte\.([\d-]+)',u)[1]; return await J([{'id':k,**v} for k,v in sorted(DB.items()) if a<=k<=z])
+    d=re.search(r'&id=eq\.([\d-]+)',u)[1]; return await J([DB[d]] if d in DB else [])
+  if '/sch_items' in u:
+    if m=='POST': b=json.loads(r.request.post_data); CFG[b['id']]=b['data']; WR.append(b['id']); return await J({},201)
+    if 'kind.in.' in u: return await J(ITEMS)
+    k=re.search(r'&id=eq\.(\w+)',u); return await J([{'data':CFG[k[1]]}] if k and k[1] in CFG else [])
+  await J([])
+SR="""window.SpeechRecognition=class{start(){ window.__rec=this; if(window.__err) setTimeout(()=>{this.onerror({error:window.__err});this.onend()},20); else setTimeout(()=>{ this.onresult({results:[[{transcript:window.__say}]]}); setTimeout(()=>this.onend(),700)},50); } stop(){ this.onend&&this.onend(); }};"""
+async def main():
+  ok=True
+  def chk(n,c,x=''):
+    nonlocal ok; ok&=bool(c); print('OK  ' if c else 'FAIL',n,'' if c else x)
+  async with async_playwright() as p:
+    b=await p.chromium.launch(executable_path='/opt/pw-browsers/chromium-1194/chrome-linux/chrome')
+    ses=json.dumps({"access_token":"t","refresh_token":"r","expires_at":int(time.time())+10**9})
+    async def page(sr=SR,login=True):
+      ctx=await b.new_context(service_workers='block',viewport={'width':390,'height':844},has_touch=True,is_mobile=True,timezone_id='Asia/Seoul',locale='ko-KR',device_scale_factor=2); pg=await ctx.new_page(); pg.errs=[]; pg.set_default_timeout(5000); pg.on('pageerror',lambda e:pg.errs.append(str(e)))
+      await pg.clock.set_fixed_time('2027-01-05T17:30:00+09:00'); await ctx.route('**/*',handler)
+      if sr is not None: await pg.add_init_script(sr)
+      if login: await pg.add_init_script("localStorage.setItem('ilpum-fr-conf',JSON.stringify({ses:%s}))"%ses)
+      await pg.goto('http://localhost:8765/voice.html'); await pg.wait_for_selector('.qk' if login else '#lgF',timeout=6000); return pg
+    pg=await page(); TX=lambda: pg.inner_text('#main')
+    async def tell(t,w=350): await pg.fill('#tx',t); await pg.press('#tx','Enter'); await pg.wait_for_timeout(w); x=await TX(); return re.sub(r'\s+',' ',x)
+    async def shot(n):
+      if os.path.isdir(SC): await pg.screenshot(path=SC+n+'.png')
+    find=lambda d,i: next(x for x in DB[d]['data']['items'] if x['id']==i)
+    live=lambda d,n: [x for x in DB[d]['data']['items'] if x['name']==n and not x.get('deleted')]
+    await pg.wait_for_timeout(300); chk('첫 화면: 앞으로 올 손님','3팀' in await TX() and '22명' in await TX(),await TX()); await shot('v0')
+    # 1) 말로 넣기 → 이어 말하기 → 저장 → 되돌리기
+    await pg.evaluate("__say='내일 여섯 시 강호동 여덟 명 룸으로 예약해줘'"); await pg.click('#mic'); await pg.wait_for_timeout(100); chk('듣는 중 글자', '강호동' in await pg.inner_text("#hp")); await shot('v9'); await pg.wait_for_timeout(1000)
+    x=await TX(); chk('음성→확인 화면', '강호동' in x and '오후 6시' in x and '1월 6일' in x and '8명' in x and not WR, x); chk('빈 룸 안내','빈 룸' in x,x); await shot('v1')
+    x=await tell('일곱 시로 바꿔줘 공일공 삼삼삼삼 사사사사'); chk('이어 말하면 그 칸만', '오후 7시' in x and '010-3333-4444' in x and '강호동' in x, x)
+    x=await tell('룸 몇 개 남았어?'); chk('넣는 중에 질문해도', '남은 자리' in x and '하던 예약' in x, x); await pg.click('#bk'); chk('하던 예약 유지','강호동' in await TX())
+    FAIL['conflict']=1; x=await tell('저장해줘',900); chk('말로 저장·겹치면 다시', '저장했어요' in x and len(live(M,'강호동'))==1 and live(M,'끼어든손님') and live(M,'강호동')[0]['time']=='19:00', x); await shot('v2')
+    await pg.click('#un'); await pg.wait_for_timeout(400); chk('되돌리기', not live(M,'강호동')); await pg.click('#hm')
+    x=await tell('토요일 저녁 일곱 시 반 신동엽'); chk('빠진 것 표시','아직 없어요' in x); n=len(WR); await pg.click('#sv'); await pg.wait_for_timeout(200); chk('빠지면 저장 안 됨', len(WR)==n and '인원' in await pg.inner_text('#toast')); await pg.click('#hm')
+    x=await tell('내일 여섯 시 김철수 네 명'); chk('같은 손님 경고','이미 있어요' in x,x); await pg.click('#hm')
+    # 2) 남은 자리·예약 수
+    x=await tell('오늘저녁 6인석 or 8인석 or 룸 몇개남았어?'); chk('저녁 남은 자리 표', '6인석' in x and '8인석' in x and '룸' in x and '7시' in x and '룸 요청 1팀' in x, x); await shot('v3')
+    x=await tell('오늘 여섯시 6인석 몇 개 남았어'); chk('6인석: 12개 중 6번만 참(취소는 뺌)','11개' in x and '전체 12개' in x and '42번' in x,x)
+    x=await tell('오늘 여섯시 룸 남았어?'); chk('룸: 룸1 빠짐','룸1' not in x.split('전체')[1] and '룸2' in x,x)
+    x=await tell('룸 예약 몇 개야?'); chk('룸 예약 수','2팀 · 18명' in x and '박단체' in x and '룸손님' in x,x); await shot('v4')
+    x=await tell('오늘 저녁 몇 명이야?'); chk('저녁 예약 수','4팀 · 24명' in x,x)
+    x=await tell('이영희 예약 몇 시야?'); chk('이름으로 찾기','17:00' in x and '010-1111-2222' in x,x)
+    # 3) 바꾸기
+    x=await tell('내일 김철수 예약 일곱 시로 바꿔줘'); chk('시간 변경 확인', '18:00' in x and '19:00' in x and '바꿀까요' in x and find(M,'g')['time']=='18:00',x); await shot('v5')
+    x=await tell('응 바꿔줘'); chk('말로 확인', find(M,'g')['time']=='19:00' and '바꿨어요' in x,x); n=len(WR); await tell('응'); chk('"응" 한 번 더 해도 또 저장 안 함',len(WR)==n)
+    x=await tell('내일 김철수 예약 다섯 명으로 바꿔줘'); await pg.click('#yes'); await pg.wait_for_timeout(300); chk('인원 변경',find(M,'g')['pp']=='5'); await pg.click('#un'); await pg.wait_for_timeout(300); chk('인원 되돌리기',find(M,'g')['pp']=='8')
+    x=await tell('오영수 예약 내일로 옮겨줘'); await pg.click('#yes'); await pg.wait_for_timeout(500); chk('날짜 옮기기',len(live(M,'오영수'))==1 and find('2027-01-08','i').get('deleted')); await pg.click('#un'); await pg.wait_for_timeout(500); chk('날짜 되돌리기',not live(M,'오영수') and not find('2027-01-08','i').get('deleted'))
+    x=await tell('오영수 예약 메모 아기 의자 적어줘'); await pg.click('#yes'); await pg.wait_for_timeout(300); chk('메모','아기' in find('2027-01-08','i')['req'],find('2027-01-08','i'))
+    x=await tell('김철수 예약 취소해줘'); chk('여러 개면 고르기','어느 예약' in x,x); await shot('v6'); await pg.click('[data-p="0"]'); await pg.wait_for_timeout(100); chk('취소 전 확인',not find(T,'a')['tnote']); await pg.click('#yes'); await pg.wait_for_timeout(300); chk('취소','취소' in find(T,'a')['tnote']); await pg.click('#un'); await pg.wait_for_timeout(300); chk('취소 되돌리기',not find(T,'a')['tnote'])
+    x=await tell('이영희 도착'); chk('도착',find(T,'b')['done'] and '도착으로' in x,x); await pg.click('#un'); await pg.wait_for_timeout(300); chk('도착 되돌리기',not find(T,'b')['done'])
+    x=await tell('박단체 입금 확인했어'); await pg.click('#yes'); await pg.wait_for_timeout(300); chk('입금확인',find(T,'c')['req']=='예약금 5만원 (입완)',find(T,'c'))
+    x=await tell('최반환 예약금 반환했어'); await pg.click('#yes'); await pg.wait_for_timeout(300); chk('반환완료','(입완)(반완)' in find(M,'h')['req'],find(M,'h'))
+    x=await tell('내일 없는사람 예약 취소해줘'); chk('못 찾으면 안내','못 찾았' in x,x)
+    # 4) 웨이팅·근무·브리핑·안 온 손님·예약금
+    x=await tell('웨이팅 네 명 추가'); await tell('웨이팅 두 명 추가'); chk('웨이팅 추가',[r['p'] for r in CFG['waitlist']['rows']]==['4','2'] and CFG['waitlist']['date']==T,CFG)
+    x=await tell('웨이팅 입장'); chk('웨이팅 입장 첫 팀',CFG['waitlist']['rows'][0]['done'] and CFG['waitlist']['rows'][0]['x'],x); await pg.click('#un'); await pg.wait_for_timeout(300); chk('웨이팅 되돌리기',not CFG['waitlist']['rows'][0]['done'])
+    x=await tell('웨이팅 2번 입장'); chk('번호로 입장',CFG['waitlist']['rows'][1]['done']); x=await tell('웨이팅 몇 팀이야?'); chk('웨이팅 보기','1팀 · 4명' in x,x)
+    x=await tell('오늘 누구 쉬어?'); chk('휴무','한영우' in x and '최가은' in x and '정다은' not in x,x); await shot('v7')
+    x=await tell('한영우 언제 쉬어?'); chk('직원 휴무','1월 5일' in x and '1월 12일' in x,x)
+    x=await tell('내일 누구 출근해?'); chk('출근','3명' in x,x)
+    x=await tell('내일 정다은 쉬게 해줘'); chk('휴무 바꾸기는 안내만','근무 스케줄에서' in x,x)
+    x=await tell('오늘 직원 몇 명이야?'); chk('직원 수(예약 수 아님)','1명' in x and '정다은' in x,x)
+    x=await tell('오늘 몇 시가 제일 바빠?'); chk('바쁜 시간','6시대가 제일' in x,x)
+    x=await tell('오늘 만석이야?'); chk('만석 질문','남은 자리' in x,x)
+    x=await tell('안 온 손님 누구야?'); chk('안 온 손님','이영희' in x and '30분' in x and '김철수' not in x,x)
+    x=await tell('예약금 입금 대기 알려줘'); chk('예약금','입금 기다리는 것 0팀' in x,x)
+    x=await tell('오늘 브리핑'); chk('브리핑','5팀' in x and '휴무' in x and '이영희' in x and '웨이팅' in x,x); await shot('v8')
+    x=await tell('이번 달 월급 얼마야'); chk('급여는 답 안 함','답하지 않아요' in x,x)
+    x=await tell('안녕하세요'); chk('모르는 말','못 찾았어요' in x,x)
+    chk('가로로 안 넘침', await pg.evaluate("document.documentElement.scrollWidth<=innerWidth")); chk('오류 없음',not pg.errs,pg.errs)
+    # 매장 바꾸면 그 매장
+    await pg.select_option('#stSel','y'); x=await tell('룸 예약 몇 개야?'); chk('유천점은 따로','없어요' in x and '박단체' not in x,x)
+    # 5) 마이크 거절 / 지원 안 함 / 로그인
+    pg=await page(SR+"window.__err='not-allowed';"); await pg.click('#mic'); await pg.wait_for_timeout(200); chk('마이크 거절 안내','키보드' in await pg.inner_text('#toast') and await pg.evaluate("document.activeElement.id")=='tx')
+    pg=await page("delete window.webkitSpeechRecognition; delete window.SpeechRecognition;"); await pg.click('#mic'); await pg.wait_for_timeout(100); chk('음성 없는 폰','키보드의 마이크' in await pg.inner_text('#toast'))
+    pg=await page(login=False); chk('로그인 칸',await pg.locator('#lgF').count()==1 and not pg.errs)
+    await b.close()
+  print('전체 OK' if ok else '실패 있음')
+asyncio.run(main())

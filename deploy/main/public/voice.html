@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="application-name" content="가게 비서"><meta name="apple-mobile-web-app-title" content="가게 비서">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="voice.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="voice-192.png">
+<link rel="apple-touch-icon" href="voice-192.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" media="print" onload="this.media='all'" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<title>가게 비서</title>
+<style>
+/* 가게 비서 (2026-12-30 사용자: 말로 하는 가게 비서 → "예약 말로 넣기부터"). 말한 문장 → 예약 칸 → 확인하고 '예약 저장' 눌러야 저장.
+   음성 인식은 폰 브라우저 기능(추가 요금 없음). 안 되는 폰·앱은 글 칸에서 키보드 마이크로. 해석은 예약관리(PARSECORE)·전화예약(TALKCORE) 것을 빌드 때 그대로 가져옴 */:root{--bg:#fff;--soft:#f3f4f6;--card:#fff;--ink:#16181d;--sub:#5f6673;--line:#e9ebef;--g:#16181d;--g2:#f3f4f6;--miss:#e0321c;--missbg:#fff0ed}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;word-break:keep-all}
+body{display:flex;flex-direction:column;max-width:520px;margin:0 auto;min-height:100dvh}
+button,input{font-family:inherit;color:inherit}button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #7fb394;outline-offset:2px}
+header{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 14px) 16px 10px}
+header h1{margin:0;font-size:19px;font-weight:800;flex:1}
+header span{font-size:12.5px;font-weight:700;color:var(--sub);border:1px solid var(--line);padding:4px 9px;border-radius:8px}
+main{flex:1;padding:6px 16px 20px;overflow-y:auto}
+.lead{font-size:15px;font-weight:700;color:var(--sub);margin:10px 0 4px}
+.ex{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:15px 0;font-size:18px;font-weight:700;line-height:1.4}
+.ex small{display:block;font-size:13.5px;font-weight:600;color:var(--sub);margin-bottom:2px}
+.said{margin:8px 0 14px;font-size:16px;font-weight:600;color:var(--sub);line-height:1.45}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 16px}
+.card h2{margin:0 0 12px;font-size:16px;font-weight:800;color:var(--g)}
+.when{font-size:25px;font-weight:800;line-height:1.25;letter-spacing:-.02em;margin-bottom:12px}
+.row{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line);font-size:18px;font-weight:700;min-height:50px}
+.row>span{width:62px;flex:none;font-size:14.5px;color:var(--sub)}
+.row input{flex:1;min-width:0;font-size:17px;font-weight:700;height:42px;padding:0 10px;border:1.5px solid var(--line);border-radius:10px;background:#fff}
+.row.miss{color:var(--miss)}.row.miss button{margin-left:auto;border:0;background:var(--missbg);color:var(--miss);font-weight:800;font-size:15px;padding:0 12px;height:40px;border-radius:10px}
+.note{margin:12px 0 0;padding:11px 12px;border-radius:11px;background:var(--g2);color:#1d4730;font-size:15px;font-weight:700;line-height:1.45}
+.btns{display:flex;gap:8px;margin-top:14px}.btns button{height:54px;border-radius:13px;font-size:17.5px;font-weight:800;border:1.5px solid var(--line);background:#fff;flex:1}
+.btns .go{flex:2;background:var(--g);border-color:var(--g);color:#fff}
+.again{margin:14px 0 0;border:0;background:none;font-size:15.5px;font-weight:700;color:var(--sub);padding:10px 0;text-decoration:underline;text-underline-offset:4px}
+footer{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:14px 16px calc(env(safe-area-inset-bottom) + 14px)}
+.mic{width:100%;height:68px;border:0;border-radius:18px;background:var(--g);color:#fff;font-size:20px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px}
+.mic svg{width:28px;height:28px}
+.type{display:flex;gap:8px;margin-top:10px}.type input{flex:1;min-width:0;height:46px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;font-weight:600;background:var(--bg)}.type button{height:46px;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:0 15px;font-weight:800;font-size:15.5px}
+.hear{min-height:88px}.hear p{margin:0 0 14px;font-size:23px;font-weight:800;line-height:1.35;min-height:62px}.hear p em{font-style:normal;color:var(--sub)}
+.stop{width:100%;height:52px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-size:17px;font-weight:800}
+
+.left{display:grid;grid-template-columns:64px auto 1fr;align-items:baseline;gap:0 10px;padding:12px 0;border-top:1px solid var(--line)}.left span{font-size:17px;font-weight:800}.left b{font-size:28px;font-weight:800;letter-spacing:-.02em}.left small{font-size:14px;font-weight:600;color:var(--sub);text-align:right}.left p{grid-column:1/-1;margin:4px 0 0;font-size:16px;font-weight:600;line-height:1.45}
+.qk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}.qk button{height:54px;border:1.5px solid var(--line);border-radius:13px;background:#fff;font-size:17px;font-weight:800}
+.card h3{margin:18px 0 6px;font-size:15.5px;font-weight:800}.pp{font-size:17px;font-weight:600;line-height:1.5}.pp a,.rs a{color:var(--g);font-weight:700}
+.who{display:flex;gap:10px;padding:11px 0;border-top:1px solid var(--line);font-size:17.5px}.who span{flex:none;width:58px;font-size:14.5px;font-weight:700;color:var(--sub);padding-top:2px}.who b{font-weight:700;line-height:1.45}
+.pk{display:block;width:100%;text-align:left;border:0;background:none;padding:0}.rs i,.rs em{display:block;font-style:normal;font-size:14.5px;font-weight:600;color:var(--sub)}
+.chg{display:flex;flex-wrap:wrap;gap:4px 10px;padding:11px 0;border-top:1px solid var(--line);font-size:17px;font-weight:600;margin-top:10px}.chg+.chg{margin-top:0}.chg em{font-style:normal;width:52px;font-size:14.5px;font-weight:700;color:var(--sub)}.chg span{color:var(--sub);text-decoration:line-through}.chg b{font-weight:800}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{font-size:14.5px;color:var(--sub);font-weight:700;padding:4px}td{border-top:1px solid var(--line);text-align:center;font-size:22px;font-weight:800;padding:11px 4px}td:first-child{text-align:left;font-size:17px;white-space:nowrap}td.zero{color:var(--miss)}td[colspan]{font-size:15px}
+.all{margin:10px 0 0;font-size:16px;font-weight:600;line-height:1.45}.all b{font-weight:800;margin-right:4px}
+.rs{display:grid;grid-template-columns:58px 1fr auto;gap:8px;align-items:baseline;padding:11px 0;border-top:1px solid var(--line);font-size:17px;font-weight:700}.rs small{font-size:14.5px;font-weight:600;color:var(--sub)}
+.sel{height:36px;border:1px solid var(--line);border-radius:9px;background:#fff;padding:0 8px;font-family:inherit;font-weight:700;font-size:14px;max-width:46vw}
+.note.warn{background:var(--missbg);color:#8a3208}.note:empty{display:none}
+.tip{font-size:15px;font-weight:600;color:var(--sub);line-height:1.5;margin:14px 0 0}
+.type input{font-size:16px}
+.btns button:disabled{opacity:.55}
+.msg{padding:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;line-height:1.6}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 170px);transform:translateX(-50%);background:#1c1917;color:#fff;padding:11px 15px;border-radius:12px;font-weight:700;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;width:max-content;max-width:calc(100vw - 30px);z-index:50}
+#toast.on{opacity:1}
+/* ===== 모양(2026-12-30 사용자: "디자인 스킬 써서 예쁘게" → "장어는 넣지 말고 트렌디하게") : 흰 바탕·큰 글씨·검정 버튼, 색은 빛나는 구슬(마이크) 하나에만. 듣는 동안만 움직임 ===== */
+header{padding:calc(env(safe-area-inset-top) + 14px) 20px 6px}header h1{font-size:18px;letter-spacing:-.02em}
+.sel{background:var(--soft);border:0;border-radius:99px;padding:0 12px;font-size:14.5px}
+main{padding:0 20px 24px}main>.tip:first-child,main>.msg:first-child{margin-top:16px}main>.card:first-child{margin-top:12px}
+.said{margin:14px 0 18px auto;width:fit-content;max-width:86%;padding:11px 16px;border-radius:20px 20px 5px 20px;background:var(--soft);color:var(--ink);font-size:16.5px;font-weight:600;letter-spacing:-.015em}
+.card{border:0;border-radius:0;padding:0}
+.card h2{color:var(--sub);font-size:16px;font-weight:600;letter-spacing:-.015em;margin-bottom:5px}
+.when{font-size:31px;letter-spacing:-.04em;line-height:1.24;margin-bottom:16px}
+.row,.who,.rs,.left,.chg,td{border-color:var(--line)}.row{min-height:54px}.row>span,.who span{font-weight:500}
+.hero{padding:22px 0 26px}.hero p{margin:0;font-size:34px;font-weight:800;line-height:1.24;letter-spacing:-.045em}.hero .say{margin-top:12px;font-size:16.5px;font-weight:500;letter-spacing:-.015em;line-height:1.5;color:var(--sub)}
+.qk{grid-template-columns:repeat(3,1fr);gap:8px;margin:0}
+.qk button{height:104px;border:0;background:var(--soft);border-radius:20px;padding:15px 13px;font-size:15.5px;font-weight:700;letter-spacing:-.03em;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left;transition:transform .12s}
+.qk svg{width:27px;height:27px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.qk button:active{transform:scale(.96);background:#e8eaee}
+details.how{margin-top:16px}details.how summary{padding:14px 0;font-size:16px;font-weight:600;color:var(--sub);cursor:pointer}
+.ex{font-size:17px;border-bottom:0;padding:11px 0}.ex small{font-size:14px;font-weight:500}
+.btns{margin-top:20px}.btns button{height:58px;border-radius:18px;border:0;background:var(--soft);font-weight:700}.btns .go{background:var(--ink);color:#fff}
+.note{border-radius:16px;padding:13px 15px;color:var(--ink);font-weight:600;letter-spacing:-.015em}.note.warn{color:#b3260f}
+td{font-size:25px;padding:14px 4px;letter-spacing:-.03em}.left b{font-size:34px;letter-spacing:-.04em}
+.again{text-decoration:none;display:block;margin:12px auto 0;min-height:44px;padding:0 18px;font-weight:600}
+footer{border-top:0;background:linear-gradient(#fff0,#fff 22px);padding:16px 20px calc(env(safe-area-inset-bottom) + 14px)}
+.mic{width:fit-content;height:auto;margin:0 auto;padding:0;background:none;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:9px;font-size:15.5px;font-weight:700;letter-spacing:-.02em}
+.orb{position:relative;display:grid;place-items:center;width:78px;height:78px;border-radius:50%;isolation:isolate;transition:transform .15s}.mic:active .orb{transform:scale(.93)}
+.orb::before,.orb::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 200deg,#2f6bff,#19c8ff,#37e6b0,#ffe066,#ff7a59,#ff4fa0,#2f6bff);z-index:-1}
+.orb::after{filter:blur(15px);opacity:.5;z-index:-2;transform:translateY(5px)}
+.orb svg{width:34px;height:34px;color:#fff;filter:drop-shadow(0 1px 3px #0005)}.orb i{position:absolute;inset:5px;border-radius:50%;background:#16181d;z-index:-1}
+.type{margin-top:14px}.type input{background:var(--soft);border-color:transparent;border-radius:16px;height:48px}.type button{border:0;background:var(--soft);border-radius:16px;height:48px;font-weight:700}
+#foot.on{position:fixed;inset:0;max-width:520px;margin:0 auto;z-index:20;background:#fff;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 74px) 24px calc(env(safe-area-inset-bottom) + 22px)}
+.hear{flex:1;display:flex;flex-direction:column}.hear p{flex:1;font-size:33px;letter-spacing:-.045em;line-height:1.3}.hear p em{color:#a3a9b3}
+.hear .orb{width:150px;height:150px;margin:0 auto 54px}.hear .orb::before{animation:spin 3.2s linear infinite}.hear .orb::after{filter:blur(34px);opacity:.75;animation:spin 3.2s linear infinite,breath 1.3s ease-in-out infinite alternate}.hear .orb i{inset:9px}.hear .orb svg{width:52px;height:52px}
+@keyframes spin{to{rotate:1turn}}@keyframes breath{to{scale:1.22}}@media (prefers-reduced-motion:reduce){.hear .orb::before,.hear .orb::after{animation:none}}
+#foot.on .stop{background:var(--ink);border:0;color:#fff;height:60px;border-radius:20px;font-weight:700}
+#toast{background:var(--ink);border-radius:16px;bottom:calc(env(safe-area-inset-bottom) + 205px)}
+#foot.c{display:flex;align-items:center;gap:14px;padding-top:18px}#foot.c .mic{margin:0;flex:none}#foot.c .lb{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#foot.c .orb{width:62px;height:62px}#foot.c .orb svg{width:27px;height:27px}#foot.c .orb i{inset:4px}#foot.c .type{flex:1;min-width:0;margin:0}#foot.c~#toast{bottom:calc(env(safe-area-inset-bottom) + 108px)}
+.row.opt{color:#8a909b;font-weight:500}
+button:focus-visible,input:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #2f6bff;outline-offset:2px}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">가게 비서</h1><select class="sel" id="stSel" aria-label="매장" hidden></select></header>
+<main id="main" aria-live="polite"><p class="tip">불러오는 중…</p></main>
+<footer id="foot" hidden></footer>
+<div id="toast" role="status"></div>
+<script>
+const SUPABASE_URL='https://bdqcrbnbuoujozlpttbe.supabase.co';
+const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJkcWNyYm5idW91am96bHB0dGJlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA2MTU4NDQsImV4cCI6MjEwNjE5MTg0NH0.L8Yuj46Zjg0XNoWeRr-_9xZWKiyHH3-AyC4_3i5p_X8';
+const CONF_KEY='ilpum-fr-conf';
+const DOW=['일','월','화','수','목','금','토'];
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const $=s=>document.querySelector(s);
+let SID='', STORES=[];
+function toast(t){ const e=$('#toast'); e.textContent=t; e.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>e.classList.remove('on'),2800); }
+// ---- 로그인(통합관리와 같은 자동 로그인 토큰) ----
+const readConf=()=>{ try{ return JSON.parse(localStorage.getItem(CONF_KEY))||{}; }catch(e){ return {}; } };
+const readSes=()=>{ const c=readConf(); if(c.ses) return c.ses; try{ const t=sessionStorage.getItem('fr-ses'); if(t) return JSON.parse(t); }catch(e){} return null; };
+const writeSes=j=>{ try{ const c=readConf(); if(c.ses){ c.ses=j; localStorage.setItem(CONF_KEY,JSON.stringify(c)); } else sessionStorage.setItem('fr-ses',JSON.stringify(j)); }catch(e){} };
+async function freshToken(force){
+  const run=async()=>{ const s=readSes(); if(!s) return null;
+    if(!force&&(s.expires_at||0)*1000>Date.now()+60000) return s.access_token;
+    const r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})});
+    const j=await r.json().catch(()=>({})); if(!r.ok||!j.access_token) return null; writeSes(j); return j.access_token; };
+  return navigator.locks?navigator.locks.request('ilpum-refresh',run):run();
+}
+async function fx(path,opt,retry=true){
+  opt=opt||{}; const tok=await freshToken(false); if(!tok) throw Object.assign(new Error('로그인이 필요해요'),{auth:true});
+  const r=await fetch(SUPABASE_URL+path,{...opt,headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+tok,'Content-Type':'application/json',...(opt.headers||{})},cache:'no-store'});
+  if(r.status===401&&retry){ const t2=await freshToken(true); if(t2) return fx(path,opt,false); }
+  return r;
+}
+
+
+/* ---- 예약관리·전화예약과 같은 해석기(빌드 때 가져옴) ---- */
+function fmtPhone(v){
+  const d=String(v||'').replace(/\D/g,''); if(!d) return String(v||'').trim();
+  if(d.startsWith('02')){ if(d.length===9) return `02-${d.slice(2,5)}-${d.slice(5)}`; if(d.length===10) return `02-${d.slice(2,6)}-${d.slice(6)}`; }
+  if(d.length===11) return `${d.slice(0,3)}-${d.slice(3,7)}-${d.slice(7)}`;
+  if(d.length===10) return `${d.slice(0,3)}-${d.slice(3,6)}-${d.slice(6)}`;
+  if(d.length===8) return `${d.slice(0,4)}-${d.slice(4)}`;
+  if(d.length===7) return `${d.slice(0,3)}-${d.slice(3)}`;
+  return d;
+}
+
+function parseResText(text, todayKey){
+  const raw=String(text||'').replace(/\r/g,'').replace(/(예약\s*(?:신청|취소|변경|확정|완료|거절))(?=[가-힣])/g,'$1\n'); const out={date:'',time:'',pp:'',name:'',phone:'',req:'',cancel:false,change:false};   // 폰 자동화가 제목·내용을 붙여 보냄("예약신청김지수님") → 줄을 나눔
+  if(!raw.trim()) return out;
+  const today=todayKey?new Date(todayKey+'T00:00'):new Date(); today.setHours(0,0,0,0);
+  const lines=raw.split('\n').map(l=>l.trim()).filter(Boolean)
+    .map(l=>/^(?:고객\s*)?(?:요청|메모|비고|특이|기타)/.test(l)?l:l.replace(/[^,\n]*(?:쿠폰|포인트)[^,\n]*/g,' ').trim())   // 쿠폰 문구만 빼기(한 줄짜리 알림이 통째로 사라지지 않게), 요청사항 줄은 그대로
+    .filter(l=>l&&!/(예약|주문|결제|승인)\s*번호|금액|결제|https?:\/\//.test(l));   // 번호·금액 줄은 무시 (전화·인원으로 잘못 읽지 않게)
+  const body=lines.join('\n');
+  const val=re=>{ for(const l of lines){ const m=l.match(re); if(m&&m[1]&&m[1].trim()) return m[1].trim(); } return ''; };
+  const ph=body.match(/(?:^|[^\d])(01[016789])[\s.\-]?(\d{3,4})[\s.\-]?(\d{4})(?!\d)/) || body.match(/(?:^|[^\d])(0\d{1,2})[\s\-.](\d{3,4})[\s\-.](\d{4})(?!\d)/);
+  if(ph) out.phone=fmtPhone(ph[1]+ph[2]+ph[3]);
+  const noPh=ph?body.replace(ph[0],' '):body;
+  const mk=(y,mo,d)=>{ const dt=new Date(y,mo-1,d); return (dt.getMonth()===mo-1&&dt.getDate()===d)?dt:null; };
+  const near=(mo,d)=>{ let dt=mk(today.getFullYear(),mo,d); if(dt&&(dt-today)/864e5< -60) dt=mk(today.getFullYear()+1,mo,d); return dt; };
+  let dt=null, m;
+  if((m=noPh.match(/(20\d{2})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})/))) dt=mk(+m[1],+m[2],+m[3]);
+  else if((m=noPh.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/))) dt=near(+m[1],+m[2]);
+  else if((m=noPh.match(/(?:^|[^\d.:])(\d{1,2})\s*[\/.]\s*(\d{1,2})(?=\s*\(|\s*[일월화수목금토]요일|\s|$)/m))&&+m[1]<=12) dt=near(+m[1],+m[2]);
+  else if(/모레/.test(noPh)){ dt=new Date(today); dt.setDate(dt.getDate()+2); }
+  else if(/내일/.test(noPh)){ dt=new Date(today); dt.setDate(dt.getDate()+1); }
+  else if(/오늘|금일|당일/.test(noPh)) dt=new Date(today);
+  else if((m=noPh.match(/(다음\s*주|담주)?\s*([일월화수목금토])요일/))){ const wd='일월화수목금토'.indexOf(m[2]), dow=today.getDay(); dt=new Date(today);
+    if(m[1]) dt.setDate(dt.getDate()+(((1-dow+7)%7)||7)+((wd+6)%7)); else dt.setDate(dt.getDate()+(wd-dow+7)%7); }
+  if(dt) out.date=ds(dt);
+  const tm=noPh.match(/(오전|오후|낮|저녁|밤)?\s*(\d{1,2})\s*(?::\s*(\d{2})|시\s*(?:(\d{1,2})\s*분|(반))?)/);
+  if(tm){ let h=+tm[2], mi=tm[3]!=null?+tm[3]:tm[4]!=null?+tm[4]:tm[5]?30:0; const ap=tm[1]||'';
+    if(/오후|저녁|밤/.test(ap)&&h<12) h+=12; else if(!ap&&h>=1&&h<=9) h+=12;   // "6시" = 저녁 6시
+    if(h<=23&&mi<=59) out.time=`${pad(h)}:${pad(mi)}`; }
+  const ad=noPh.match(/(?:성인|어른|대인)\s*[:：]?\s*(\d{1,2})/), kd=noPh.match(/(?:아이|아동|어린이|소아|유아|초등학생|초등|미취학|애기|아기)\s*[:：]?\s*(\d{1,2})/);
+  if(ad) out.pp=ad[1]+(kd&&+kd[1]?'+'+kd[1]:'');
+  else { const pm=noPh.match(/(\d{1,2})[ \t]*(?:명|인(?![원석]|\s*석))/) || noPh.match(/인원\s*(?:수)?\s*[:：]?\s*(\d{1,2})/); if(pm) out.pp=pm[1]+(kd&&+kd[1]?'+'+kd[1]:''); }
+  const STOP=/^(예약|예약자|예약자명|성함|이름|고객|고객명|인원|성인|어른|아이|오전|오후|저녁|오늘|내일|모레|요청|요청사항|메모|일시|이용|이용일시|예약일시|방문|확정|취소|안내|네이버|장어|일품집|본점|유천점|감사|감사합니다|부탁|부탁드려요|부탁드립니다|문의|연락처|전화|전화번호|코스|상품|상품명|룸|테이블|좌석|단체|가족|생일|예약금|입금|확인|주차|아기|의자|창가|금일|당일|입완|안녕하세요|새로운|접수|접수되었습니다|되었습니다|다음주|이번주|담주|명|가능|가능할까요|할게요|합니다|하고|싶어요|예약합니다)$/;
+  let nm=val(/(?:예약자\s*(?:명|이름|정보)?|성함|이름|고객\s*명)\s*[:：]?\s*([가-힣]{2,5})/);
+  if(nm&&STOP.test(nm)) nm='';
+  if(!nm){ const n2=noPh.match(/([가-힣]{2,4})\s*님/); if(n2&&!STOP.test(n2[1])) nm=n2[1]; }
+  if(!nm){ const n3=noPh.match(/(?:^|[^가-힣])([가-힣]{2,4}?)\s*(?:입니다|이에요|에요|예요|이요)(?![가-힣])/); if(n3&&!STOP.test(n3[1])) nm=n3[1]; }
+  if(!nm){ for(const w of noPh.replace(/\[[^\]]*\]/g,' ').replace(/[^가-힣\s]/g,' ').split(/\s+/)){ if(w.length>=2&&w.length<=4&&!STOP.test(w)&&!/요일$|(시|분|명|인|월|일|반|요|다|까|고|서|에|로|은|는|이|가|을|를)$/.test(w)){ nm=w; break; } } }
+  out.name=nm||'';
+  { const LB=/^(?:고객\s*)?(?:요청\s*사항|요청|메모|비고|특이\s*사항|기타\s*사항|기타)\s*[:：]?\s*(.*)$/, OTHER=/^(?:예약자|이용|예약|인원|연락처|전화|상품|옵션|결제|방문|성함|이름)/;
+    for(let i=0;i<lines.length;i++){ const m=lines[i].match(LB); if(!m) continue;
+      let v=m[1].trim(); const more=[]; for(let j=i+1;j<lines.length&&!OTHER.test(lines[j])&&!LB.test(lines[j])&&!/^(새로운|접수|감사|일품집|\[)/.test(lines[j]);j++) more.push(lines[j]); v=[v,...more].filter(Boolean).join(' ');
+      if(v&&!/^(없음|없습니다|-)$/.test(v)){ out.req=v.slice(0,500); break; } } }
+  { // 할인 쿠폰(2026-10-11 사용자: 10% 쿠폰 이벤트) → 메모에 "10%" (쿠폰 줄은 위에서 걸러지므로 원문으로 판단, 퍼센트가 없으면 진행 중인 10%로)
+    const cm=raw.match(/(\d{1,2})\s*%\s*(?:할인)?\s*쿠폰|쿠폰[^\n]{0,30}?(\d{1,2})\s*%|(\d{1,2})\s*%\s*할인/);
+    const pct=cm?(cm[1]||cm[2]||cm[3]):(/쿠폰/.test(raw)?'10':'');
+    if(pct&&!new RegExp('(^|[^0-9])'+pct+'\\s*[%％]').test(out.req)) out.req=(out.req?out.req+' ':'')+pct+'%'; }
+  { const nb=out.req?body.split(out.req).join(' '):body;
+    out.cancel=/취소(되었|됐|완료|하였|했|처리)|예약\s*취소/.test(nb);
+    out.change=!out.cancel&&/변경(되었|됐|완료|하였|했|처리)|예약\s*변경/.test(nb); }
+  return out;
+}
+
+/* ---- 통화 내용 보정 ---- */
+const SURN='김이박최정강조윤장임한오서신권황안송류유홍전고문양손배백허남심노하곽성차주우구민진나지엄채원천방공현함변염여추도소석선설마길연위표명기반왕금옥육인맹제모탁국어은편용예봉경봉사부황보';
+function callLines(text){   // 말하는 사람 표시(나:, 상대방:, 발화자 1: …)·시간 표시 떼기
+  return String(text||'').replace(/\r/g,'').split('\n').map(l=>l.replace(/^\s*(?:\[[^\]]*\]\s*)?(?:나|상대방|상대|고객|손님|발화자\s*\d+|화자\s*\d+|speaker\s*\d+|[가-힣A-Za-z]{1,8}\s*님?)\s*[:：]\s*/i,'').replace(/^\s*\d{1,2}:\d{2}(?::\d{2})?\s*/,'').trim()).filter(Boolean); }
+function nameFrom(lines){
+  const ok=n=>n&&n.length>=2&&n.length<=4&&SURN.includes(n[0])&&!/(네|데|죠|다|해|고|게|어|요|니|까|서|면|는|을|를|도|만)$/.test(n)&&!/^(성함|이름|예약|안녕|감사|네네|알겠|여보|저기|그럼|혹시|내일|모레|오늘)/.test(n);
+  const strip=s=>String(s).replace(/[.!?~,]+$/,'').replace(/\s*(?:이요|이에요|이예요|예요|에요|입니다|이고요|이구요|으로요|로요|으로|로|요)$/,'').replace(/^(?:저는|제\s*이름은|이름은|성함은|예약자는?|예약자명은?)\s*/,'').trim();
+  let ask=-1; lines.forEach((l,i)=>{ if(/(성함|이름|예약자)/.test(l)) ask=i; });
+  if(ask>=0) for(let i=ask;i<Math.min(lines.length,ask+5);i++){ const cands=[strip(lines[i]),...String(lines[i]).split(/\s+/).map(strip)]; for(const c of cands) if(ok(c)) return c; }
+  for(const l of lines){ const m=l.match(/(?:이름은|성함은|예약자명?은?)\s*([가-힣]{2,4})/); if(m&&ok(strip(m[1]))) return strip(m[1]); }
+  return ''; }
+function dayOnly(lines,todayKey){   // '22일'만 말했을 때 → 오늘 이후 가장 가까운 22일 (나중에 말한 걸로)
+  const t=new Date(todayKey+'T00:00');
+  for(let i=lines.length-1;i>=0;i--){ const m=lines[i].match(/(?:^|[^\d월])(\d{1,2})\s*일(?!\s*(?:전|후|동안|간))/); if(!m) continue; const day=+m[1]; if(day<1||day>31) continue;
+    let d=new Date(t.getFullYear(),t.getMonth(),day); if(d.getDate()!==day||d<t){ d=new Date(t.getFullYear(),t.getMonth()+1,day); } if(d.getDate()===day) return ds(d); }
+  return ''; }
+function callParse(text,todayKey){
+  const lines=callLines(text), all=parseResText(lines.join('\n'),todayKey), out={date:'',time:'',pp:'',name:'',phone:all.phone||'',req:''};
+  // 말을 바꾸면 나중에 한 말: 줄마다 해석해서 뒤에서부터 처음 나온 값
+  // 한 줄 안에서 '7시 말고 7시 반이요'처럼 고쳐 말하면 '말고/아니고/아니라' 뒤쪽만
+  for(let i=lines.length-1;i>=0;i--){ const seg=lines[i].split(/\s*(?:말고|아니고|아니라|아니\s+)\s*/).pop()||lines[i]; const p=parseResText(seg,todayKey);
+    if(!out.time&&p.time) out.time=p.time; if(!out.pp&&p.pp) out.pp=p.pp; if(!out.date&&p.date) out.date=p.date; }
+  if(!out.date) out.date=all.date||dayOnly(lines,todayKey);
+  // 전화 예약은 항상 오늘 이후(2026-12-21 사용자: 1월 1일이면 내년) — 오늘보다 앞 날짜면 다음 해로
+  if(out.date&&out.date<todayKey){ const [y,m,d]=out.date.split('-').map(Number); let nd=new Date(y+1,m-1,d); while(ds(nd)<todayKey) nd=new Date(nd.getFullYear()+1,m-1,d); out.date=ds(nd); }
+  if(!out.time) out.time=all.time; if(!out.pp) out.pp=all.pp;
+  out.name=nameFrom(lines);
+  return out; }
+
+
+const R = (a,b)=>`R${a}-${b}`;
+let FLOORS = [
+  { key:'1', name:'1층', groups:[
+      {title:'1 — 10번',  cols:[[5,4,3,2,1],[10,9,8,7,6]]},
+      {title:'11 — 19번', cols:[[15,14,13,12,11],[19,18,17,16]]},
+      {title:'20 — 28번', cols:[[23,22,21,20],[28,27,26,25,24]]} ],
+    bar:{title:'바 · 29 — 34번', row:[29,30,31,32,33,34]} },
+  { key:'2', name:'2층 · 룸', groups:[
+      {title:'35 — 45번', cols:[[41,40,39,38,37,36],[45,44,43,42,null,35]]},
+      {title:'46 — 53번', cols:[[49,48,47,46],[53,52,51,50]]},
+      {title:'룸', cols:[[R(1,1),R(1,2),R(2,1),R(2,2),R(3,1),R(3,2)],[R(4,1),R(4,2),R(4,3),R(4,4)]]} ] }
+];
+// 층 하나의 테이블 번호들: 칸 배치(groups/bar) 또는 자유 배치(mode:'free', tables:[{id,x,y,w,h,shape}]; 좌표는 가로 1000×세로 600 기준)
+const floorTables=fl=>fl.mode==='free'? (fl.tables||[]).map(t=>String(t.id)) : [...fl.groups.flatMap(g=>g.cols.flat()),...(fl.bar?fl.bar.row:[])].filter(t=>t!=null).map(String);
+const floorHas=(fl,t)=>floorTables(fl).includes(String(t));
+const tablesOf=F=>{ const out=[]; F.forEach(f=>floorTables(f).forEach(t=>out.push(t))); return out; };
+let ALL_TABLES = tablesOf(FLOORS);
+const DEFAULT_FLOORS = JSON.parse(JSON.stringify(FLOORS));
+const tLabel = t=> /^R/.test(t)? '룸'+t.slice(1) : t;
+// 룸 안의 작은 테이블(R2-1·R2-2·R2-3 …)은 그 매장 현황판 배치에 있는 것만큼 — 매장마다 다름 (유천점 룸2 는 3개)
+let ROOM_SUBS={};
+function rebuildRoomSubs(){ const o={}; ALL_TABLES.forEach(t=>{ const m=/^R(\d+)-(\d+)$/.exec(t); if(m) (o[+m[1]]=o[+m[1]]||[]).push(+m[2]); }); Object.keys(o).forEach(r=>o[r].sort((a,b)=>a-b)); ROOM_SUBS=o; }
+rebuildRoomSubs();
+const BIG6={ '1층':['6','7','8','9','10'], '2층':['42','43','44','45','51','52','53'] };
+const BIG8=[['29','30'],['31','32'],['33','34']];
+
+/* ================= 비서가 할 수 있는 일 (2026-12-30 사용자: "비서로 할 수 있는 모든 기능 넣어줘") =================
+   보기: 남은 자리·예약 수·예약 찾기·안 온 손님·예약금·출근/휴무·웨이팅·브리핑
+   바꾸기: 예약 넣기·시간/인원/날짜/테이블 변경·메모·취소·노쇼·도착·입금확인·반환완료·웨이팅 추가/입장
+   예약을 바꾸는 말은 '바꿀 내용'을 보여 주고 눌러야 저장(도착·웨이팅은 바로 하고 되돌리기). 급여·매출은 말로 답하지 않음(옆에서 들을 수 있음), 휴무 바꾸기·문자 보내기는 안 함 */
+const isCxlAny=x=>!x.deleted&&(/취소|노쇼/.test(x.tnote||'')||/노쇼|취소(?!\s*(불가|시|하면|하실|할\s*경우|규정|수수료|안내))/.test(x.req||''));
+/*DEP-CORE-START*/  // ↓ 예약금 문자 앱(deposit.html)도 빌드 때 이 구간을 그대로 가져다 씀 — 고치면 두 화면 같이 바뀜
+// 기본 문구 = 가게가 쓰던 단체 예약금 안내(2026-12-21 사용자). 계좌는 공개 저장소에 안 넣고 '문자 설정'의 입금 계좌 칸({계좌})에서
+const SMS_TPL=`안녕하세요 일품집 입니다
+
+{연도}년 {날짜} {요일}요일
+{이름} / {시간} / {인원}명
+ - 인원변동시 자리 
+변동이 있을 수 있습니다
+
+단체 예약 예약금 {예약금} 입금해주시면 예약확정 도와드리겠습니다.
+
+{계좌}
+
+#당일 취소는 반환불가하니 인원변동이나 취소는 미리 연락 주세요 
+
+입금후 예약자명과 함께 문자남겨 주세요 그리고 예약금은 방문한 날짜에 바로 계좌로 다시 반환해 드립니다 `;
+// 반환계좌 요청 문구(2026-12-21 사용자: 입금완료 뒤 손님에게 예약금 반환 계좌 알려달라는 문자, 예약금 앱에서만)
+const SMS_TPL2=`안녕하세요 일품집 입니다
+
+{이름}님 {연도}년 {날짜} {요일}요일 예약 예약금 {예약금} 반환해 드리려고 합니다.
+
+반환받으실 계좌(은행 / 계좌번호 / 예금주)를 문자로 남겨 주세요.
+감사합니다.`;
+// 미도착 취소 안내 문구(2026-12-21 사용자: 예약 시간 지나도 안 오는 손님에게 — 미도착 앱에서만)
+const SMS_TPL3=`안녕하세요 일품집 입니다
+
+{이름}님 오늘 {시간} {인원}명 예약하셨는데 예약 시간이 지나도 도착하지 않으셔서 예약은 취소 도와드리겠습니다.
+
+방문 예정이시면 연락 부탁드립니다. 감사합니다.`;
+const SMS_TPL_OLD='[일품집 {매장}] {이름}님, {날짜}({요일}) {시간} {인원}명 예약되었습니다. 감사합니다.';
+// 예약금 메모: '예약금 5만 확인필' → 확인 필요(문자·입금확인 버튼), 금액 5만 → 50,000원
+// '예약금x'·'예약금 없음' 이라고 쓴 예약은 버튼 없음(2026-12-21 사용자)
+const depNo=x=>/예약금\s*(?:[xX×✕]|없음|안\s*받)/.test(x.req||'');
+const depNeed=x=>!depNo(x)&&/예약금/.test(x.req||'')&&/확인\s*필/.test(x.req||'');
+// 반환완료(2026-12-21 사용자): 메모에 (입완)이 있고 아직 (반완)이 없으면 버튼 → 누르면 '(입완)(반완)'
+const depBack=x=>!depNo(x)&&/\(\s*입완\s*\)/.test(x.req||'')&&!/반완/.test(x.req||'');
+// 예약금 탭(2026-12-21): 예약금 메모가 있는 예약(예약금x 제외) / 손 볼 것 = 입금확인(취소 아님) 또는 반환
+const depHas=x=>!depNo(x)&&/예약금/.test(x.req||'');
+const depAct=x=>depBack(x)||(depNeed(x)&&!isCxlAny(x));
+function depWon(req){ const m=String(req||'').match(/예약금\s*([\d.,]+)\s*(만\s*원?|원)?/); if(!m) return ''; let n=parseFloat(m[1].replace(/,/g,'')); if(!isFinite(n)) return '';
+  if(/만/.test(m[2]||'')||(!m[2]&&n<1000)) n=n*10000; return Math.round(n).toLocaleString('ko-KR')+'원'; }
+// 입금확인: '예약금 5만 확인필' → '예약금 5만원 (입완)' (다른 메모는 그대로)
+function depDone(req){ const s=String(req||''), w=depWon(s), man=w?(parseInt(w.replace(/[^\d]/g,''))/10000):'';
+  return s.replace(/예약금\s*[\d.,]*\s*(?:만\s*원?|원)?\s*(?:\(?\s*확인\s*필\s*\)?)/,`예약금 ${man!==''?(Number.isInteger(man)?man+'만원':w):''} (입완)`.replace('  ',' ')).replace(/\s+/g,' ').trim(); }
+let SMSCFG=null;
+const smsAt=v=>{ const d=new Date(v); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+async function smsCfg(){ if(SMSCFG) return SMSCFG; SMSCFG={hook:'',tpl:SMS_TPL,acct:'',tpl2:SMS_TPL2,tpl3:SMS_TPL3};
+  try{ const r=await fx(`/rest/v1/sch_items?store_id=eq.${SID}&kind=eq.cfg&id=eq.sms&select=data`); if(r.ok){ const a=await r.json(); if(a[0]&&a[0].data) SMSCFG={hook:a[0].data.hook||'',tpl:(a[0].data.tpl&&a[0].data.tpl!==SMS_TPL_OLD)?a[0].data.tpl:SMS_TPL,acct:a[0].data.acct||'',tpl2:a[0].data.tpl2||SMS_TPL2,tpl3:a[0].data.tpl3||SMS_TPL3}; } }catch(e){}
+  return SMSCFG; }
+function smsFill(tpl,x,d){ const dt=new Date(d+'T00:00'), st=(STORES.find(z=>z.id===SID)||{}).name||'', c=SMSCFG||{};
+  const m={'매장':st.replace(/^일품집\s*/,''),'이름':x.name||'','날짜':`${dt.getMonth()+1}월 ${dt.getDate()}일`,'요일':DOW[dt.getDay()],'연도':String(dt.getFullYear()).slice(2),'시간':x.time||'','인원':String(x.pp||'').replace(/명$/,''),'예약금':depWon(x.req)||'50,000원','계좌':c.acct||'(입금 계좌를 문자 설정에서 넣어 주세요)'};
+  return String(tpl).replace(/\{(매장|이름|날짜|요일|연도|시간|인원|예약금|계좌)\}/g,(_,k)=>m[k]).replace(/\[일품집 \]/,'[일품집]'); }
+
+const SCH=(()=>{ /* ================= 기본 도구 ================= */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pd=k=>new Date(k+'T00:00');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const DOW=['일','월','화','수','목','금','토'], WD_MON=[1,2,3,4,5,6,0];
+const addDays=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const weekStart=d=>{ const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()); x.setDate(x.getDate()-((x.getDay()+6)%7)); return x; };
+const weekKey=d=>ds(weekStart(d));
+const md=k=>{ const d=pd(k); return `${d.getMonth()+1}/${d.getDate()}`; };
+const mdw=k=>{ const d=pd(k); return `${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})`; };
+const won=v=>Math.round(v||0).toLocaleString('ko-KR')+'원';
+const todayStr=ds(new Date());
+const MINWAGE=10320;   // 2026년 최저시급
+function wonS(v){ if(v==null) return ''; if(v>=10000&&v%1000===0) return (v/10000).toLocaleString('ko-KR',{maximumFractionDigits:1})+'만'; return Math.round(v).toLocaleString('ko-KR')+'원'; }
+function payLbl(p){ if(!p||p.v==null) return ''; return p.k==='hour'?'시급 '+wonS(p.v):p.k==='bonus'?'+'+wonS(p.v):p.k==='month'?'월 '+wonS(p.v):wonS(p.v); }
+let _tt; function toast(m){ const el=$('#toast'); el.textContent=m; el.classList.add('on'); clearTimeout(_tt); _tt=setTimeout(()=>el.classList.remove('on'),2200); }
+
+/* ---------- 시간 ---------- */
+function tMin(t){ if(!t||typeof t!=='string') return null; const m=t.match(/^(\d{1,2}):(\d{2})$/); return m?(+m[1])*60+(+m[2]):null; }
+function tLbl(t){ const x=tMin(t); if(x==null) return ''; const h=Math.floor(x/60), mi=x%60; const hh=h<10?'오전'+h:(h>12?h-12:h); return hh+'시'+(mi===30?'반':mi?mi+'분':''); }
+function zen(s){ return String(s||'').replace(/[０-９．：]/g,c=>c==='．'?'.':c==='：'?':':String.fromCharCode(c.charCodeAt(0)-0xFEE0)); }
+// "11" "5시반" "17:30" "1730" "오전 9시" → 'HH:MM' (출근 1~9시=오후, 퇴근 1~11시=오후)
+function parseT(raw,isEnd){
+  let s=zen(raw).trim().replace(/\s+/g,''); if(!s) return null;
+  const am=/^오전/.test(s), pmf=/^오후/.test(s); s=s.replace(/^(오전|오후)/,'').replace(/(출근|퇴근|출|퇴)$/,'');
+  let m,h,mi=0,lit=false;
+  if((m=s.match(/^(\d{1,2}):(\d{2})$/))){ h=+m[1]; mi=+m[2]; lit=m[1].length===2&&(m[1][0]==='0'||h>=12); }
+  else if((m=s.match(/^(\d{1,2})(\d{2})$/))){ h=+m[1]; mi=+m[2]; lit=true; }
+  else if((m=s.match(/^(\d{1,2})시?(?:(반)|(\d{1,2})분?)?$/))){ h=+m[1]; mi=m[2]?30:(m[3]?+m[3]:0); }
+  else return null;
+  if(h>24||mi>59) return null;
+  if(pmf&&h<12) h+=12; else if(!am&&!lit&&h<12&&(isEnd?h<=11:h<=9)) h+=12;
+  if(h>=24) return null; return pad(h)+':'+pad(mi);
+}
+function parseWon(raw){ let s=zen(raw).trim().replace(/[,\s원]/g,''); if(!s) return null;
+  const man=/만$/.test(s); s=s.replace(/만$/,''); if(!/^\d+(\.\d+)?$/.test(s)) return NaN;
+  let v=parseFloat(s); if(man||v<1000) v*=10000; return Math.round(v); }
+function shLbl(sh,st){ if(!sh||sh.k==='full') return ''; if(sh.k==='pm') return '오후'; if(sh.k==='am') return '오전';
+  if(sh.k==='t') return tLbl(sh.s)+(sh.e&&sh.e!==(st?st.close:'22:00')?'~'+tLbl(sh.e):''); return ''; }
+function shSame(a,b){ const n=x=>(!x||x.k==='full')?'full':x.k==='pm'?'pm':x.k==='am'?'am':'t'+x.s+'-'+(x.e||''); return n(a)===n(b); }
+function shIsPm(sh,st){ return !!sh&&(sh.k==='pm'||(sh.k==='t'&&tMin(sh.s)>=12*60)); }
+// 근무시간: 영업시간 안쪽만 (급여 계산기와 같은 규칙)
+function hoursOf(st,sh){
+  if(!sh||sh.k==='full') return +st.fullH||10; if(sh.k==='pm') return +st.pmH||5; if(sh.k==='am') return +st.amH||5;
+  const o=tMin(st.open), c=tMin(st.close); let a=tMin(sh.s), b=tMin(sh.e||st.close); if(a==null||b==null) return +st.fullH||10;
+  a=Math.max(o,Math.min(c,a)); b=Math.max(o,Math.min(c,b)); return Math.max(0,Math.round((b-a)/60*100)/100);
+}
+function spanOf(st,sh){ // 타임라인 막대용 [시작분, 끝분]
+  const o=tMin(st.open), c=tMin(st.close);
+  if(!sh||sh.k==='full') return [o,c];
+  if(sh.k==='pm') return [tMin(st.pmStart)||c-300,c];
+  if(sh.k==='am'){ const a=tMin(st.amStart)||720; return [a,Math.min(c,a+60*(+st.amH||5))]; }
+  return [Math.max(o,tMin(sh.s)),Math.min(c,tMin(sh.e||st.close))];
+}
+
+/* ================= 매장 데이터 ================= */
+const DEF_POS=[['카운터','#3C5A86',1,1],['홀','#2F6B3F',3,4],['그릴','#B8621B',2,3],['주방','#8A2E2E',3,4],['장치','#5B3F86',0,0],['장잡','#1F6F78',0,0],['배송','#8A6A12',0,0],['주차','#55605A',0,1]];
+const defStore=()=>({name:'',open:'11:00',close:'22:00',fullH:10,pmH:5,pmStart:'17:00',amH:5,amStart:'12:00',fivePlus:true,vis:'week',target:25});
+const defPositions=()=>DEF_POS.map(([name,color,wd,we])=>({name,color,req:[we,wd,wd,wd,wd,wd,we]}));
+const safeColor=c=>/^#[0-9a-fA-F]{3,8}$/.test(String(c||''))?c:'#888888';
+const cleanPositions=a=>Array.isArray(a)? a.filter(p=>p&&typeof p.name==='string').map(p=>Object.assign({},p,{color:safeColor(p.color)})) : [];
+// 본사가 이 계정 비밀번호를 바꾼 뒤 본인이 아직 다시 안 바꿨으면 그 시각(문자열), 아니면 ''
+const pwByHqAt=u=>{ const h=u&&u.app_metadata&&u.app_metadata.pw_by_hq, m=u&&u.user_metadata&&u.user_metadata.pw_self_at; return h&&(!m||m<h)?h:''; };
+const CLOSED_MARK=' (사용 중지)', isClosedName=n=>String(n||'').endsWith(CLOSED_MARK);
+const TYPES={regular:'고정 근무',weekly:'매주 변동',spot:'단기·당일'};
+// 보건증(건강진단결과서): 발급일 hcIss · 만료일 hcExp (만료일을 비우면 발급일 + 1년). 만료 30일 전부터 알림
+// 입사 1년 되는 날 (같은 날짜 다음 해, 2/29 입사는 3/1)
+function oneYear(k){ const m=String(k||'').match(/^(\d{4})-(\d{2})-(\d{2})$/); if(!m) return ''; return ds(new Date(+m[1]+1,+m[2]-1,+m[3])); }
+function hcExpOf(s){ if(!s) return ''; if(s.hcExp) return s.hcExp; if(!s.hcIss) return ''; const m=s.hcIss.match(/^(\d{4})-(\d{2})-(\d{2})$/); if(!m) return ''; const d=new Date(+m[1]+1,+m[2]-1,+m[3]); d.setDate(d.getDate()-1); return ds(d); }
+function hcState(s,today){ const exp=hcExpOf(s); if(!exp) return {exp:'',days:null,lv:'none'};
+  const t=today||ds(new Date()); const days=Math.round((new Date(exp+'T00:00')-new Date(t+'T00:00'))/86400000);
+  return {exp,days,lv:days<0?'over':days<=30?'soon':'ok'}; }
+function buildD(items,storeName){
+  const g=k=>items[k]||{}; const cfg=g('cfg');
+  const store=Object.assign(defStore(),cfg.store||{}); if(!store.name) store.name=storeName||'';
+  return {store, positions:(cleanPositions(cfg.positions).length)?cleanPositions(cfg.positions):defPositions(),
+    staff:g('staff'),rules:g('rule'),dc:g('dc'),spot:g('spot'),aw:g('aw'),sales:g('sales'),pay:g('pay')};
+}
+const KIND_OF={staff:'staff',rules:'rule',dc:'dc',spot:'spot',aw:'aw',sales:'sales',pay:'pay'};
+function staffList(D,all){ return Object.values(D.staff).filter(s=>all||s.active!==false).sort((a,b)=>(a.order||0)-(b.order||0)||a.name.localeCompare(b.name,'ko')); }
+
+/* ================= 근무 계산 엔진: 요일 패턴 → 기간 설정 → 주간 입력 → 그날만 ================= */
+function rulesSorted(D){ return Object.values(D.rules).filter(r=>r&&r.from&&Array.isArray(r.ids)).sort((a,b)=>(a.at||0)-(b.at||0)); }
+function ruleHit(r,sid,key,wd){ return r.ids.includes(sid)&&key>=r.from&&key<=(r.to||r.from)&&(!r.days||!r.days.length||r.days.includes(wd)); }
+/* 휴무 옮기기(2026-11-06 사용자): 고정 근무 직원이 같은 주(일~토)의 다른 날 '휴무'(월차 아님)를 쓰면 그 주 고정휴무 하루가 출근으로 바뀜.
+   반차(오전 쉼·오후 쉼, dc.half)는 두 번이면 휴무 하루로 침. SWAP_FROM 전 날짜는 예전 그대로(지난 급여가 바뀌지 않게). */
+const SWAP_FROM='2026-11-07';
+function swapFree(D,s,d){
+  const out=new Set(), key=ds(d); if(key<SWAP_FROM||!(s.off||[]).length||s.noSwap) return out;   // noSwap: 적힌 날 그대로(2026-11-06 사용자: 점장·매니저)
+  const sun=addDays(new Date(d.getFullYear(),d.getMonth(),d.getDate()),-d.getDay()); let n=0, half=0; const fixed=[];
+  for(let i=0;i<7;i++){ const dd=addDays(sun,i), k=ds(dd); if(k<SWAP_FROM) continue; const isFix=(s.off||[]).includes(dd.getDay()); const dc=D.dc[k+'|'+s.id];
+    if(isFix){ if(!dc||!dc.st) fixed.push(k); continue; }
+    if(dc&&dc.st==='off') n++; else if(dc&&dc.half) half++; }
+  n+=Math.floor(half/2); fixed.slice(0,n).forEach(k=>out.add(k)); return out;
+}
+function resolve(D,d,opt={}){
+  const rules=opt.rules||rulesSorted(D);
+  const key=ds(d), wd=d.getDay(), di=(wd+6)%7, wk=weekKey(d);
+  const list=[], offs=[]; const pnames=D.positions.map(p=>p.name);
+  staffList(D).forEach(s=>{
+    if(s.last&&key>s.last) return;            // 마지막 근무일이 지난 사람은 그 다음 날부터 근무표에서 빠져요 (지난 기록은 그대로)
+    let working=false, reason=null, pos=s.pos, tag=null, sh=null, shSrc='', ruleIds=[], payoff=false, awSh=null, awMissing=false;
+    if(s.type==='weekly'){ const en=(D.aw[wk]||{})[s.id];
+      if(en){ working=!(en.off||[]).includes(di); if(!working) reason='주간휴무';
+        else { const tt=(en.t||{})[di]; if(tt&&tt.s) awSh={k:'t',s:tt.s,e:tt.e||''}; else if((en.pm||[]).includes(di)) awSh={k:'pm'}; } }
+      else awMissing=true; }
+    else if(s.type==='spot'){ working=false; }
+    else { working=!(s.off||[]).includes(wd); if(!working){ reason='고정휴무'; if(swapFree(D,s,d).has(key)){ working=true; reason=null; tag='swap'; } }
+      // 요일마다 휴무지급(2026-11-06 사용자: 승엽은 금요일 휴무지만 휴무지급) — staff.poff 요일, staff.poffFrom 부터
+      if((s.poff||[]).includes(wd)&&key>=(s.poffFrom||'')){ working=true; payoff=true; tag='payoff'; reason=null; } }
+    const pat=(s.wk||{})[wd]; if(pat&&pat.sh){ sh=pat.sh; shSrc='pat'; }
+    rules.forEach(r=>{ if(!ruleHit(r,s.id,key,wd)) return; ruleIds.push(r.id);
+      if(r.w==='off'){ working=false; reason=(r.memo&&r.memo.length<=8)?r.memo:'기간휴무'; }
+      else if(r.w==='on'&&!working){ working=true; reason=null; tag='add'; }
+      if(r.pos) pos=r.pos; if(r.sh){ sh=r.sh; shSrc='rule'; } });
+    if(awSh){ sh=awSh; shSrc='week'; }
+    const dc=opt.noDc&&opt.noDc===s.id? null : D.dc[key+'|'+s.id];
+    if(dc){
+      if(dc.st==='off'||dc.st==='annual'){ working=false; reason=dc.st==='annual'?'월차':'휴무'; }
+      else if(dc.st==='extra'){ if(!working) tag='add'; working=true; reason=null; }
+      else if(dc.st==='paidoff'){ working=true; payoff=true; tag='payoff'; reason=null; }
+      if(dc.pos) pos=dc.pos; if(dc.sh){ sh=dc.sh; shSrc='day'; } }
+    if(!pnames.includes(pos)) pos=pnames[0];
+    if(!tag&&pos!==s.pos) tag='chg';
+    if(working) list.push({sid:s.id,name:s.name,nl:s.note||'',type:s.type,pos,tag,sh,shSrc,ruleIds,payoff,memo:(dc&&dc.memo)||''});
+    else if(reason||(awMissing&&!opt.quiet)) offs.push({sid:s.id,name:s.name,reason:reason||'미입력',ruleIds,missing:!reason&&awMissing});
+  });
+  Object.values(D.spot).filter(x=>x&&x.date===key).forEach(x=>{
+    list.push({spotId:x.id,name:x.name,type:'spot',pos:pnames.includes(x.pos)?x.pos:pnames[0],tag:'spot',sh:x.sh||null,shSrc:x.sh?'day':'',ruleIds:[],memo:x.memo||'',nl:x.note||'',vac:!!x.vac}); });
+  return {key,wd,list,offs};
+}
+function findItem(D,key,sid,opt={}){ return resolve(D,pd(key),opt).list.find(x=>x.sid===sid)||null; }
+
+/* ---------- 금액 (권한 있는 사람만 D.pay가 채워짐) ---------- */
+function payOf(D,x,key,wd){
+  const P=D.pay||{}; let ov=null, src='';
+  if(x.spotId){ ov=P['spot:'+x.spotId]||null; if(ov) src='day'; return {ov,src,base:null}; }
+  const pat=P['pat:'+x.sid+':'+wd]; if(pat){ ov=pat; src='pat'; }
+  x.ruleIds.forEach(id=>{ const p=P['rule:'+id]; if(p){ ov=p; src='rule'; } });
+  const dp=P['dc:'+key+'|'+x.sid]; if(dp){ ov=dp; src='day'; }
+  return {ov,src,base:P['staff:'+x.sid]||null};
+}
+function costOf(D,x,key,wd){
+  const st=D.store; const h=x.payoff?0:hoursOf(st,x.sh); const {ov,src,base}=payOf(D,x,key,wd);
+  let bc=null; if(base){ if(base.k==='hour') bc=base.v*h; else if(base.k==='day') bc=Math.round(base.v*h/(+st.fullH||10)); else if(base.k==='month') bc=Math.round(base.v/30); }
+  let c=bc; if(ov){ if(ov.k==='day') c=ov.v; else if(ov.k==='hour') c=ov.v*h; else if(ov.k==='bonus') c=(bc||0)+ov.v; }
+  const rate = h>0&&c!=null&&(ov?ov.k!=='bonus':base&&base.k!=='month')? c/h : null;
+  return {h,c,ov,src,base,rate,cash:!!(ov&&ov.cash)};
+}
+
+/* ---------- 한 주 계산 + 노동법 경고 ---------- */
+function reqOf(D,pos,wd){ const p=D.positions.find(x=>x.name===pos); return p&&p.req? (+p.req[wd]||0) : 0; }
+function weekCalc(D,ws,canPay){
+  const rules=rulesSorted(D); const st=D.store; const days=[]; const per={};
+  let reqCells=0, filled=0, shortCells=0, hours=0, cost=0, costKnown=true, sales=0;
+  for(let i=0;i<7;i++){ const d=addDays(ws,i); const R=resolve(D,d,{rules});
+    const by={}; D.positions.forEach(p=>by[p.name]=[]); R.list.forEach(x=>(by[x.pos]=by[x.pos]||[]).push(x));
+    let dh=0, dc=0, dMissing=0, need=0, have=0; const short={};
+    D.positions.forEach(p=>{ const rq=reqOf(D,p.name,R.wd), n=by[p.name].length; need+=rq; have+=Math.min(n,rq); if(rq&&n<rq){ short[p.name]=rq-n; shortCells+=rq-n; } });
+    reqCells+=need; filled+=have;
+    R.list.forEach(x=>{ const k=costOf(D,x,R.key,R.wd); x.h=k.h; x.cost=k; dh+=k.h;
+      if(canPay){ if(k.c==null) dMissing++; else dc+=k.c; }
+      if(x.sid){ const p=per[x.sid]=per[x.sid]||{name:x.name,h:0,days:[]}; p.h+=k.h; p.days.push({key:R.key,h:k.h,rate:k.rate,sh:x.sh}); } });
+    const sv=(D.sales[R.key]||{}).v||0; sales+=sv; hours+=dh; cost+=dc; if(dMissing) costKnown=false;
+    days.push({d,key:R.key,wd:R.wd,R,by,short,hours:dh,cost:dc,costMissing:dMissing,sales:sv,need,have,count:R.list.length});
+  }
+  // 경고
+  const W=[];
+  const P=Object.values(per), nm=l=>l.slice(0,6).join(', ')+(l.length>6?` 외 ${l.length-6}명`:'');
+  const o52=P.filter(p=>p.h>52); if(o52.length) W.push({lv:'bad',t:`주 52시간 넘는 사람 ${o52.length}명`,s:nm(o52.map(p=>`${p.name} ${fmtH(p.h)}h`))+' — 연장근로는 주 12시간까지예요'+(st.fivePlus?'':' (5인 미만 매장은 적용 안 됨)')});
+  P.filter(p=>p.h>=13&&p.h<15).forEach(p=>W.push({lv:'warn',t:`${p.name} 주 ${fmtH(p.h)}시간 — 주휴수당 경계`,s:'주 15시간 이상이면 주휴수당이 생겨요. 의도한 시간인지 확인하세요'}));
+  if(canPay){ const low=[]; P.forEach(p=>{ const d=p.days.filter(x=>x.rate!=null&&x.rate<MINWAGE); if(d.length) low.push(`${p.name} ${won(Math.min(...d.map(x=>x.rate)))}(${d.map(x=>md(x.key)).join(',')})`); });
+    if(low.length) W.push({lv:'bad',t:`시간당 금액이 최저시급(${won(MINWAGE)})보다 낮은 사람 ${low.length}명`,s:low.join(' / ')}); }
+  if(st.fivePlus){ const o8=P.filter(p=>p.days.some(x=>x.h>8)); if(o8.length){ const extra=P.reduce((a,p)=>a+p.days.reduce((b,x)=>b+Math.max(0,x.h-8),0),0);
+    W.push({lv:'info',t:`하루 8시간 넘는 근무 ${o8.length}명 · 연장 합계 ${fmtH(extra)}시간 (가산 50%)`,s:nm(o8.map(p=>p.name))}); } }
+  return {days,per,W,reqCells,filled,shortCells,hours,cost,costKnown,sales,fill:reqCells?filled/reqCells:1};
+}
+const fmtH=h=>(Math.round(h*10)/10).toLocaleString('ko-KR');
+function ratioCls(r,t){ if(r==null) return ''; return r<=t?'ok':r<=t+5?'warn':'bad'; }
+
+  return {buildD,resolve,shLbl}; })();
+const todayK=()=>ds(new Date()), plusK=(k,n)=>{ const d=new Date(k+'T00:00'); d.setDate(d.getDate()+n); return ds(d); }, nowMin=()=>{ const n=new Date(); return n.getHours()*60+n.getMinutes(); };
+const nmz=s=>String(s||'').replace(/\s+/g,'');
+const card=(h,b)=>`<div class="card"><h2>${h}</h2>${b}</div>`, para=t=>`<div class="pp">${t}</div>`;
+const tbl=x=>{ const t=x.tables||[]; if(!t.length) return '테이블 미정'; const rs=[...new Set(t.filter(z=>/^R/.test(z)).map(z=>'룸'+z.slice(1).split('-')[0]))], ns=t.filter(z=>!/^R/.test(z)); return [...rs,ns.length?ns.join(', ')+'번':''].filter(Boolean).join(' '); };
+const resRow=(x,d)=>`<div class="rs"><b>${esc(x.time)}</b><span>${d?`<i>${dLbl(d)}</i>`:''}${esc(x.name)} ${esc(x.pp)}명${x.done?' · 도착':''}${x.phone?` <a href="tel:${esc(String(x.phone).replace(/\D/g,''))}">${esc(x.phone)}</a>`:''}${x.req?`<em>${esc(x.req)}</em>`:''}</span><small>${esc(tbl(x))}</small></div>`;
+const byTime=(a,b)=>(mins(a.time)??0)-(mins(b.time)??0);
+// 화면에 답 보여 주기: 늦게 온 옛 답이 새 답을 덮지 않게 번호(SEQ) 확인
+function screen(){ PEND=null; const my=++SEQ, said=SAID; return (h,on)=>{ if(my!==SEQ) return false; main(`<p class="said">“${esc(said)}”</p>${h}<button class="again" id="bk">${DR?'하던 예약으로 돌아가기':'처음으로'}</button>`); foot(); $('#bk').onclick=()=>DR?draw():home(); if(on) on(); return true; }; }
+async function guard(out,fn){ out('<p class="tip">찾아보는 중…</p>'); try{ await fn(); }catch(e){ if(e.auth) return needLogin(); out(card('불러오지 못했어요',para('인터넷을 확인하고 다시 말해 주세요.'))); } }
+
+/* ---- 앞으로 60일 예약(이름 찾기·예약금용, 2분 기억) ---- */
+let RNG={};
+async function range(){ const c=RNG[SID]; if(c&&Date.now()-c.at<120000) return c.L; const a=todayK();
+  const r=await fx(`/rest/v1/res_days?store_id=eq.${SID}&id=gte.${a}&id=lte.${plusK(a,60)}&select=id,data&order=id`); if(!r.ok) throw Object.assign(new Error('HTTP '+r.status),{auth:r.status===401});
+  const L=[]; (await r.json()).forEach(row=>((row.data&&row.data.items)||[]).forEach(x=>{ if(x&&!x.deleted) L.push({d:row.id,x}); })); RNG[SID]={at:Date.now(),L}; return L; }
+const forget=()=>{ DAY={}; RNG={}; };
+// 말한 문장에 이름이 들어 있는 예약 찾기 (긴 이름 먼저: '김철'·'김철수'가 있으면 김철수)
+async function findRes(s,d){ const z=nmz(s); let L=(await range()).filter(o=>!isCxlAny(o.x)&&nmz(o.x.name).length>=2&&z.includes(nmz(o.x.name))); const mx=Math.max(0,...L.map(o=>nmz(o.x.name).length)); L=L.filter(o=>nmz(o.x.name).length===mx); return d?L.filter(o=>o.d===d):L; }
+
+/* ---- 예약 하나 바꾸기 + 되돌리기 ---- */
+async function mutate(d,id,mut){ let before=null, after=null;
+  await change(d,L=>{ const i=L.findIndex(x=>x.id===id); if(i<0||L[i].deleted) throw new Error('예약이 지워졌거나 바뀌었어요. 다시 찾아 주세요'); before=JSON.parse(JSON.stringify(L[i])); after=JSON.parse(JSON.stringify(L[i])); mut(after); after.u=Math.max(Date.now(),(+before.u||0)+1); L[i]=after; return L; });
+  forget(); return {after,undo:()=>change(d,L=>{ const i=L.findIndex(x=>x.id===id); if(i<0||L[i].u!==after.u) throw new Error('그 뒤에 또 바뀐 예약이라 되돌리지 않았어요'); L[i]={...before,u:after.u+1}; return L; }).then(forget)}; }
+function doneCard(title,body,undo){ const out=screen(); out(card(title,body+(undo?'<div class="btns"><button id="un">되돌리기</button></div>':'')),()=>{ if(undo) $('#un').onclick=async e=>{ const b=e.target; if(BUSY) return; BUSY=true; b.disabled=true; try{ await undo(); BUSY=false; screen()(card('되돌렸어요',para('원래대로 돌려놨어요.'))); }catch(x){ BUSY=false; b.disabled=false; if(x.auth) return needLogin(); toast(errT(x)); } }; }); }
+const errT=e=>/fetch|HTTP/i.test(e.message||'')?'인터넷 연결을 확인해 주세요':e.message||'저장하지 못했어요';
+async function run1(btn,fn){ if(BUSY) return; BUSY=true; const t=btn&&btn.textContent; if(btn){ btn.disabled=true; btn.textContent='저장 중…'; } try{ await fn(); BUSY=false; }catch(e){ BUSY=false; if(btn&&btn.isConnected){ btn.disabled=false; btn.textContent=t; } if(e.auth) return needLogin(); if(btn) toast(errT(e)); else screen()(card('못 했어요',para(esc(errT(e))))); } }
+// 바꿀 예약 고르기 → 하나면 바로, 여러 개면 목록에서
+async function pick(s,d,then,empty){ const out=screen(); await guard(out,async()=>{ const L=await findRes(s,d);
+    if(!L.length){ const n=voiceName(s); return out(card('예약을 못 찾았어요',para(`${n?`${esc(n)}님 예약이 `:'말한 이름의 예약이 '}${d?dLbl(d)+'에':'앞으로 60일 안에'} 없어요.<br>${esc(empty||'예약에 적힌 이름과 날짜를 같이 말해 주세요.')}`))); }
+    if(L.length===1) return then(L[0]);
+    out(card('어느 예약인가요?',L.slice(0,10).map((o,i)=>`<button class="pk" data-p="${i}">${resRow(o.x,o.d)}</button>`).join('')),()=>document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>then(L[+b.dataset.p]))); }); }
+const one=(d,x)=>`<div class="when">${esc(x.name)} ${esc(x.pp)}명</div><div class="pp">${dLbl(d)} ${tLbl(x.time||'0:00')} · ${esc(tbl(x))}${x.req?'<br>'+esc(x.req):''}</div>`;
+function confirmCard(title,body,label,fn,warn){ const out=screen(); out(card(title,body+`${warn?`<div class="note warn">${warn}</div>`:''}<div class="btns"><button id="no">그만두기</button><button class="go" id="yes">${label}</button></div>`),()=>{ PEND=()=>run1($('#yes'),fn); $('#yes').onclick=()=>PEND&&PEND(); $('#no').onclick=home; }); }
+let PEND=null;   // 확인을 기다리는 일 — "응", "저장해줘"라고 말해도 됨
+
+function doCancel(s,d){ const no=/노쇼/.test(s); return pick(s.replace(/예약|취소|노쇼/g,' '),d,o=>confirmCard(no?'노쇼로 적을까요?':'이 예약을 취소할까요?',one(o.d,o.x),no?'노쇼로 적기':'예약 취소',async()=>{ const r=await mutate(o.d,o.x.id,y=>{ y.tnote=((y.tnote||'').trim()+(no?' 노쇼':' 전화 취소')).trim(); }); doneCard(no?'노쇼로 적었어요':'예약을 취소했어요',one(o.d,r.after),r.undo); },depBack(o.x)?'예약금을 받은 예약이에요. 반환할지 확인해 주세요.':'')); }
+function doArrive(s){ return pick(s,todayK(),o=>run1(null,async()=>{ if(o.x.done) return screen()(card('이미 도착한 손님이에요',one(o.d,o.x))); const r=await mutate(o.d,o.x.id,y=>{ y.done=true; }); doneCard('도착으로 적었어요',one(o.d,r.after),r.undo); }),'오늘 예약에 적힌 이름으로 말해 주세요.'); }
+function doPaid(s,d,back){ return pick(s.replace(/예약금|입금/g,' '),d,o=>{ const x=o.x;
+    if(back?!depBack(x):!depNeed(x)) return screen()(card(back?'반환할 예약금이 없어요':'입금 확인할 예약금이 없어요',one(o.d,x)+para('예약 요청사항을 확인해 주세요.')));
+    const req=back?String(x.req).replace(/\(\s*입완\s*\)/,'(입완)(반완)'):depDone(x.req);
+    confirmCard(back?'예약금을 반환했나요?':'입금을 확인했나요?',one(o.d,x)+`<div class="chg"><span>${esc(x.req)}</span><b>→ ${esc(req)}</b></div>`,back?'반환완료':'입금확인',async()=>{ const r=await mutate(o.d,x.id,y=>{ y.req=back?String(y.req||'').replace(/\(\s*입완\s*\)/,'(입완)(반완)'):depDone(y.req); if(back){ delete y.sms; delete y.sms2; } }); doneCard(back?'반환완료로 적었어요':'입금확인으로 적었어요',one(o.d,r.after),r.undo); }); }); }
+// 바꾸기: "내일 김철수 예약 7시로 바꿔줘" — '예약'(없으면 이름) 앞은 찾는 조건, 뒤는 새 값
+function doChange(s){ const out=screen(); return guard(out,async()=>{
+    const L0=await findRes(s,''), nm=L0.length?L0[0].x.name:'', at=nm?s.indexOf(nm):-1; let k=s.search(/예약(?!금)/); k=k>=0&&k>=at?k+2:at>=0?at+nm.length:0;
+    const t=todayK(), pre=voiceParse(s.slice(0,k),t), post=voiceParse(s.slice(k),t); const memo=s.match(/(?:메모|요청\s*사항|요청)(?:에|은|는|으로|로)?\s+(.+?)(?:\s*(?:이라고|라고))?\s*(?:적어|써|넣어|추가|남겨|바꿔).*$/);
+    const date0=pre.date&&L0.some(o=>o.d===pre.date)?pre.date:''; const N={date:post.date||(pre.date&&!date0?pre.date:''),time:post.time,pp:post.pp,phone:post.phone,tables:post.tables,req:memo?memo[1].trim():post.req};
+    if(!(N.date||N.time||N.pp||N.phone||N.tables.length||N.req)) return out(card('무엇으로 바꿀지 못 들었어요',para('이렇게 말해 주세요.<br>“내일 김철수 예약 일곱 시로 바꿔줘”')));
+    await pick(s,date0,async o=>{ const x=o.x, nd=N.date||o.d, y={...x}; if(N.time) y.time=N.time; if(N.pp) y.pp=N.pp; if(N.phone) y.phone=N.phone; if(N.tables.length) y.tables=N.tables; if(N.req&&!String(x.req||'').includes(N.req)) y.req=[x.req,N.req].filter(Boolean).join(', ');
+      if(nd<t) return screen()(card('지난 날짜로는 못 바꿔요',one(o.d,x)));
+      const rows=[['날짜',dLbl(o.d),dLbl(nd)],['시간',x.time,y.time],['인원',x.pp+'명',y.pp+'명'],['전화',x.phone||'없음',y.phone],['테이블',tbl(x),tbl(y)],['요청',x.req||'없음',y.req]].filter(r=>r[1]!==r[2]&&r[2]);
+      if(!rows.length) return screen()(card('이미 그렇게 되어 있어요',one(o.d,x)));
+      let warn=''; if((y.tables||[]).length&&(nd!==o.d||N.time||N.tables.length)){ await loadLay(); const b=(await dayItems(nd)).filter(z=>z.id!==x.id&&Math.abs((mins(z.time)??-9999)-(mins(y.time)??0))<WIN&&(z.tables||[]).some(q=>y.tables.includes(q))); if(b.length) warn=`같은 테이블에 ${b.map(z=>`${esc(z.time)} ${esc(z.name)}`).join(', ')} 예약이 있어요.`; }
+      confirmCard('이렇게 바꿀까요?',`<div class="when">${esc(x.name)}</div>${rows.map(r=>`<div class="chg"><em>${r[0]}</em><span>${esc(r[1])}</span><b>→ ${esc(r[2])}</b></div>`).join('')}`,'바꾸기',async()=>{
+        const put=z=>{ if(N.time) z.time=N.time; if(N.pp) z.pp=N.pp; if(N.phone) z.phone=N.phone; if(N.tables.length) z.tables=N.tables; if(N.req&&!String(z.req||'').includes(N.req)) z.req=[z.req,N.req].filter(Boolean).join(', '); };
+        if(nd===o.d){ const r=await mutate(o.d,x.id,put); return doneCard('예약을 바꿨어요',one(o.d,r.after),r.undo); }
+        // 날짜 옮기기: 새 날짜에 먼저 넣고 옛 날짜 것을 지움(예약관리와 같은 방식). 지우기가 안 되면 새로 넣은 것도 물림
+        const day=await fetchDay(o.d), cur=((day&&day.data&&day.data.items)||[]).find(z=>z.id===x.id&&!z.deleted); if(!cur) throw new Error('예약이 지워졌거나 바뀌었어요. 다시 찾아 주세요');
+        const nx={...cur,id:uid(),u:Date.now()}; put(nx); const drop=()=>change(nd,A=>A.map(z=>z.id===nx.id?{...z,deleted:true,u:Date.now()}:z));
+        await change(nd,A=>A.some(z=>z.id===nx.id)?A:[...A,nx]); let r; try{ r=await mutate(o.d,x.id,z=>{ z.deleted=true; }); }catch(e){ await drop(); throw e; }
+        doneCard('예약을 옮겼어요',one(nd,nx),async()=>{ await r.undo(); await drop(); forget(); }); },warn); }); }); }
+
+/* ---- 보기 ---- */
+function showLate(){ const out=screen(); return guard(out,async()=>{ const n=nowMin(), L=(await dayItems(todayK())).filter(x=>!x.done&&mins(x.time)!=null&&mins(x.time)<=n&&n-mins(x.time)<=180).sort(byTime);
+    out(card('시간이 지났는데 안 온 손님',`<div class="when">${L.length?L.length+'팀':'없어요'}</div>${L.map(x=>resRow({...x,req:`${n-mins(x.time)}분 지남`})).join('')}`)); }); }
+function showDep(back){ const out=screen(); return guard(out,async()=>{ const L=await range(), a=L.filter(o=>depNeed(o.x)&&!isCxlAny(o.x)), b=L.filter(o=>depBack(o.x)); const sec=(t,l)=>`<h3>${t} ${l.length}팀</h3>${l.slice(0,12).map(o=>resRow(o.x,o.d)).join('')||''}`;
+    out(card('예약금',(back?sec('반환할 것',b)+sec('입금 기다리는 것',a):sec('입금 기다리는 것',a)+sec('반환할 것',b))+'<p class="all">오늘부터 60일까지예요. 지난 것은 예약금 앱에서 볼 수 있어요.</p>')); }); }
+let SCHC={};
+async function schD(d){ const wk=plusK(d,-8), k=SID+wk, c=SCHC[k]; if(c&&Date.now()-c.at<120000) return c.D; const items={};
+  for(let from=0;;from+=990){ const r=await fx(`/rest/v1/sch_items?store_id=eq.${SID}&deleted=eq.false&or=(kind.in.(staff,rule,aw,spot),and(kind.eq.cfg,id.in.(store,positions)),and(kind.eq.dc,id.gte.${wk},id.lt.${plusK(d,24)}))&select=kind,id,data&order=kind,id&limit=1000&offset=${from}`); if(!r.ok) throw Object.assign(new Error('HTTP '+r.status),{auth:r.status===401});
+    const a=await r.json(); a.forEach(x=>(items[x.kind]=items[x.kind]||{})[x.id]=x.data); if(a.length<1000) break; }
+  const D=SCH.buildD(items,''); SCHC[k]={at:Date.now(),D}; return D; }
+const dOf=k=>new Date(k+'T00:00');
+function groupPos(D,L,f){ const m={}; L.forEach(x=>(m[x.pos||'기타']=m[x.pos||'기타']||[]).push(f(x))); const o=[...D.positions.map(p=>p.name),'기타']; return o.filter(p=>m[p]).map(p=>`<div class="who"><span>${esc(p)}</span><b>${esc(m[p].join(', '))}</b></div>`).join(''); }
+const offOf=(D,R)=>R.offs.filter(o=>!o.missing).map(o=>({...o,pos:(D.staff[o.sid]||{}).pos}));
+function showStaff(s,d0){ const out=screen(); return guard(out,async()=>{ const d=d0||todayK();
+    if(/바꿔|변경|넣어|추가|빼|등록|옮겨|쉬(?:게|라)|(?:휴무|월차|반차)\s*(?:로\s*)?(?:처리|해)/.test(s)) return out(card('휴무는 근무 스케줄에서 바꿔 주세요',para('월차, 반차, 고정 휴무가 얽혀 있어서 말로는 바꾸지 않아요. 누가 쉬는지는 물어보면 알려줘요.')));
+    const D=await schD(d), z=nmz(s), st=Object.values(D.staff).filter(x=>x&&x.active!==false&&nmz(x.name).length>=2&&(z.includes(nmz(x.name))||(nmz(x.name).length===3&&z.includes(nmz(x.name).slice(1))))).sort((a,b)=>b.name.length-a.name.length)[0];
+    if(!st&&!Object.keys(D.staff).length) return out(card('근무표를 볼 수 없어요',para('이 매장 근무표에 직원이 없거나 볼 권한이 없어요.')));
+    if(st){ const R=k=>SCH.resolve(D,dOf(k)), on=k=>R(k).list.find(x=>x.sid===st.id), of=k=>R(k).offs.find(x=>x.sid===st.id);
+      const when=d0?(()=>{ const w=on(d0), f=of(d0); return `<div class="when">${dLbl(d0)}<br>${w?'출근'+(SCH.shLbl(w.sh,D.store)?' · '+esc(SCH.shLbl(w.sh,D.store)):''):f&&!f.missing?'쉬어요':'아직 안 정해졌어요'}</div>`; })():'';
+      const off=[]; for(let i=0;i<14;i++){ const k=plusK(todayK(),i), f=of(k); if(f&&!f.missing) off.push(dLbl(k)+(f.reason&&!/^고정휴무$/.test(f.reason)?` ${f.reason}`:'')); }
+      return out(card(`${esc(st.name)} 근무`,when+`<h3>앞으로 2주 쉬는 날</h3>${off.length?off.map(x=>`<p class="all">${esc(x)}</p>`).join(''):'<p class="all">없어요</p>'}`)); }
+    const R0=SCH.resolve(D,dOf(d)), pos=D.positions.map(q=>q.name).find(q=>q&&s.includes(q)), pf=L=>pos?L.filter(x=>x.pos===pos):L, R={list:pf(R0.list),offs:R0.offs}, off=pf(offOf(D,R0)), miss=R.offs.filter(o=>o.missing).length, wantOn=/출근|근무|일해|나와|나오|(?:주방|홀|직원|알바)\s*(?:에|은|는|이)?\s*(?:몇|누구)/.test(s)&&!/쉬|휴무/.test(s);
+    out(card(`${dLbl(d)} ${pos?esc(pos)+' ':''}${wantOn?'출근':'쉬는 사람'}`,wantOn?`<div class="when">${R.list.length}명</div>${groupPos(D,R.list,x=>x.name+(SCH.shLbl(x.sh,D.store)?` ${SCH.shLbl(x.sh,D.store)}`:''))}`:`<div class="when">${off.length?off.length+'명 쉬어요':'쉬는 사람이 없어요'}</div>${groupPos(D,off,o=>o.name+(o.reason&&!/휴무$/.test(o.reason)?`(${o.reason})`:''))}${miss?`<div class="note">이번 주 근무를 아직 안 적은 사람이 ${miss}명 있어요.</div>`:''}`)); }); }
+function showBrief(d0){ const out=screen(); return guard(out,async()=>{ const d=d0||todayK(), t=d===todayK(); const [items,D,W]=await Promise.all([dayItems(d),schD(d).catch(e=>{ if(e.auth) throw e; return null; }),t?wlGet().catch(()=>null):null]);
+    const S=L=>`${L.length}팀 ${L.reduce((a,x)=>a+ppl(x.pp),0)}명`, L1=items.filter(x=>mins(x.time)!=null&&mins(x.time)<960), L2=items.filter(x=>mins(x.time)==null||mins(x.time)>=960), big=items.filter(x=>ppl(x.pp)>=8).sort(byTime), dep=items.filter(depNeed), nt=items.filter(x=>!(x.tables||[]).length), n=nowMin(), late=t?items.filter(x=>!x.done&&mins(x.time)!=null&&n-mins(x.time)>=0&&n-mins(x.time)<=180):[];
+    const off=D?offOf(D,SCH.resolve(D,dOf(d))).map(o=>o.name):null, li=(a,b)=>`<div class="who"><span>${a}</span><b>${b}</b></div>`;
+    out(card(`${dLbl(d)} 브리핑`,`<div class="when">예약 ${S(items)}</div>${li('점심',S(L1))}${li('저녁',S(L2))}${isAskRoom(items)?li('룸',S(items.filter(isRoom))):''}${W?li('웨이팅',W.filter(r=>(r.t||r.p)&&!r.done).length+'팀'):''}${off?li('휴무',off.length?esc(off.join(', ')):'없음'):''}`
+      +(late.length?`<h3>시간 지났는데 안 온 손님</h3>${late.map(x=>resRow(x)).join('')}`:'')+(dep.length?`<h3>예약금 입금 확인 필요</h3>${dep.map(x=>resRow(x)).join('')}`:'')+(big.length?`<h3>단체(8명 이상)</h3>${big.map(x=>resRow(x)).join('')}`:'')+(nt.length?`<div class="note">테이블을 아직 안 정한 예약이 ${nt.length}팀 있어요.</div>`:''))); }); }
+function showBusy(d0){ const out=screen(); return guard(out,async()=>{ const d=d0||todayK(), m={}; (await dayItems(d)).forEach(x=>{ const t=mins(x.time); if(t!=null){ const h=Math.floor(t/60); (m[h]=m[h]||[0,0])[0]++; m[h][1]+=ppl(x.pp); } }); const L=Object.keys(m).map(Number).sort((a,b)=>a-b), top=L.slice().sort((a,b)=>m[b][1]-m[a][1])[0];
+    out(card(`${dLbl(d)} 시간별 예약`,L.length?`<div class="when">${hLbl(top*60)}대가 제일 많아요</div>${L.map(h=>`<div class="who"><span>${hLbl(h*60)}대</span><b>${m[h][0]}팀 ${m[h][1]}명</b></div>`).join('')}`:'<div class="when">예약이 없어요</div>')); }); }
+const isAskRoom=L=>L.some(isRoom);
+
+/* ---- 웨이팅(예약관리 웨이팅표·가로 줄과 같은 표) ---- */
+const wlT=v=>String(v||'').replace(/(^|[^0-9A-Za-z가-힣])(\d{1,3})(?![0-9A-Za-z가-힣])/g,'$1$2T');
+const wlNorm=d=>d&&d.date===todayK()&&Array.isArray(d.rows)?d.rows.map(r=>({t:String(r.t||''),p:String(r.p||''),done:!!r.done,...(r.done&&+r.x?{x:+r.x}:{})})):[];
+async function wlGet(){ const r=await fx(`/rest/v1/sch_items?store_id=eq.${SID}&kind=eq.cfg&id=eq.waitlist&select=data`); if(!r.ok) throw Object.assign(new Error('HTTP '+r.status),{auth:r.status===401}); const a=await r.json(); return wlNorm(a[0]&&a[0].data); }
+async function wlChange(op){ const rows=await wlGet(); op(rows); while(rows.length&&!rows.at(-1).t&&!rows.at(-1).p&&!rows.at(-1).done) rows.pop();
+  const r=await fx('/rest/v1/sch_items?on_conflict=store_id,kind,id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({store_id:SID,kind:'cfg',id:'waitlist',data:{date:todayK(),rows,at:Date.now()},deleted:false})}); if(!r.ok) throw new Error('저장하지 못했어요 ('+r.status+')'); return rows; }
+const wlLbl=r=>[r.t,r.p&&r.p+'명'].filter(Boolean).join(' · ');
+function doWait(s){ const out=screen(), n=(s.match(/(\d{1,2})\s*명/)||[])[1], num=(s.match(/(\d{1,3})\s*번(?!\s*(?:테이블|자리))/)||[])[1], tb=(s.match(/(\d{1,2})\s*(?:번\s*(?:테이블|자리)|T)/i)||[])[1];
+  if(/입장|들어갔|들어가|들여|앉았|보냈|빼/.test(s)&&!isAskQ(s)) return guard(out,()=>run1(null,async()=>{ let i=-1, w=null; const x=Date.now(); await wlChange(R=>{ i=num?+num-1:R.findIndex(r=>(r.t||r.p)&&!r.done); w=R[i]; if(!w||!(w.t||w.p)) throw new Error(num?`웨이팅 ${num}번이 없어요`:'기다리는 팀이 없어요'); if(w.done) throw new Error(`${i+1}번은 이미 입장했어요`); w.done=true; w.x=x; });
+      doneCard(`웨이팅 ${i+1}번 입장`,`<div class="when">${esc(wlLbl(w))}</div>`,()=>wlChange(R=>{ const r=R.find(r=>r.done&&r.x===x); if(!r) throw new Error('이미 바뀌었어요'); r.done=false; delete r.x; })); }));
+  if(n&&!isAskQ(s)) return guard(out,()=>run1(null,async()=>{ let i=-1, ahead=0; await wlChange(R=>{ ahead=R.filter(r=>(r.t||r.p)&&!r.done).length; R.push({t:tb?wlT(tb):'',p:n,done:false}); i=R.length-1; });
+      doneCard('웨이팅에 올렸어요',`<div class="when">${i+1}번 · ${n}명${tb?' · '+tb+'T':''}</div><div class="pp">앞에 ${ahead?ahead+'팀 있어요':'기다리는 팀이 없어요'}</div>`,()=>wlChange(R=>{ const r=R[i]; if(!r||r.p!==n||r.done) throw new Error('이미 바뀌었어요'); if(i===R.length-1) R.pop(); else { r.t=''; r.p=''; } })); }));
+  return guard(out,async()=>{ const L=(await wlGet()).map((r,i)=>({...r,i})).filter(r=>(r.t||r.p)&&!r.done); out(card('지금 웨이팅',`<div class="when">${L.length?`${L.length}팀 · ${L.reduce((a,r)=>a+ppl(r.p),0)}명`:'기다리는 팀이 없어요'}</div>${L.map(r=>`<div class="who"><span>${r.i+1}번</span><b>${esc(wlLbl(r))}</b></div>`).join('')}`)); }); }
+
+/* ---- 어떤 말인지 고르기 ---- */
+const isAskQ=s=>/몇|얼마|누구|언제|있어|있나|알려|보여|\?$/.test(s);
+function route(s){ const p=voiceParse(s,todayK()), make=/예약\s*(?:좀\s*)?(?:해|할게|할께|하자|잡아|넣어|받아|추가)|(?:잡아|넣어)\s*(?:줘|주세요)/.test(s);
+  if(/급여|월급|시급|일당|매출/.test(s)) return screen()(card('급여와 매출은 말로 답하지 않아요',para('옆에서 볼 수 있어서요. 통합관리에서 확인해 주세요.')));
+  if(/(?:제일|가장|언제|몇\s*시).*(?:바빠|바쁘|바쁜|몰려)/.test(s)) return showBusy(p.date);
+  if(/웨이팅|웨이링|대기\s*(?:손님|팀|\d|추가|올려|몇|있)/.test(s)&&!/입금\s*대기|예약금/.test(s)) return doWait(s);
+  if(/브리핑|요약|정리해\s*(?:줘|봐)|상황\s*(?:알려|어때)/.test(s)) return showBrief(p.date);
+  if(/안\s*(?:온|왔|오신|오셨)|미도착|아직\s*안/.test(s)) return showLate();
+  if(/쉬(?:는|어|지|나|냐|게|라|고)|휴무|출근|근무|일해|월차|반차|(?:주방|홀|직원|알바)\s*(?:에|은|는|이)?\s*(?:몇|누구)/.test(s)&&!make) return showStaff(s,p.date);
+  if(DR&&!(isAsk(s))) return false;   // 예약을 넣는 중이면 나머지는 그 예약을 고치는 말
+  if(/문자/.test(s)&&/보내/.test(s)) return screen()(card('문자는 예약금 앱과 미도착 앱에서 보내 주세요',para('손님에게 가는 글이라 문구를 보고 보내야 해요.<br><a href="deposit.html">예약금 앱 열기</a> · <a href="noshow.html">미도착 앱 열기</a>')));
+  if(!DR&&!make){
+    if(/반환\s*(?:완료|했|해|처리|보냈)|돌려줬/.test(s)) return doPaid(s,p.date,true);
+    if(/입금\s*(?:확인|했|됐|완료|들어|받)|입완|예약금\s*(?:들어왔|받았|들어옴)/.test(s)&&!isAskQ(s)) return doPaid(s,p.date,false);
+    if(/노쇼|취소/.test(s)&&!isAskQ(s)) return doCancel(s,p.date);
+    if(/바꿔|바꾸|변경|옮겨|미뤄|당겨|수정|(?:메모|요청).*(?:적어|써|넣어|추가|남겨)/.test(s)&&!isAskQ(s)) return doChange(s);
+    if(/도착|왔어|왔다|왔습|오셨|오신\s*거/.test(s)&&!isAskQ(s)&&!(p.time&&p.pp)) return doArrive(s); }
+  if(/예약금|입금|반환/.test(s)&&!make&&(isAsk(s)||!(p.time||p.pp))) return showDep(/반환/.test(s));
+  if(!make&&(isAsk(s)||/번호|연락처/.test(s))&&!p.phone){
+    // 이름이 들어간 질문이면 그 손님 예약 찾기
+    if(!/남았|남은|비었|비어|빈\s/.test(s)&&(/예약|언제|번호|연락처|몇\s*시|몇\s*명/.test(s))&&voiceName(s.replace(/예약.*$/,' '))&&!/룸|인석|단체|저녁\s*몇|점심\s*몇/.test(s)) return pick(s,p.date,o=>screen()(card('예약을 찾았어요',resRow(o.x,o.d))));
+    return ask(s); }
+  return false; }
+
+
+/* ---- 말로 한 문장 다듬기 ---- */
+const ONE={하나:1,한:1,둘:2,두:2,셋:3,세:3,석:3,넷:4,네:4,넉:4,다섯:5,여섯:6,일곱:7,여덟:8,아홉:9}, TEN={열:10,스물:20,스무:20,서른:30,마흔:40};
+const NAT='(?:(?:열|스물|서른|마흔)\\s*(?:하나|다섯|여섯|일곱|여덟|아홉|한|둘|두|셋|세|넷|네)|스무|스물|서른|마흔|열|하나|다섯|여섯|일곱|여덟|아홉|한|둘|두|셋|세|넷|네)';
+const natNum=s=>{ s=s.replace(/\s/g,''); for(const k in TEN) if(s.startsWith(k)) return TEN[k]+(ONE[s.slice(k.length)]||0); return ONE[s]||0; };
+const SINO={공:0,영:0,일:1,이:2,삼:3,사:4,오:5,육:6,륙:6,칠:7,팔:8,구:9};
+const sino=s=>{ let n=0,c=0; for(const ch of s.replace(/\s/g,'')){ if(ch==='십'){ n+=(c||1)*10; c=0; } else c=SINO[ch]; } return n+c; };
+function tidy(t){
+  t=' '+String(t||'').replace(/[“”"]/g,'').replace(/\s+/g,' ').trim()+' ';
+  // 전화번호: "공일공 일이삼사 오육칠팔", "010 1234 5678"
+  t=t.replace(/(공일공|영일영|공 일 공|010)[\s\-.,]*((?:[공영일이삼사오육륙칠팔구\d][\s\-.,]*(?:에\s+)?){8})/g,(m,a,b)=>{ const d=[...b].map(ch=>/\d/.test(ch)?ch:ch in SINO?SINO[ch]:'').join(''); return d.length===8?` 010-${d.slice(0,4)}-${d.slice(4)} `:m; });
+  t=t.replace(/(저녁|오후|오전|낮|밤|점심|아침|어른|성인|아이|애기|아기)(?=[가-힣\d])(?!(?:은|는|이|가|에|의|들|용))/g,'$1 ');
+  t=t.replace(new RegExp('(?<![가-힣])('+NAT+')\\s*(시(?!간|월|작)|명|분(?!위|이서)|팀|사람)','g'),(m,a,b)=>natNum(a)+(b==='시'?'시':b==='팀'?'팀':'명'));
+  t=t.replace(new RegExp('(어른|성인|아이|어린이|애기|아기)\\s*('+NAT+')(?![가-힣])','g'),(m,a,b)=>a+' '+natNum(b));
+  t=t.replace(/(?<![가-힣])([일이삼사오육칠팔구십]{1,3})\s*(월)\s*(?=[일이삼사오육칠팔구십\d])/g,(m,a)=>sino(a)+'월 ').replace(/(월|이번 달|이번달)\s*([이삼]?십[일이삼사오육칠팔구]?|[일이삼사오육칠팔구])\s*일/g,(m,a,b)=>`${a} ${sino(b)}일`);
+  t=t.replace(/(시)\s*(이십오|삼십오|사십오|오십오|십오|이십|삼십|사십|오십|십|오)\s*분/g,(m,a,b)=>`${a} ${sino(b)}분`).replace(/(\d)\s*사람/g,'$1명');
+  t=t.replace(/([공영일이삼사오육칠팔구십]{1,3})\s*인\s*석/g,(m,a)=>sino(a)+'인석').replace(/(\d+)\s*인\s+석/g,'$1인석');
+  t=t.replace(/예약금\s*([일이삼사오육칠팔구십]{1,3})\s*만/g,(m,a)=>`예약금 ${sino(a)}만`);
+  t=t.replace(/(?:점심|낮|대낮)(?=\s*(?:에\s*)?[1-5]\s*시)/g,'오후').replace(/점심|아침/g,m=>m==='점심'?'낮':'오전').replace(/(시(?:\s*(?:\d{1,2}\s*분|반))?)\s*(에|로|쯤|정도)(?=\s|$)/g,'$1 ');
+  return t.replace(/\s+/g,' ').trim();
+}
+const REQ=[[/(\d{1,2})\s*번\s*룸|룸\s*(\d{1,2})\s*번|룸|방으로|방에|조용한 방/,m=>'룸'+(m[1]||m[2]?' '+(m[1]||m[2])+'번':'')],[/창가/,'창가'],[/조용한\s*(?:자리|데|곳)/,'조용한 자리'],[/(?:아기|애기|유아)\s*의자(?:\s*(\d+)\s*개)?/,m=>'아기의자'+(m[1]?' '+m[1]+'개':'')],[/휠체어/,'휠체어'],[/유모차/,'유모차'],[/생일/,'생일'],[/예약금\s*(\d+)\s*만/,m=>`예약금 ${m[1]}만 확인필`],[/돌잔치/,'돌잔치'],[/상견례/,'상견례'],[/회식/,'회식'],[/(\d{1,2})\s*(?:%|퍼센트|프로)/,m=>m[1]+'%']];
+const NOTNAME=/^(사장|사모|대표|부장|과장|차장|이사|원장|선생|지인|아홉|방금|이따|남은|나머지|오늘|오후|오전|이번|이따|이거|이날|이름|전화|주차|주말|주문|예약|예약자|아기|아이|여기|여덟|여섯|방으로|방에|성인|성함|어른|어린이|인원|유모차|유아|하나|한명|모임|조용한|반갑|연락처|연말|연초|신년|추가|추석|설날|기념일|명절|금일|금요일|우리|손님|단체|가족|생일|점심|남자|여자|차로|구정|지금|오시|오신|오면|이상|이후|이전|공휴일|현장|장어|한우|소주|맥주|정도|정식|변경|고객|황금)/;
+function voiceName(t){
+  const jo=s=>/^[가-힣]{2,3}$/.test(s)&&/^(정다은|.[가-힣]은)$/.test(s)?s:s.replace(/(?:이라고|라고|이름으로|앞으로|이요|이에요|이예요|예요|에요|입니다|이고요|이고|이야|으로|씨가|님이|손님|고객님|님|씨|로|요|야)$/,'').trim();
+  const ok=n=>n.length>=2&&n.length<=4&&SURN.includes(n[0])&&!NOTNAME.test(n);
+  let m=t.match(/(?:예약자\s*(?:명|이름)?|이름|성함)\s*(?:은|는|이)?\s*([가-힣]{2,7})/)||t.match(/([가-힣]{2,4})\s*(?:님|씨|이름으로|앞으로|손님)(?![가-힣]{2})/); if(m&&ok(jo(m[1]))) return jo(m[1]);
+  const L=t.replace(/[^가-힣\s]/g,' ').split(/\s+/).map(jo).filter(ok).filter(n=>!/(네|죠|다|해|게|어|니|까|서|면|는|을|를|만|에|요일|줘|기|고)$/.test(n));
+  return L.find(n=>n.length===3)||L.find(n=>n.length===4&&/^(남궁|황보|제갈|선우|독고|사공)/.test(n))||''; }
+function voiceParse(text,todayKey){
+  const s=tidy(text), p=callParse(s,todayKey), out={date:p.date,time:p.time,pp:p.pp,phone:p.phone,name:voiceName(s.replace(/010-\d{4}-\d{4}/g,' ')),req:'',tables:[]};
+  const plus=n=>{ const d=new Date(todayKey+'T00:00'); d.setDate(d.getDate()+n); return ds(d); };
+  if(/글피/.test(s)) out.date=plus(3); else if(/내일\s*모레/.test(s)) out.date=plus(2);
+  if(/다다음\s*주/.test(s)&&out.date){ const d=new Date(out.date+'T00:00'); d.setDate(d.getDate()+7); out.date=ds(d); }
+  const tb=[...s.matchAll(/(?<!\d)(\d{1,2})\s*번\s*(?=(?:테이블|자리|석|하고|이랑|랑|,|\d))/g)].map(m=>String(+m[1])); if(/테이블|자리|석/.test(s)) out.tables=[...new Set(tb)];
+  const r=[]; REQ.forEach(([re,v])=>{ const m=s.match(re); if(m) r.push(typeof v==='string'?v:v(m)); });
+  const memo=String(text).match(/(?:메모|요청\s*사항|요청)(?:은|는|에|으로|로)?\s+(.+)$/); if(memo) r.push(memo[1].replace(/\s*(?:이라고|라고)?\s*(?:적어|써|넣어|남겨)\s*(?:줘|주세요|놔)?\s*$/,'').trim());
+  out.req=r.filter((x,i)=>x&&!r.some((y,j)=>j>i&&y.includes(x))).join(', ');
+  return out; }
+
+/* ---- 화면 ---- */
+const EX=[['예약 넣기','내일 여섯 시 김철수 여덟 명 룸으로 예약해줘'],['예약 바꾸기','내일 김철수 예약 일곱 시로 바꿔줘'],['취소, 도착','김철수 예약 취소해줘 / 김철수 도착'],['남은 자리','토요일 저녁 6인석이랑 룸 몇 개 남았어?'],['예약금','김철수 입금 확인했어'],['웨이팅','웨이팅 네 명 추가 / 웨이팅 입장'],['근무','일요일에 누구 쉬어?']];
+const QUICK=[['오늘 브리핑','오늘 브리핑'],['남은 자리','오늘 남은 자리 몇 개야?'],['안 온 손님','안 온 손님 누구야?'],['웨이팅','웨이팅 몇 팀이야?'],['예약금','예약금 입금 대기 알려줘'],['오늘 휴무','오늘 누구 쉬어?']];
+let DR=null, SAID='', EDIT=false, SEQ=0, REC=null, BUSY=false;
+const MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>';
+const main=h=>{ $('#main').innerHTML=h; $('#main').scrollTop=0; };
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function foot(){ REC=null; $('#foot').hidden=false; const hm=!!$('.hero'); $('#foot').className=hm?'':'c'; $('#foot').innerHTML=`<button class="mic" id="mic"><span class="orb"><i></i>${MIC}</span><span class="lb">${DR?'이어서 말하기':'눌러서 말하기'}</span></button><form class="type" id="ty"><input id="tx" placeholder="${hm?'글로 써도 돼요':DR?'이어서 말하거나 쓰기':'말하거나 쓰기'}" aria-label="글로 쓰기" autocomplete="off" enterkeyhint="done"><button>확인</button></form>`;
+  $('#mic').onclick=listen; $('#ty').onsubmit=e=>{ e.preventDefault(); const v=$('#tx').value.trim(); if(v){ $('#tx').blur(); hearDone(v); } }; }
+const IC=['<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>','<path d="M4 9h16M6 9v10M18 9v10M9.5 13h5"/>','<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>','<circle cx="6" cy="8" r="2.3"/><circle cx="12" cy="8" r="2.3"/><circle cx="18" cy="8" r="2.3"/><path d="M3.5 18v-2a2.5 2.5 0 0 1 5 0v2M9.5 18v-2a2.5 2.5 0 0 1 5 0v2M15.5 18v-2a2.5 2.5 0 0 1 5 0v2"/>','<rect x="3" y="6.5" width="18" height="12" rx="2.5"/><path d="M3 10.5h18M15.5 15h2"/>','<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z"/>'];
+function home(){ DR=null; EDIT=false; PEND=null; const my=++SEQ; main(`<div class="hero"><p id="hi">무엇을<br>도와드릴까요?</p><p class="say">“내일 여섯 시 김철수 네 명 예약해줘”<br>이렇게 말하면 돼요</p></div><div class="qk">${QUICK.map((x,i)=>`<button data-q="${i}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[i]}</svg>${x[0]}</button>`).join('')}</div><details class="how"><summary>할 수 있는 말 모두 보기</summary>${EX.map(x=>`<div class="ex"><small>${x[0]}</small>“${x[1]}”</div>`).join('')}<p class="tip">빠진 것은 이어서 말하면 채워져요. 예약을 넣거나 바꿀 때는 저장 전에 꼭 한 번 보여줘요.</p></details>`); foot(); document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>hearDone(QUICK[+b.dataset.q][1]));
+  // 첫 줄에 앞으로 올 손님(오늘 예약 하루치만 읽음, 1분 기억)
+  dayItems(ds(new Date())).then(L=>{ const n=nowMin(), a=L.filter(x=>!x.done&&mins(x.time)!=null&&mins(x.time)>=n), e=$('#hi'); if(my!==SEQ||!e) return; e.innerHTML=a.length?`오늘 ${a.length}팀,<br>${a.reduce((s,x)=>s+ppl(x.pp),0)}명이 더 와요`:'오늘 남은 예약은<br>없어요'; }).catch(()=>{}); }
+// ---- 듣기 ----
+function useKeyboard(msg){ foot(); toast(msg); const t=$('#tx'); if(t) t.focus(); }
+function listen(){
+  if(REC) return; if(!SR) return useKeyboard('키보드의 마이크를 눌러 말해 주세요');
+  let rec; try{ rec=new SR(); }catch(e){ return useKeyboard('키보드의 마이크를 눌러 말해 주세요'); }
+  let heard='', ended=false, err=''; REC=rec; rec.lang='ko-KR'; rec.interimResults=true; rec.continuous=false; rec.maxAlternatives=1;
+  $('#foot').innerHTML=`<div class="hear"><p id="hp"><em>듣고 있어요…</em></p><span class="orb"><i></i>${MIC}</span></div><button class="stop" id="stop">다 말했어요</button>`; $('#foot').className='on';
+  const fin=()=>{ if(ended) return; ended=true; clearTimeout(guard); foot();
+    if(heard.trim()) return hearDone(heard.trim());
+    if(err==='not-allowed') return useKeyboard('마이크를 쓸 수 없어요. 브라우저 설정에서 마이크를 허용하거나, 키보드의 마이크로 말해 주세요');
+    if(err==='service-not-allowed'||err==='language-not-supported') return useKeyboard('이 폰에서는 키보드의 마이크를 눌러 말해 주세요');
+    if(err==='network') return toast('인터넷 연결을 확인해 주세요');
+    if(err!=='aborted') toast('잘 못 들었어요. 다시 눌러 말해 주세요'); };
+  const guard=setTimeout(()=>{ try{ rec.stop(); }catch(e){} setTimeout(fin,1500); },30000);   // 폰이 끝났다고 안 알려줘도 30초면 마무리
+  rec.onresult=e=>{ heard=[...e.results].map(r=>r[0].transcript).join(' ').replace(/\s+/g,' '); const p=$('#hp'); if(p&&!ended) p.textContent=heard; };
+  rec.onerror=e=>{ err=e.error||'error'; }; rec.onend=fin;
+  $('#stop').onclick=()=>{ try{ rec.stop(); }catch(e){} setTimeout(fin,1500); };
+  try{ rec.start(); }catch(e){ err='start'; fin(); } }
+function hearDone(t){ if(BUSY) return; SAID=t; const bare=t.replace(/[\s.!?,]/g,'');
+  if(PEND){ const go=PEND; if(/^(?:응|네|예|어|그래|맞아|맞아요|좋아)?(?:이대로|그대로)?(?:저장|바꿔|변경|취소|확인|해)?(?:해|해줘|줘|해주세요|주세요|할게)?$/.test(bare)&&!/^(?:취소|해)$/.test(bare)) return go(); PEND=null; if(/^(?:아니|아니요|아니야|그만|취소|됐어|하지마)/.test(bare)&&bare.length<=5) return home(); }
+  if(DR&&/^(?:응|네|예|어)?(?:이대로|그대로)?(?:예약)?저장(?:해|해줘|해주세요|할게|하자)?$/.test(bare)) return save();
+  if(DR&&/^(?:취소|처음부터|다시|처음으로)(?:할게|해줘|해)?$/.test(bare)) return home();
+  const s=tidy(t); if(route(s)!==false) return;
+  const p=voiceParse(t,ds(new Date()));
+  if(!DR){ if(!(p.date||p.time||p.pp||p.phone||p.name)) { main(`<p class="said">“${esc(t)}”</p><div class="card"><h2>예약 내용을 못 찾았어요</h2><div style="font-size:17px;font-weight:600;line-height:1.5">날짜, 시간, 이름, 인원을 같이 말해 주세요.<br>예: “${EX[0][1]}”</div></div>`); return foot(); }
+    DR={date:'',time:'',pp:'',name:'',phone:'',req:'',tables:[]}; }
+  // 이어서 말한 것은 들은 칸만 바꿈 ("일곱 시로 바꿔줘", "공일공 …")
+  let ch=false; ['date','time','pp','name','phone'].forEach(k=>{ if(p[k]){ if(DR[k]!==p[k]) ch=true; DR[k]=p[k]; } }); if(p.tables.length){ DR.tables=p.tables; ch=true; }
+  if(p.req&&!DR.req.includes(p.req)){ DR.req=[DR.req,p.req].filter(Boolean).join(', '); ch=true; }
+  EDIT=false; draw(); if(!ch) toast('바뀐 내용이 없어요'); }
+// ---- 확인 화면 ----
+const tLbl=t=>{ const [a,b]=t.split(':').map(Number); return `${a<12?'오전':'오후'} ${a%12||12}시${b?' '+b+'분':''}`; };
+function dLbl(k){ const d=new Date(k+'T00:00'), n=Math.round((d-new Date(ds(new Date())+'T00:00'))/864e5), y=d.getFullYear()!==new Date().getFullYear(); return `${n===0?'오늘 ':n===1?'내일 ':n===2?'모레 ':''}${y?d.getFullYear()+'년 ':''}${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`; }
+const past=()=>{ if(DR.date!==ds(new Date())||!DR.time) return false; const n=new Date(), [h,m]=DR.time.split(':').map(Number); return h*60+m<n.getHours()*60+n.getMinutes(); };
+function normT(v){ v=String(v||'').replace(/\s/g,''); let m=v.match(/^(\d{1,2}):?(\d{2})$/); if(!m){ const n=v.match(/^(\d{1,2})시?$/); if(n) m=[0,n[1],'00']; } if(!m) return ''; const h=+m[1], mi=+m[2]; return h>23||mi>59?'':`${pad(h)}:${pad(mi)}`; }
+function draw(){
+  const miss=(l,t)=>`<div class="row miss"><span>${l}</span>${t}</div>`, row=(k,l,u='')=>DR[k]?`<div class="row"><span>${l}</span>${esc(DR[k])}${u}</div>`:miss(l,'아직 없어요');
+  const inp=(k,l,a)=>`<label class="row"><span>${l}</span><input data-k="${k}" ${a||''} value="${esc(k==='tables'?DR.tables.join(' '):DR[k])}"></label>`;
+  main(`<p class="said">“${esc(SAID)}”</p><div class="card"><h2>${EDIT?'직접 고치기':'이대로 예약할까요?'}</h2>`+(EDIT?
+    inp('date','날짜',`type="date" min="${ds(new Date())}"`)+inp('time','시간','type="time"')+inp('name','이름','autocomplete="off"')+inp('pp','인원','autocomplete="off" placeholder="예: 4 또는 4+2"')+inp('phone','전화','inputmode="tel" autocomplete="off"')+inp('tables','테이블','autocomplete="off" placeholder="예: 33 34"')+inp('req','요청','autocomplete="off"')
+    :`<div class="when">${DR.date?dLbl(DR.date):'<span style="color:var(--miss)">날짜가 빠졌어요</span>'}<br>${DR.time?tLbl(DR.time):'<span style="color:var(--miss)">시간이 빠졌어요</span>'}</div>${row('name','이름')}${row('pp','인원','명')}${DR.phone?row('phone','전화'):'<div class="row opt"><span>전화</span>없음</div>'}${DR.tables.length?`<div class="row"><span>테이블</span>${esc(DR.tables.join(', '))}번</div>`:''}${DR.req?row('req','요청'):''}<div class="note" id="info"></div>`)
+    +`<div class="btns"><button id="ed">${EDIT?'다 고쳤어요':'고치기'}</button>${EDIT?'':'<button class="go" id="sv">예약 저장</button>'}</div></div><button class="again" id="hm">처음부터 다시</button>`);
+  foot(); $('#hm').onclick=home;
+  document.querySelectorAll('[data-k]').forEach(i=>i.oninput=()=>{ const k=i.dataset.k, v=i.value.trim(); DR[k]=k==='tables'?v.split(/[\s,]+/).filter(x=>/^\d+$|^[rR]\d/.test(x)).map(x=>x.toUpperCase()):k==='phone'?fmtPhone(v):k==='pp'?v.replace(/명$/,''):v; });
+  $('#ed').onclick=()=>{ EDIT=!EDIT; if(!EDIT) DR.time=normT(DR.time); draw(); }; if($('#sv')) $('#sv').onclick=save; if(!EDIT) info(); }
+async function fetchDay(d){ const r=await fx(`/rest/v1/res_days?store_id=eq.${SID}&id=eq.${d}&select=rev,data`); if(!r.ok) throw new Error('HTTP '+r.status); return (await r.json())[0]||null; }
+const mins=t=>{ const m=String(t||'').match(/^(\d{1,2}):(\d{2})/); return m?+m[1]*60+ +m[2]:null; }, ppl=s=>String(s||'').split(/[+,]/).reduce((a,x)=>a+(parseInt(x,10)||0),0);
+let DAY={};   // 날짜별 예약(1분 기억) — 이어서 말할 때마다 다시 받지 않게
+async function info(){ const my=++SEQ, r=DR, set=(t,w)=>{ const e=$('#info'); if(e&&my===SEQ){ e.textContent=t; e.classList.toggle('warn',!!w); } };
+  if(past()) return set('이미 지난 시간이에요. 시간을 확인해 주세요.',true); if(!r.date) return;
+  try{ const c={items:await dayItems(r.date)};
+    const nm=s=>String(s||'').replace(/\s+/g,''), dup=c.items.filter(x=>(r.name&&nm(x.name)===nm(r.name))||(r.phone&&x.phone===r.phone));
+    if(dup.length) return set(`이 날 같은 손님 예약이 이미 있어요: ${dup.map(x=>`${x.name} ${x.time} ${x.pp}명`).join(', ')}`,true);
+    const busy=r.tables.length?c.items.filter(x=>(x.tables||[]).some(t=>r.tables.includes(String(t)))&&r.time&&Math.abs((mins(x.time)??-999)-mins(r.time))<120):[];
+    if(busy.length) return set(`${busy.map(x=>`${x.tables.join(', ')}번은 ${x.time} ${x.name} 예약이 있어요`).join('. ')}`,true);
+    let rm=''; if(/룸/.test(r.req)&&r.time){ await loadLay(); const f=freeUnits(c.items,'룸',mins(r.time)); rm=f.length?` 빈 룸은 ${f.map(u=>u.name).join(', ')}이에요.`:' 이 시간에 빈 룸이 없어요.'; if(!f.length) return set(rm.trim(),true); }
+    if(!r.time) return set(`이 날 예약은 ${c.items.length}팀이에요.`);
+    const s=c.items.filter(x=>mins(x.time)!=null&&Math.abs(mins(x.time)-mins(r.time))<=30); set(s.length?`비슷한 시간(앞뒤 30분)에 ${s.length}팀, ${s.reduce((a,x)=>a+ppl(x.pp),0)}명 예약이 있어요.${rm}`:'비슷한 시간에 다른 예약이 없어요.'+rm);
+  }catch(e){ if(e.auth) return needLogin(); set(''); } }
+// ---- 물어보기(2026-12-30 사용자: "오늘 저녁 6인석 or 8인석 or 룸 몇 개 남았어?", "룸 예약 몇 개야?") ----
+// 남은 자리 기준은 예약관리와 같음: 앞뒤 2시간(WIN) 안에 예약이 있으면 찬 자리, 룸은 전체가 비어야 빈 룸, 인석은 배치 수정에서 정한 인원(없으면 본점 기본 큰 자리)
+const WIN=120;
+const natT=(a,b)=>String(a).localeCompare(String(b),'en',{numeric:true});
+const isAsk=s=>!/예약\s*(?:좀\s*)?(?:해|할게|할께|하자|잡아|넣어|받아|추가)|(?:잡아|넣어)\s*(?:줘|주세요)/.test(s)&&/몇|남았|남아|남은|비었|비어|빈\s*(?:자리|테이블|방|룸|데)|얼마나|누구|언제|알려|보여|있어(?:요)?$|있나(?:요)?$|있니$|있어\?|있나\?|있지\??$|있을까|\?$/.test(s);
+let LAY={};   // 매장별 배치(5분 기억)
+async function loadLay(){ const c=LAY[SID]; if(c&&Date.now()-c.at<300000) return use(c);
+  const r=await fx(`/rest/v1/sch_items?store_id=eq.${SID}&kind=eq.cfg&id=eq.tables&deleted=eq.false&select=data`); if(!r.ok) throw new Error('HTTP '+r.status);
+  const d=((await r.json())[0]||{}).data; let F=DEFAULT_FLOORS, S={}; if(d&&Array.isArray(d.floors)&&d.floors.length){ F=d.floors; S=d.seats&&typeof d.seats==='object'?d.seats:{}; }
+  return use(LAY[SID]={at:Date.now(),F,S}); }
+let SEATS={}; function use(c){ FLOORS=c.F; SEATS=c.S; ALL_TABLES=tablesOf(FLOORS); rebuildRoomSubs(); return c; }
+async function dayItems(d){ const key=SID+d; let c=DAY[key]; if(!c||Date.now()-c.at>60000){ const row=await fetchDay(d); c=DAY[key]={at:Date.now(),items:((row&&row.data&&row.data.items)||[]).filter(x=>!x.deleted&&!isCxlAny(x))}; } return c.items; }
+const seatsOf=t=>+SEATS[t]||0, isHQ=()=>!!(STORES.find(x=>x.id===SID)||{}).is_hq, legacy=()=>!Object.keys(SEATS).length&&isHQ();
+// 자리 종류 → 묶음 목록([{name, ts}]) : '룸' 또는 몇 인석
+function unitsOf(k){
+  if(k==='룸'){ const o=Object.keys(ROOM_SUBS).map(r=>({name:'룸'+r,n:+r,ts:ROOM_SUBS[r].map(x=>`R${r}-${x}`)})); ALL_TABLES.filter(t=>/^R\d+$/.test(t)).forEach(t=>o.push({name:'룸'+t.slice(1),n:+t.slice(1),ts:[t]})); return o.sort((a,b)=>a.n-b.n); }
+  const AT=[...ALL_TABLES].sort(natT), big=Object.values(BIG6).flat(), one=t=>({name:/^R/.test(t)?tLabel(t):t+'번',ts:[t]});
+  if(legacy()){ if(k===8) return BIG8.filter(p=>p.every(t=>ALL_TABLES.includes(t))).map(p=>({name:p.join('·')+'번',ts:p})); if(k===6) return AT.filter(t=>big.includes(t)).map(one); if(k===4) return AT.filter(t=>!/^R/.test(t)&&!big.includes(t)&&!BIG8.flat().includes(t)).map(one); return []; }
+  return AT.filter(t=>seatsOf(t)===k||(k===4&&!seatsOf(t)&&!/^R/.test(t))).map(one); }
+const capsNow=()=>legacy()?[6,8]:[...new Set(Object.values(SEATS).map(Number).filter(n=>n>=6))].sort((a,b)=>a-b);
+function busyAt(items,T){ const b=new Set(); items.forEach(x=>{ const m=mins(x.time); if(m==null||Math.abs(m-T)>=WIN||(x.outT&&m<T)) return; (x.tables||[]).forEach(t=>{ t=String(t); b.add(t); const r=/^R(\d+)$/.exec(t); if(r&&ROOM_SUBS[r[1]]) ROOM_SUBS[r[1]].forEach(n=>b.add(`R${r[1]}-${n}`)); }); }); return b; }
+const freeUnits=(items,k,T)=>{ const b=busyAt(items,T); return unitsOf(k).filter(u=>u.ts.every(t=>!b.has(t))); };
+const isRoom=x=>(x.tables||[]).some(t=>/^R/.test(t))||(!(x.tables||[]).length&&/룸/.test(x.req||''));
+const hLbl=m=>`${Math.floor(m/60)%12||12}시${m%60?' '+m%60+'분':''}`;
+async function ask(s){
+  const out=screen(), my=SEQ, today=ds(new Date());
+  const p=voiceParse(s,today), d=p.date||today, now=new Date(), nowM=now.getHours()*60+now.getMinutes(); const T=mins(p.time);
+  const meal=/저녁|밤/.test(s)?'저녁':/낮|오전/.test(s)?'점심':'', isLeft=/만석|꽉\s*찼|남았|남아|남은|비었|비어|빈\s|자리\s*(?:있|몇)|테이블\s*(?:있|몇)/.test(s)||(/룸|인석/.test(s)&&/있/.test(s)&&!/예약/.test(s))||(/룸|인석/.test(s)&&/몇\s*(?:개|곳)/.test(s)&&!/예약/.test(s));
+  let kinds=[...new Set([...s.matchAll(/(\d{1,2})인석/g)].map(m=>+m[1]))]; if(/룸|방\s/.test(s)) kinds.push('룸');
+  out('<p class="tip">찾아보는 중…</p>');
+  try{
+    const [items]=await Promise.all([dayItems(d),loadLay()]); if(my!==SEQ) return;
+    if(isLeft){
+      const n=ppl(p.pp), caps=capsNow(); if(!kinds.length) kinds=n?[...caps.filter(c=>c>=n).slice(0,1),'룸']:[...caps,'룸'];
+      const m2=meal||(d===today&&nowM<870?'점심':'저녁'); let ts=T!=null?[T]:m2==='점심'?[660,720,780,840]:[1020,1080,1140,1200]; if(T==null&&d===today){ const f=ts.filter(x=>x+59>=nowM); ts=f.length?f:ts.slice(-1); }
+      const none=items.filter(x=>!(x.tables||[]).length&&mins(x.time)!=null&&ts.some(q=>Math.abs(mins(x.time)-q)<WIN)), nr=none.filter(isRoom).length;
+      const kl=k=>k==='룸'?'룸':k+'인석', title=`${dLbl(d)} ${T!=null?tLbl(p.time):m2}`; let h='';
+      if(ts.length===1) h=kinds.map(k=>{ const all=unitsOf(k), f=freeUnits(items,k,ts[0]); return `<div class="left"><span>${kl(k)}</span><b>${all.length?f.length+'개':'없음'}</b><small>${all.length?`전체 ${all.length}개`:'이 매장 배치에 없어요'}</small>${f.length?`<p>${esc(f.map(u=>u.name).join(', '))}</p>`:''}</div>`; }).join('');
+      else{ h=`<div class="tw"><table><tr><th></th>${ts.map(x=>`<th>${hLbl(x)}</th>`).join('')}</tr>${kinds.map(k=>{ const all=unitsOf(k); return `<tr><td>${kl(k)}</td>${all.length?ts.map(x=>{ const c=freeUnits(items,k,x).length; return `<td class="${c?'':'zero'}">${c}</td>`; }).join(''):`<td colspan="${ts.length}" class="zero">배치에 없어요</td>`}</tr>`; }).join('')}</table></div>`
+        +kinds.map(k=>{ const u=unitsOf(k).filter(u=>ts.every(x=>freeUnits(items,k,x).some(y=>y.name===u.name))); return unitsOf(k).length?`<p class="all"><b>${kl(k)}</b> ${u.length?`계속 빈 곳: ${esc(u.map(x=>x.name).join(', '))}`:'계속 비어 있는 곳은 없어요'}</p>`:''; }).join(''); }
+      return out(`<div class="card"><h2>${title} 남은 자리</h2>${h}<div class="note${none.length?' warn':''}">${none.length?`테이블을 아직 안 정한 예약 ${none.length}팀${nr?`(룸 요청 ${nr}팀)`:''}은 빠져 있어요. 실제로는 더 적을 수 있어요.`:'그 시간 앞뒤 2시간에 예약이 없는 자리예요. 예약 없이 온 손님은 빠져 있어요.'}</div></div>`); }
+    // 예약 수
+    let L=items.filter(x=>{ const m=mins(x.time); if(T!=null) return m!=null&&Math.abs(m-T)<=30; if(meal) return m!=null&&(meal==='점심'?m<960:m>=960); return true; });
+    const nm=voiceName(s.replace(/예약.*$/,' ')); let what='예약';
+    if(kinds.includes('룸')){ L=L.filter(isRoom); what='룸 예약'; }
+    else if(kinds.length){ const set=new Set(kinds.flatMap(k=>unitsOf(k).flatMap(u=>u.ts))); L=L.filter(x=>(x.tables||[]).some(t=>set.has(String(t)))); what=kinds.map(k=>k+'인석').join(', ')+' 예약'; }
+    else if(nm){ L=L.filter(x=>String(x.name||'').replace(/\s/g,'').includes(nm)); what=nm+' 예약'; }
+    else if(/단체/.test(s)){ L=L.filter(x=>ppl(x.pp)>=8); what='단체(8명 이상) 예약'; }
+    L.sort((a,b)=>(mins(a.time)??0)-(mins(b.time)??0));
+    const MAX=12; out(`<div class="card"><h2>${dLbl(d)} ${T!=null?tLbl(p.time)+' 앞뒤 30분 ':meal?meal+' ':''}${esc(what)}</h2><div class="when">${L.length?`${L.length}팀 · ${L.reduce((a,x)=>a+ppl(x.pp),0)}명`:'없어요'}</div>${L.slice(0,MAX).map(x=>resRow(x)).join('')}${L.length>MAX?`<p class="all">그 밖에 ${L.length-MAX}팀은 예약관리에서 볼 수 있어요</p>`:''}</div>`);
+  }catch(e){ if(my!==SEQ) return; if(e.auth) return needLogin(); out('<div class="card"><h2>불러오지 못했어요</h2><div style="font-size:17px;font-weight:600">인터넷을 확인하고 다시 물어봐 주세요.</div></div>'); } }
+// ---- 저장: 그날 자료를 받아 덧붙이고 rev 로 겹침 확인(예약관리·전화예약과 같은 방식) ----
+async function change(d,fn){
+  for(let i=0;i<4;i++){ const row=await fetchDay(d);
+    if(row){ const items=fn([...((row.data&&row.data.items)||[])]), base=row.rev||0;
+      const p=await fx(`/rest/v1/res_days?store_id=eq.${SID}&id=eq.${d}&rev=eq.${base}&select=rev`,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({data:{...row.data,items},rev:base+1,updated_at:new Date().toISOString()})});
+      if(!p.ok) throw new Error('저장하지 못했어요 ('+p.status+')'); if((await p.json()).length) return; }
+    else { const p=await fx('/rest/v1/res_days?select=rev',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({store_id:SID,id:d,data:{items:fn([])},rev:1,updated_at:new Date().toISOString()})});
+      if(p.ok) return; if(p.status!==409) throw new Error('저장하지 못했어요 ('+p.status+')'); }
+    await new Promise(r=>setTimeout(r,300*2**i)); }
+  throw new Error('다른 기기와 동시에 저장 중이에요. 잠시 뒤 다시 눌러 주세요'); }
+async function save(){
+  if(BUSY||!DR) return; const lack=[['date','날짜'],['time','시간'],['name','이름'],['pp','인원']].filter(x=>!DR[x[0]]).map(x=>x[1]);
+  if(lack.length) return toast(`${lack.join(', ')}${/[가-힣]/.test(lack.at(-1))&&(lack.at(-1).charCodeAt(lack.at(-1).length-1)-44032)%28?'을':'를'} 말해 주세요`);
+  if(DR.date<ds(new Date())) return toast('지난 날짜예요. 날짜를 확인해 주세요');
+  const r=DR, d=r.date, it={id:uid(),c:ds(new Date()),u:Date.now(),name:r.name,time:r.time,pp:r.pp,tables:r.tables,tnote:'',phone:r.phone,req:r.req,done:false}, b=$('#sv'); BUSY=true; if(b){ b.disabled=true; b.textContent='저장 중…'; }
+  try{ await change(d,L=>L.some(x=>x.id===it.id)?L:[...L,it]); forget(); BUSY=false; saved(it,d,r); }
+  catch(e){ BUSY=false; if(b){ b.disabled=false; b.textContent='예약 저장'; } if(e.auth) return needLogin(); toast(/fetch/i.test(e.message)?'인터넷 연결을 확인해 주세요':e.message||'저장하지 못했어요'); } }
+function saved(it,d,r){ DR=null; SEQ++;
+  main(`<div class="card"><h2>예약을 저장했어요</h2><div class="when">${esc(it.name)} ${esc(it.pp)}명</div><div style="font-size:17px;font-weight:600;line-height:1.5">${dLbl(d)} ${tLbl(it.time)}${it.req?' · '+esc(it.req):''}${it.tables.length?`<br>테이블 ${esc(it.tables.join(', '))}번`:'<br>테이블은 예약관리에서 정해 주세요'}</div><div class="btns"><button id="un">되돌리기</button></div></div><p class="tip">다음 예약은 바로 이어서 말하면 돼요.</p>`); foot();
+  $('#un').onclick=async e=>{ const b=e.target; if(BUSY) return; BUSY=true; b.disabled=true; try{ await change(d,L=>L.map(x=>x.id===it.id?{...x,deleted:true,u:Date.now()}:x)); forget(); BUSY=false; DR=r; EDIT=false; draw(); toast('저장한 예약을 지웠어요'); }catch(x){ BUSY=false; b.disabled=false; if(x.auth) return needLogin(); toast('되돌리지 못했어요. 인터넷을 확인해 주세요'); } }; }
+// 폰 앱(예약금·전화예약·미도착) 안에서 바로 로그인 (2026-12-23 사용자: 아이폰 홈 화면에 추가하니 예약관리가 켜짐)
+// 아이폰은 홈 화면 앱마다 로그인 저장이 따로라 통합관리로 보내면 그쪽 화면에 머물게 됨 → 여기서 로그인. 자동 로그인 토큰만 저장, 비밀번호는 저장 안 함
+function needLogin(){
+  if(document.getElementById('lgF')) return;
+  const f='display:block;width:100%;height:48px;margin:6px 0 12px;padding:0 12px;border:1px solid #c9d0db;border-radius:12px;background:#fff;color:#17202b;font-weight:600;font-size:16px;font-family:inherit';
+  $('#main').innerHTML=`<form id="lgF" autocomplete="on" style="max-width:380px;margin:24px auto;padding:20px 16px;background:#fff;color:#17202b;border:1px solid #e3e7ee;border-radius:16px;font-size:15px">
+    <b style="font-size:18px">로그인</b><p style="margin:6px 0 16px;color:#667085;line-height:1.5">통합관리와 같은 아이디예요. 한 번만 하면 다음부터 자동으로 들어와요.</p>
+    <label>아이디<input id="lgId" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required style="${f}"></label>
+    <label>비밀번호<input id="lgPw" name="password" type="password" autocomplete="current-password" required style="${f}"></label>
+    <p id="lgE" role="alert" style="margin:0 0 10px;color:#b3261e;font-weight:700"></p>
+    <button id="lgB" type="submit" style="width:100%;height:50px;border:0;border-radius:12px;background:#1f5fa8;color:#fff;font-weight:800;font-size:16px;font-family:inherit">로그인</button></form>`;
+  const st=document.getElementById('st'); if(st) st.textContent='';
+  document.getElementById('lgF').onsubmit=async e=>{ e.preventDefault(); const b=document.getElementById('lgB'), m=t=>{ document.getElementById('lgE').textContent=t; b.disabled=false; b.textContent='로그인'; };
+    const id=document.getElementById('lgId').value.trim(), pw=document.getElementById('lgPw').value; if(!id||!pw) return;
+    b.disabled=true; b.textContent='로그인 중…'; document.getElementById('lgE').textContent='';
+    try{ const r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:id.includes('@')?id:id+'@ilpum.invalid',password:pw})});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok||!j.access_token) return m(r.status===429?'너무 여러 번 시도했어요. 잠시 뒤 다시 해 주세요':r.status>=500?'서버가 잠시 응답하지 않아요. 조금 뒤 다시 해 주세요':'아이디나 비밀번호가 맞지 않아요');
+      const c=readConf(); c.ses=j; localStorage.setItem(CONF_KEY,JSON.stringify(c)); location.reload();
+    }catch(x){ m('연결하지 못했어요. 인터넷을 확인해 주세요'); } };
+}
+
+(async function boot(){
+  if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('callin-sw.js',{scope:'voice'}); }catch(e){} }   // 앱 설치용(아무것도 저장 안 함)
+  if(!readSes()) return needLogin();
+  try{ const r=await fx('/rest/v1/rpc/sch_my_stores',{method:'POST',body:'{}'}); if(!r.ok) throw Object.assign(new Error('HTTP '+r.status),{auth:r.status===401});
+    STORES=(await r.json()).filter(x=>x.role); if(!STORES.length){ main('<div class="msg">연결된 매장이 없어요</div>'); return; }
+    SID=(STORES.find(x=>x.id===readConf().sid)||STORES.find(x=>x.is_hq)||STORES[0]).id;
+    if(STORES.length>1){ const s=$('#stSel'); s.innerHTML=STORES.map(x=>`<option value="${esc(x.id)}"${x.id===SID?' selected':''}>${esc(String(x.name||'').replace(/^일품집\s*/,''))}</option>`).join(''); s.hidden=false; s.onchange=()=>{ SID=s.value; if(DR) draw(); else home(); }; }   // 어느 매장에 넣는지 항상 보이게
+  }catch(e){ return e.auth?needLogin():main('<div class="msg">연결하지 못했어요. 인터넷을 확인하고 다시 열어 주세요</div>'); }
+  home();
+})();
+</script>
+</body>
+</html>
