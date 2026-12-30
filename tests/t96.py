@@ -77,7 +77,7 @@ async def main():
     x=await tell('1층 룸 남았어?'); chk('1층엔 룸 없음','1층에는 없어요' in x,x); x=await tell('오늘 1층 예약 몇 개야?'); chk('1층 예약만','김철수' in x and '박단체' not in x and '1층' in x,x)
     x=await tell('룸 예약 몇 개야?'); chk('룸 예약 수','2팀 · 18명' in x and '박단체' in x and '룸손님' in x,x); await shot('v4')
     x=await tell('오늘 저녁 몇 명이야?'); chk('저녁 예약 수','4팀 · 24명' in x,x)
-    x=await tell('이영희 예약 몇 시야?'); chk('이름으로 찾기','17:00' in x and '010-1111-2222' in x,x)
+    x=await tell('이영희 예약 몇 시야?'); chk('이름으로 찾기','오후 5시' in x and '010-1111-2222' in x,x)
     # 3) 바꾸기
     x=await tell('내일 김철수 예약 일곱 시로 바꿔줘'); chk('시간 변경 확인', '18:00' in x and '19:00' in x and '바꿀까요' in x and find(M,'g')['time']=='18:00',x); await shot('v5')
     x=await tell('응 바꿔줘'); chk('말로 확인', find(M,'g')['time']=='19:00' and '바꿨어요' in x,x); n=len(WR); await tell('응'); chk('"응" 한 번 더 해도 또 저장 안 함',len(WR)==n)
