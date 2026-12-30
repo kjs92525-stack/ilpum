@@ -68,8 +68,11 @@ async def main():
     x=await tell('내일 여섯 시 김철수 네 명'); chk('같은 손님 경고','이미 있어요' in x,x); await pg.click('#hm')
     # 2) 남은 자리·예약 수
     x=await tell('오늘저녁 6인석 or 8인석 or 룸 몇개남았어?'); chk('저녁 남은 자리 표', '6인석' in x and '8인석' in x and '룸' in x and '7시' in x and '룸 요청 1팀' in x, x); await shot('v3')
-    x=await tell('오늘 여섯시 6인석 몇 개 남았어'); await shot('v10'); chk('6인석: 12개 중 6번만 참(취소는 뺌)','11개' in x and '전체 12개' in x and '42번' in x,x)
-    x=await tell('오늘 여섯시 룸 남았어?'); chk('룸: 룸1 빠짐','룸1' not in x.split('전체')[1] and '룸2' in x,x)
+    x=await tell('오늘 여섯시 6인석 몇 개 남았어'); await shot('v10'); chk('6인석: 12개 중 6번만 참(취소는 뺌)','11개' in x and '전체 12개' in x and '42' in x,x)
+    x=await tell('오늘 여섯시 룸 남았어?'); chk('룸: 룸1 찬 것 표시',await pg.locator('.sg .bz').all_inner_texts()==['룸1\n박단체'],x)
+    x=await tell('저녁에 1층 6인석 몇개남았어'); g=await pg.locator('.gr>b').all_inner_texts(); chk('1층만','1층' in x and '6번' in g and '42번' not in g and len(g)==5,(g,x)); chk('자리별 시간표',await pg.locator('.gr i.b').all_inner_texts()==['김철수\n18:00'] and '계속' not in x,x); await shot('v16')
+    x=await tell('저녁에 이층 6인석 몇 개 남았어'); g=await pg.locator('.gr>b').all_inner_texts(); chk('2층만','6번' not in g and '42번' in g and len(g)==7,(g,x)); await shot('v17')
+    x=await tell('1층 룸 남았어?'); chk('1층엔 룸 없음','1층에는 없어요' in x,x); x=await tell('오늘 1층 예약 몇 개야?'); chk('1층 예약만','김철수' in x and '박단체' not in x and '1층' in x,x)
     x=await tell('룸 예약 몇 개야?'); chk('룸 예약 수','2팀 · 18명' in x and '박단체' in x and '룸손님' in x,x); await shot('v4')
     x=await tell('오늘 저녁 몇 명이야?'); chk('저녁 예약 수','4팀 · 24명' in x,x)
     x=await tell('이영희 예약 몇 시야?'); chk('이름으로 찾기','17:00' in x and '010-1111-2222' in x,x)
@@ -133,6 +136,21 @@ async def main():
     await pg.click('#ph'); await pg.wait_for_selector('.cr'); x=await pg.inner_text('#clD'); chk('통화 목록','010-7777-8888' in x and '2분 전' in x and '이영희' in x and '어제' in x,x); await pg.wait_for_timeout(200); await shot('v15'); await pg.click('[data-c="1"]'); await pg.wait_for_timeout(200); chk('고르면 번호 들어감, 예약 내용 그대로','010-1111-2222' in await TX() and '한가인' in await TX())
     await tell('처음부터'); await tell('내일 여섯 시 김철수 네 명 방금 온 번호로 해줘'); x=await TX(); chk('한 문장으로 방금 온 번호','010-7777-8888' in x and '김철수' in x and '4명' in x and '오후 6시' in x,x)
     await tell('방금 온 번호로 해줘'); chk('말로 방금 온 번호','010-7777-8888' in await TX(),await TX()); await pg.click('#hm'); await pg.click('#cl'); await pg.click('[data-c="0"]'); await pg.wait_for_timeout(200); chk('첫 화면에서 통화로 시작','010-7777-8888' in await TX() and '날짜가 빠졌어요' in await TX()); chk('오류 없음 2',not pg.errs,pg.errs)
+    # 9) 메모 말로
+    await pg.reload(); await pg.wait_for_selector('.qk'); mv=lambda: pg.inner_text('#mm b')
+    await tell('모레 여섯 시 유재석 네 명 메모 아기의자 두 개 준비해 달라고 적어줘'); x=await TX(); chk('한 번에 메모','유재석' in x and '4명' in x and await mv()=='아기의자2 준비해 달라고',(await mv(),x))
+    await tell('메모는 8시까지 나가셔야 함'); x=await TX(); chk('메모 속 시간은 예약 시간을 안 바꿈','8시까지 나가셔야 함' in await mv() and '아기의자' in await mv() and '오후 6시' in x,x); await shot('v18')
+    await tell('메모 지워줘'); chk('메모 지우기','없음'==await mv(),await mv())
+    await pg.evaluate("__say='생일 케이크 12345678 취소하면 연락'"); await pg.click('#mm'); await pg.wait_for_timeout(1100); x=await TX(); chk('말로 넣기 버튼: 말 그대로','생일 케이크 12345678 취소하면 연락'==await mv() and '010-1234' not in x and '유재석' in x,x)
+    await pg.evaluate("__say='일곱 시로 바꿔줘'"); await pg.click('#mic'); await pg.wait_for_timeout(1100); chk('그다음 말은 다시 예약','오후 7시' in await TX())
+    await tell('저장해줘',600); chk('메모 저장',[z for z in DB['2027-01-07']['data']['items'] if z['name']=='유재석'][0]['req']=='생일 케이크 12345678 취소하면 연락'); chk('오류 없음 3',not pg.errs,pg.errs)
+    R=await pg.evaluate('''()=>['예약금 오만 원','예약금 5만원 입금했어','예약금은 십만원 받아야 돼','예약금 없음','십 프로 의자 하나','아기의자 두 개랑 미취학 두 명','초등학생 한 명','4 6인석 안내 완료','예약금 5만원 (입완)(반완)','의자 이천 개'].map(houseMemo)''')
+    chk('가게 말로 바꾸기',R==['예약금 5만 확인필','예약금 5만원 (입완)','예약금 10만 확인필','예약금X','10% 의자1','아기의자2랑 미취2','초1','4 6인석 안내완','예약금 5만원 (입완)(반완)','의자 이천 개'],R)
+    await tell('모레 여섯 시 조세호 네 명 예약금 오만 원 십 프로 아기의자 한 개'); x=await TX(); chk('메모라고 안 해도 자주 쓰는 말은 메모로',await mv()=='아기의자1 / 예약금 5만 확인필 / 10%' and '4명' in x and '조세호' in x,(await mv(),x))
+    await tell('예약금 5만원 입금했어'); chk('예약금은 바꿔 씀',(await mv()).count('예약금')==1 and '(입완)' in await mv(),await mv())
+    await pg.click('.mc [data-m="0"]'); chk('눌러서 빼기','10%' not in await mv(),await mv()); await pg.click('.mc [data-m="4"]'); chk('눌러서 넣기','조용한자리' in await mv(),await mv()); await pg.wait_for_timeout(200); await shot('v19'); await pg.click('#hm')
+    x=await tell('오영수 예약에 예약금 오만 원 적어줘'); await pg.click('#yes'); await pg.wait_for_timeout(300); chk('있는 예약에 예약금 메모','예약금 5만 확인필' in find('2027-01-08','i')['req'],(x,find('2027-01-08','i')))
+    R=await pg.evaluate('''()=>[reqAdd('10% 예약금 5만 확인필 의자1','예약금X'),reqAdd('예약금 5만원 (입완)','10%'),reqAdd('예약금 5만원 (입완)','예약금 5만 확인필'),reqAdd('아기의자1','의자1')]'''); chk('메모 합치기: 다른 메모·입완 기록 유지',R==['10% 의자1 / 예약금X','예약금 5만원 (입완) / 10%','예약금 5만원 (입완) / 예약금 5만 확인필','아기의자1 / 의자1'],R)
     # 6) 앱 설치 버튼
     async def ins(ua,ini=''):
       ctx=await b.new_context(service_workers='block',viewport={'width':390,'height':844},is_mobile=True,has_touch=True,user_agent=ua,device_scale_factor=2); q=await ctx.new_page(); await ctx.route('**/*',handler); await q.add_init_script(ini) if ini else None; await q.goto('http://localhost:8765/voice.html'); await q.wait_for_selector('#lgF'); return q
