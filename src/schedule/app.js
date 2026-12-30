@@ -345,10 +345,10 @@ function vCal(){
 function vDay(){
   const D=APP.D, st=D.store, key=APP.day, R=resolve(D,pd(key)); const o=tMin(st.open), c=tMin(st.close); const hrs=Math.max(1,Math.round((c-o)/60));
   const ed=canEdit();
-  const rows=D.positions.map(p=>R.list.filter(x=>x.pos===p.name).map(x=>{ const [a,b]=spanOf(st,x.sh); const L=(a-o)/(c-o)*100, Wd=Math.max(2,(b-a)/(c-o)*100);
+  const rows=D.positions.map(p=>R.list.filter(x=>x.pos===p.name).map(x=>{ const [a,b]=spanOf(posStore(st,x.pos),x.sh); const L=(a-o)/(c-o)*100, Wd=Math.max(2,(b-a)/(c-o)*100);
     return `<div class="nm" style="--pc:${p.color}"><span>${esc(x.name)}${nlH(x)}</span><small>${esc(p.name)}</small></div>
-      <div class="lane" style="--hrs:${hrs}"><button class="blk ${x.type==='spot'?'spot':''}" style="--pc:${p.color};left:${L}%;width:${Wd}%;border:0" data-a="edit" data-sid="${x.sid||''}" data-spot="${x.spotId||''}" data-k="${key}" data-pos="${esc(x.pos)}">${esc(shLbl(x.sh,st)||(x.sh&&x.sh.k==='full'?'종일':'종일'))} · ${fmtH(hoursOf(st,x.sh))}h</button></div>`; }).join('')).join('');
-  const cnt=[]; for(let i=0;i<hrs;i++){ const t=o+i*60+30; cnt.push(R.list.filter(x=>{ const [a,b]=spanOf(st,x.sh); return a<=t&&t<b; }).length); }
+      <div class="lane" style="--hrs:${hrs}"><button class="blk ${x.type==='spot'?'spot':''}" style="--pc:${p.color};left:${L}%;width:${Wd}%;border:0" data-a="edit" data-sid="${x.sid||''}" data-spot="${x.spotId||''}" data-k="${key}" data-pos="${esc(x.pos)}">${esc(shLbl(x.sh,st)||(x.sh&&x.sh.k==='full'?'종일':'종일'))} · ${fmtH(hoursOf(posStore(st,x.pos),x.sh))}h</button></div>`; }).join('')).join('');
+  const cnt=[]; for(let i=0;i<hrs;i++){ const t=o+i*60+30; cnt.push(R.list.filter(x=>{ const [a,b]=spanOf(posStore(st,x.pos),x.sh); return a<=t&&t<b; }).length); }
   const d=pd(key);
   return `<div class="vh"><div><h1>${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})</h1><div class="sub">시간대별 인원 · 총 ${R.list.length}명 · 휴무 ${R.offs.filter(x=>!x.missing).map(x=>x.name).join(', ')||'없음'}</div></div>
     <div class="row"><button class="btn ic" data-a="dayn" data-n="-1">‹</button><button class="btn" data-a="dayn" data-n="0">오늘</button><button class="btn ic" data-a="dayn" data-n="1">›</button></div>${viewSeg()}<span class="sp"></span>
@@ -421,7 +421,7 @@ function vMe(){
   for(let w=0;w<2;w++){ out+=`<h2 style="font-size:15px;margin:16px 2px 8px">${w?'다음 주':'이번 주'}</h2>`; let wh=0;
     for(let i=0;i<7;i++){ const d=addDays(ws,w*7+i), key=ds(d); const R=resolve(D,d); const x=R.list.find(z=>z.sid===sid); const o=R.offs.find(z=>z.sid===sid);
       const mates=x&&st.vis!=='none'?R.list.filter(z=>z.pos===x.pos&&z.sid!==sid).map(z=>z.name):[];
-      if(x){ const h=hoursOf(st,x.sh); wh+=h; const [a,b]=spanOf(st,x.sh);
+      if(x){ const h=hoursOf(posStore(st,x.pos),x.sh); wh+=h; const [a,b]=spanOf(posStore(st,x.pos),x.sh);
         out+=`<div class="mday ${key===todayStr?'today':''}"><div class="d"><b>${d.getDate()}</b><span>${DOW[d.getDay()]}요일</span></div><div class="mw"><b>${pad(Math.floor(a/60))}:${pad(a%60)} – ${pad(Math.floor(b/60))}:${pad(b%60)}</b> <span class="tag" style="color:${posColor(x.pos)}">${esc(x.pos)}</span><small>${fmtH(h)}시간${h>=4?` · 휴게 ${h>=8?'1시간':'30분'}`:''}${mates.length?' · 함께: '+esc(mates.join(', ')):''}</small></div></div>`; }
       else out+=`<div class="mday off ${key===todayStr?'today':''}"><div class="d"><b>${d.getDate()}</b><span>${DOW[d.getDay()]}요일</span></div><div class="mw"><b class="muted">${o?esc(o.reason==='고정휴무'||o.reason==='주간휴무'?'휴무':o.reason):'휴무'}</b></div></div>`; }
     out+=`<div class="muted" style="font-size:13px;margin:0 4px 6px">${w?'다음 주':'이번 주'} ${fmtH(wh)}시간${wh>=15?' · 주휴수당 대상':''}</div>`; if(!w) tot=wh; }

@@ -17,7 +17,7 @@ def seed():
     pm={'k':'pm'}
     sp('가나다','2026-11-02',sh=pm,memo='6'); sp('가나다','2026-12-01',memo='11'); sp('가나다','2026-12-05'); sp('가나다','2026-12-07',sh=pm); sp('가나다','2026-12-08',sh=pm,memo='6.5+0.5'); sp('가나다','2026-12-12',sh=pm,memo='7'); sp('가나다','2026-12-14',sh=pm,vac=True)
     sp('라마바','2026-12-02',sh=pm); sp('라마바','2026-12-04',sh=pm,memo='늦게 옴'); sp('라마바','2026-12-09',sh={'k':'t','s':'18:00','e':'20:00'},memo='시급 1.1')
-    sp('마바','2026-12-10',sh=pm,memo='6'); sp('딴사람','2026-12-11'); DB[('pay','daily:2026-12')]['data']['skip']=['마바']
+    sp('마바','2026-12-10',sh=pm,memo='6'); sp('딴사람','2026-12-11'); DB[('pay','daily:2026-12')]['data']['skip']=[]
     base={'active':True,'type':'regular','pos':'주차','off':[0,1,2,3,4,5]}
     putrow('staff','s1',{**base,'id':'s1','name':'영호','order':0,'dw':True,'dwName':'정영호'})
 async def handler(route):
@@ -79,6 +79,14 @@ async def main():
         await pg.keyboard.press('Escape'); await w(); await pg.click('.dw-grid td[data-dwr="1"][data-dwc="1"]'); await w(); await pg.click('[data-dwc="one"]'); await w(); chk('표에서 이름을 골라 바로 열기','가나다' in await pg.inner_text('#dTitle'))
         await pg.set_viewport_size({'width':390,'height':844}); await w(); chk('폰에서 옆으로 안 넘침',await pg.evaluate("(b=>b.scrollWidth<=b.clientWidth+1)(document.querySelector('#dBody'))") and await pg.locator('[data-dwc="ok"]').is_visible()); await shot(pg,'m'); await pg.evaluate("document.querySelector('.dwc-days').scrollIntoView()"); await shot(pg,'n')
         chk('오류 없음',not pg.errs,pg.errs); await ctx.close()
+        # 성을 빼고 적은 이름: 저절로 합침 / 헷갈리면 안 합침 / 떼기
+        seed(); d=DB[('pay','daily:2026-12')]['data']; d['skip']=[]; d['rows'].append(['홀','김도레','','가능','','','','','']); d['rows'].append(['홀','미파','','가능','','','','','']); d['rows'].append(['홀','박솔라','','가능','','','','','']); d['rows'].append(['홀','최시도','','가능','','','','',''])
+        for q,(n,a) in enumerate([('도레','03'),('김도레','04'),('이미파','05'),('솔라','07'),('이솔라','08'),('시도','09'),('최시도','09')]): putrow('spot',f'n{q}',{'id':f'n{q}','name':n,'date':f'2026-12-{a}','pos':'홀','memo':'6','sh':{'k':'pm'}})
+        putrow('staff','s9',{'id':'s9','name':'도레','type':'regular','pos':'홀','off':[0,1,2,3,4,5],'active':False,'noSwap':True,'order':9})
+        ctx,pg=await opn('daily'); await pg.locator('.dw-grid').wait_for(); x=await pg.inner_text('#dw-miss'); chk('성 없이 적은 이름 합침(양쪽 방향)','마바 → 라마바' in x and '도레 → 김도레' in x and '이미파 → 미파' in x,x); chk('헷갈리거나 같은 날 둘 다 일하면 안 합침','→ 박솔라' not in x and '→ 최시도' not in x and '없는 알바 4명' in x,x)
+        await pg.click('[data-dwc="start"]'); await w(); x=await D(); chk('안 합친 근무는 빠진 근무로 표시','솔라 7일' in x and '이솔라 8일' in x and '시도 9일' in x and '도레 3일' not in x,x)
+        await pg.click('.dwc-list button:has-text("김도레")'); await w(); x=await D(); chk('합친 날이 계산에','2일 근무' in x and '120,000원' in x and "'도레'" in x,x); chk('퇴사 직원도 성 없이 찾기','직원 목록의' in x and '직원으로 일한 날 4일' in x,x)
+        await pg.click('[data-dwc="split"]'); await w(); x=await D(); chk('다른 사람이면 떼기','1일 근무' in x and '60,000원' in x and "합쳤어요" not in x,x); await run(ctx,pg); await pg.keyboard.press('Escape'); await w(); x=await pg.inner_text('#dw-miss'); chk('뗀 사람은 명단에 없는 사람으로','없는 알바 5명' in x and '도레 → ' not in x and J()['alias']=={'도레':''},x); chk('오류 없음3',not pg.errs,pg.errs); await ctx.close()
         # 시간으로 적은 고정알바(5시반~9시), 퇴사 처리된 직원, 쉬는 날 금액 메모, 휴무지급
         seed(); st={'k':'t','s':'17:30','e':'21:00'}; reg={'active':True,'type':'regular','pos':'주차','off':[0,6],'noSwap':True}
         putrow('pay','daily:2026-12',sheet('12월',[('주차','시간맨'),('주차','퇴사맨')])); putrow('staff','s1',{**reg,'id':'s1','name':'시간맨','order':0,'dw':True,'wk':{str(i):{'sh':st} for i in range(1,6)}}); putrow('staff','s2',{**reg,'id':'s2','name':'퇴사맨','order':1,'active':False,'wk':{str(i):{'sh':{'k':'pm'}} for i in range(1,6)}})

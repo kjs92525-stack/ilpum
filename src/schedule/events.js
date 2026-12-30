@@ -32,9 +32,11 @@ function readTime(p){ const k=($('#'+p+'K')||{}).value; if(!k||k==='base') retur
 function readPay(p){ const el=$('#'+p+'Pk'); if(!el) return {ok:true,skip:true}; if(!el.value) return {ok:true,pay:null};
   const v=parseWon($('#'+p+'Pv').value); if(!v||isNaN(v)) return {ok:false,msg:'금액을 알아보지 못했어요 (예: 13, 13만, 130000)'};
   const o={k:el.value,v}; if($('#'+p+'Pc').checked) o.cash=true; return {ok:true,pay:o}; }
+// 시간 힌트에 쓸 포지션(주차는 9시 퇴근): 창마다 고른 포지션, '기본대로'면 괄호 안 기본 포지션
+function hintPos(p){ const el=$('#'+p+'Pos')||(p==='s'&&($('#spPos')||$('#sfPos'))); if(!el) return ''; return el.value||((el.options&&el.selectedIndex>=0&&el.options[el.selectedIndex].text.match(/\((.+)\)/)||[])[1]||''); }
 function updHints(p){
   const h=$('#'+p+'H'); if(h){ const k=($('#'+p+'K')||{}).value; if(k==='t'){ const t=readTime(p); const sv=$('#'+p+'S').value.trim();
-    h.classList.toggle('bad',!!sv&&!t.ok); h.textContent=!sv?'출근 시간을 넣어주세요':t.ok?`${t.sh.s} ~ ${t.sh.e||APP.D.store.close} · ${fmtH(hoursOf(APP.D.store,t.sh))}시간`:t.msg; } else h.textContent=''; }
+    h.classList.toggle('bad',!!sv&&!t.ok); h.textContent=!sv?'출근 시간을 넣어주세요':t.ok?(ps=>`${t.sh.s} ~ ${t.sh.e&&t.sh.e<ps.close?t.sh.e:ps.close} · ${fmtH(hoursOf(ps,t.sh))}시간`)(posStore(APP.D.store,hintPos(p))):t.msg; } else h.textContent=''; }
   const ph=$('#'+p+'PH'); if(ph){ const k=$('#'+p+'Pk').value, raw=$('#'+p+'Pv').value; if(!k||!raw.trim()) ph.textContent='';
     else { const v=parseWon(raw); ph.classList.toggle('bad',!v||isNaN(v)); ph.textContent=v&&!isNaN(v)?`= ${v.toLocaleString('ko-KR')}원${k==='hour'?' (시급)':k==='bonus'?' 더 줌':' (그날 전체)'}`:'금액을 알아보지 못했어요'; } }
 }
@@ -245,7 +247,7 @@ function dStaff(sid){
     <p class="help" style="margin:-4px 0 8px">스케줄에서 이름 옆에 작게 보여요. 화면에만 표시되고, 날짜별 메모나 급여 계산과는 상관없어요.</p>
     <div class="row"><label class="f grow">종류<select id="sfType">${Object.entries(TYPES).map(([k,t])=>`<option value="${k}" ${s.type===k?'selected':''}>${t}</option>`).join('')}</select></label>
       <label class="f grow">기본 포지션<select id="sfPos">${D.positions.map(p=>`<option ${s.pos===p.name?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label></div>
-    <div class="row"><label class="f grow">입사일 <small class="muted" id="sfJoin1">${s.join?'1년 되는 날 '+esc(oneYear(s.join)):''}</small><input type="date" id="sfJoin" value="${esc(s.join||'')}"></label></div>
+    <div class="row"><label class="f grow">입사일 <small class="muted">(이 날부터 근무로 나와요)</small> <small class="muted" id="sfJoin1">${s.join?'1년 되는 날 '+esc(oneYear(s.join)):''}</small><input type="date" id="sfJoin" value="${esc(s.join||'')}"></label></div>
     <div class="row"><label class="f grow">보건증 발급일<input type="date" id="sfHcIss" value="${esc(s.hcIss||'')}"></label><label class="f grow">보건증 만료일 <small class="muted">(비우면 발급일+1년)</small><input type="date" id="sfHcExp" value="${esc(s.hcExp||'')}"></label></div>
     <div class="row"><label class="f grow">근로계약서 작성<select id="sfContract">${[['','미정'],['O','O (작성함)'],['X','X (안 함)']].map(([k,t])=>`<option value="${k}" ${(s.contract||'')===k?'selected':''}>${t}</option>`).join('')}</select></label><label class="f grow">연차 대상<select id="sfAnnual">${[['','미정'],['O','O (대상)'],['X','X (아님)']].map(([k,t])=>`<option value="${k}" ${(s.annual||'')===k?'selected':''}>${t}</option>`).join('')}</select></label></div>
     <div class="row"><label class="f grow">마지막 근무일 <small class="muted">(그만두는 날 · 이 날까지만 근무로 나와요 · 비우면 계속)</small><input type="date" id="sfLast" value="${esc(s.last||'')}"></label></div>

@@ -23,32 +23,30 @@ function dwcWritten(x,key,wd,memo){
 const dwcKind=sh=>!sh||sh.k==='full'?'f':sh.k==='pm'?'p':sh.k==='am'?'a':`t${sh.s}-${sh.e||APP.D.store.close}`;
 const dwcKindSh=t=>t==='f'?null:t==='p'?{k:'pm'}:t==='a'?{k:'am'}:{k:'t',s:t.slice(1).split('-')[0],e:t.split('-')[1]||''};
 const dwcKindL=t=>shLbl(dwcKindSh(t),APP.D.store)||'종일';
-// 스케줄에 짧게 적힌 이름 → 명단 이름. '같은 사람이에요'로 정한 것(alias), 예전에 뺀 이름은 명단에 그 이름으로 끝나는 사람이 한 명일 때만
-function dwcAlias(s){
-  const nc=dwNameCol(s),keys=[...new Set(s.rows.slice(1).map(r=>dwNm(r[nc])).filter(Boolean))],out={};
-  for(const k of s.skip||[]){ const a=(s.alias||{})[k],e=keys.filter(x=>x!==k&&k.length>=2&&x.endsWith(k)); if(a&&keys.includes(a)) out[k]=a; else if(!a&&e.length===1) out[k]=e[0]; }
-  for(const k of keys) delete out[k]; return out;
-}
+// 주차는 9시 퇴근: 늦게 적은 퇴근은 9시로, 5시~9시는 '오후'와 같은 근무로 봄
+function dwcSh(sh,pos){ const st=APP.D.store,ps=posStore(st,pos); if(ps===st||!sh||sh.k!=='t') return sh||null; const e=sh.e&&tMin(sh.e)<tMin(ps.close)?sh.e:ps.close; return e===ps.close&&sh.s===(st.pmStart||'17:00')?{k:'pm'}:{...sh,e}; }
 // 그 달에 일한 날(이름 → 날짜 목록). 단기·당일 + '일용직 명단에도 넣기'로 표시한 고정알바(휴무지급·쉬는 날에 적은 금액 메모도 포함)
 function dwcStaffDays(D,month,pick,add){
   const rules=rulesSorted(D),last=new Date(+month.slice(0,4),+month.slice(5),0).getDate();
   for(let n=1;n<=last;n++){ const d=new Date(+month.slice(0,4),+month.slice(5)-1,n),key=ds(d),wd=d.getDay(),L=resolve(D,d,{rules,quiet:true}).list;
     for(const s of pick){ const x=L.find(x=>x.sid===s.id),dc=(D.dc||{})[key+'|'+s.id];
-      if(x) add(s,{date:key,wd,sh:x.sh||null,memo:x.memo||'',tag:x.payoff?'휴무지급':'',w:dwcWritten(x,key,wd,x.memo)});
-      else if(dc&&memoMan(dc.memo)&&!(s.last&&key>s.last)) add(s,{date:key,wd,sh:null,memo:dc.memo,tag:'쉬는 날인데 금액이 적혀 있어요',w:dwcWritten({sid:s.id,sh:null,ruleIds:[]},key,wd,dc.memo)}); } }
+      if(x) add(s,{date:key,wd,sh:dwcSh(x.sh,x.pos),memo:x.memo||'',tag:x.payoff?'휴무지급':'',w:dwcWritten(x,key,wd,x.memo)});
+      else if(dc&&memoMan(dc.memo)&&!(s.last&&key>s.last)&&!(s.join&&key<s.join)) add(s,{date:key,wd,sh:null,memo:dc.memo,tag:'쉬는 날인데 금액이 적혀 있어요',w:dwcWritten({sid:s.id,sh:null,ruleIds:[]},key,wd,dc.memo)}); } }
 }
 function dwcShifts(month){
-  const D=APP.D,by=new Map(),al=dwcAlias(dwSheet()),add=(name,o)=>{ const k0=dwNm(name),k=al[k0]||k0||'?'; if(al[k0]) o.as=String(name).trim(); o.nm=String(name||'').trim(); (by.get(k)||by.set(k,[]).get(k)).push(o); };
-  for(const x of Object.values(D.spot||{})) if(x&&!x.vac&&String(x.date||'').startsWith(month+'-')){ const wd=pd(x.date).getDay(); add(x.name,{date:x.date,wd,sh:x.sh||null,memo:x.memo||'',w:dwcWritten({spotId:x.id,sh:x.sh||null,ruleIds:[]},x.date,wd,x.memo)}); }
+  const D=APP.D,by=new Map(),add=(name,o)=>{ const k=dwNm(name)||'?'; o.nm=String(name||'').trim(); (by.get(k)||by.set(k,[]).get(k)).push(o); };
+  for(const x of Object.values(D.spot||{})) if(x&&!x.vac&&String(x.date||'').startsWith(month+'-')){ const wd=pd(x.date).getDay(); add(x.name,{date:x.date,wd,sh:dwcSh(x.sh,x.pos),memo:x.memo||'',w:dwcWritten({spotId:x.id,pos:x.pos,sh:x.sh||null,ruleIds:[]},x.date,wd,x.memo)}); }
   const dw=staffList(D).filter(s=>s.dw); if(dw.length) dwcStaffDays(D,month,dw,(s,o)=>add(s.dwName||s.name,o));
+  for(const [k,to] of Object.entries(dwAlias(dwSheet(),DW.sheet,new Map([...by].map(([k,L])=>[k,L.map(x=>x.date)]))))){ const L=by.get(k); L.forEach(x=>{ x.as=x.nm; x.ak=k; }); by.set(to,[...(by.get(to)||[]),...L]); by.delete(k); }
   return by;
 }
 // 직원 목록에 같은 이름이 있는데 고정알바 표시가 없거나 퇴사 처리된 사람: 직원으로 일한 날이 빠지지 않게 물어봄
 function dwcStaffLeft(k,c){
   if(c.own.nost) return []; const D=APP.D,have=new Set(c.rows.map(x=>x.date)),out=[];
-  const S=Object.values(D.staff||{}).filter(s=>s&&s.type!=='spot'&&!(s.dw&&s.active!==false)&&(dwNm(s.name)===k||dwNm(s.dwName)===k)); if(!S.length) return out;
+  const keys=[...new Set(dwcPeople(dwSheet()).map(p=>p.k))],hit=n=>n&&(n===k||(!keys.includes(n)&&dwShort(n,k)&&keys.filter(x=>dwShort(x,n)).length===1));
+  const S=Object.values(D.staff||{}).filter(s=>s&&s.type!=='spot'&&!(s.dw&&s.active!==false)&&(s.dwName?hit(dwNm(s.dwName)):hit(dwNm(s.name)))); if(!S.length) return out;
   const D2={...D,spot:{},staff:Object.fromEntries(S.map(s=>[s.id,{...s,active:true}]))};
-  dwcStaffDays(D2,DW.sheet.slice(6),S,(s,o)=>{ if(!have.has(o.date)){ have.add(o.date); out.push({...o,gone:s.active===false}); } }); return out;
+  dwcStaffDays(D2,DW.sheet.slice(6),S,(s,o)=>{ if(!have.has(o.date)){ have.add(o.date); out.push({...o,gone:s.active===false,who:s.name}); } }); return out;
 }
 function dwcRate(R,sh,wd){
   const e=R.we.includes(wd),t=dwcKind(sh),v=R.r[t+(e?'e':'w')]; if(v) return {v,src:`${dwcKindL(t)} ${e?'주말':'평일'} 금액`};
@@ -73,7 +71,7 @@ const dwcMon=()=>+DW.sheet.slice(-2);
 function dwcFound(name,rows){
   const k=dwNm(name),R=dwcRates(k),cur=DW.sheet.slice(6),at={},out={},use=new Set([...dwcKinds(rows)]);
   const see=(date,sh,memo)=>{ const m=memoMan(memo),kd=dwcKind(sh); if(!m||m.includes('+')||!use.has(kd)) return; const t=kd+(R.we.includes(pd(date).getDay())?'e':'w'); if(!at[t]||date>at[t]){ at[t]=date; out[t]=Math.round(parseFloat(m)*10000); } };
-  Object.values(APP.D.spot||{}).forEach(x=>{ if(x&&!x.vac&&dwNm(x.name)===k&&String(x.date).slice(0,7)<=cur) see(x.date,x.sh,x.memo); });
+  Object.values(APP.D.spot||{}).forEach(x=>{ if(x&&!x.vac&&dwNm(x.name)===k&&String(x.date).slice(0,7)<=cur) see(x.date,dwcSh(x.sh,x.pos),x.memo); });
   rows.forEach(x=>{ if(!x.man&&!x.tag) see(x.date,x.sh,x.memo); });
   Object.keys(out).forEach(t=>{ if(R.r[t]) delete out[t]; }); return out;
 }
@@ -107,7 +105,7 @@ function dwcOneHtml(p){
   const inp=t=>`<input type="text" inputmode="decimal" data-dwc-rate="${t}" value="${R.r[t]?R.r[t].toLocaleString('ko-KR'):''}" placeholder="예: 6.5" aria-label="${dwcRateL(t)} 금액">`;
   return `<button class="btn sm" data-dwc="list">‹ 전체 명단</button>
     <div class="dwc-sum"><b>${won(c.total)}</b><span>${c.days}일 근무 (종일 ${c.full}, 오후·시간 ${c.pm})</span>${later?`<em class="soft">앞으로 일할 ${later}일도 들어 있어요</em>`:''}${same>1?`<em>명단에 같은 이름이 ${same}줄 있어요</em>`:''}</div>
-    ${left.length?`<div class="dwc-need"><b>직원으로 일한 날 ${left.length}일이 아직 안 들어갔어요: ${left.map(x=>+x.date.slice(8)+'일').join(', ')}</b><p>${left[0].gone?'직원 목록에서 퇴사 처리된 사람이라 예전 스케줄로 찾았어요. 넣은 뒤 실제로 안 나온 날은 달력에서 빼세요.':'직원 스케줄에 있는 날이에요.'}</p><div class="dwc-bulk"><button class="btn" data-dwc="stadd">${left.length}일 넣기</button><button class="btn" data-dwc="stno">안 넣기</button></div></div>`:''}${as.length?`<p class="dwc-none">스케줄에 '${esc([...new Set(as.map(x=>x.as))].join(', '))}'(으)로 적힌 ${as.map(x=>+x.date.slice(8)+'일').join(', ')}도 합쳤어요.</p>`:''}${dwcMissHtml(c)}${dwcCalHtml(c)}
+    ${left.length?`<div class="dwc-need"><b>직원으로 일한 날 ${left.length}일이 아직 안 들어갔어요: ${left.map(x=>+x.date.slice(8)+'일').join(', ')}</b><p>${dwNm(left[0].who)!==p.k?`직원 목록의 '${esc(left[0].who)}' 님과 이름이 비슷해요. 다른 사람이면 '안 넣기'를 누르세요. `:''}${left[0].gone?'직원 목록에서 퇴사 처리된 사람이라 예전 스케줄로 찾았어요. 넣은 뒤 실제로 안 나온 날은 달력에서 빼세요.':'직원 스케줄에 있는 날이에요.'}</p><div class="dwc-bulk"><button class="btn" data-dwc="stadd">${left.length}일 넣기</button><button class="btn" data-dwc="stno">안 넣기</button></div></div>`:''}${as.length?`<p class="dwc-none">스케줄에 '${esc([...new Set(as.map(x=>x.as))].join(', '))}'(으)로 적힌 ${as.map(x=>+x.date.slice(8)+'일').join(', ')}도 같은 사람으로 합쳤어요. <button class="btn sm" data-dwc="split">다른 사람이에요</button></p>`:''}${dwcMissHtml(c)}${dwcCalHtml(c)}
     <section class="dwc-rate"><h4>이 사람 금액 설정${R.from?` <small>${dwLabel(R.from)} 설정을 가져왔어요</small>`:''}</h4>
       <table><tr><th></th><th>평일</th><th>주말</th></tr>${dwcKinds(c.rows).map(t=>`<tr><th>${esc(dwcKindL(t))}</th><td>${inp(t+'w')}</td><td>${inp(t+'e')}</td></tr>`).join('')}${c.rows.some(x=>dwcKind(x.sh)[0]==='t')?`<tr><th>시급</th><td>${inp('h')}</td><td class="n">시간으로 적은 날에 금액이 비어 있으면</td></tr>`:''}</table>
       <div class="dwc-we"><span>주말 금액을 주는 요일</span>${[1,2,3,4,5,6,0].map(w=>`<button data-dwc="we" data-w="${w}" aria-pressed="${R.we.includes(w)}">${DOW[w]}</button>`).join('')}</div>
@@ -172,6 +170,7 @@ document.addEventListener('click',e=>{
   if(a==='kind') dwcEdit(p.k,o=>{ o.d[id].m=o.d[id].m==='p'?'f':'p'; });
   if(a==='reset') dwcEdit(p.k,o=>{ if(o.d) delete o.d[id]; });
   if(a==='we'){ const w=+b.dataset.w; dwcSetR(p.k,o=>{ o.we=o.we.includes(w)?o.we.filter(x=>x!==w):[...o.we,w]; }); }
+  if(a==='split'){ const s=dwDraft(),ks=[...new Set(rows().filter(x=>x.ak).map(x=>x.ak))]; s.alias={...(s.alias||{})}; ks.forEach(k=>{ s.alias[k]=''; }); s.skip=(s.skip||[]).filter(k=>!ks.includes(k)); dwDirty(); toast('따로 떼었어요. 명단에 없는 사람 목록에서 등록할 수 있어요'); }
   if(a==='stno') dwcEdit(p.k,o=>{ o.nost=true; });
   if(a==='stadd'){ const L=dwcStaffLeft(p.k,dwcCalc(p.k,dwcShifts(DW.sheet.slice(6)))); if(L.length) dwcEdit(p.k,o=>{ o.d=o.d||{}; L.forEach(x=>{ o.d['m'+x.date]={m:dwcKind(x.sh),...(x.w&&!x.w.low?{a:x.w.v}:{})}; }); }); }
   if(a==='fill'){ const f=dwcFound(p.name,rows()); dwcSetR(p.k,o=>Object.assign(o.r,f)); }

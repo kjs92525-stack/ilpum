@@ -227,7 +227,7 @@ function drawMe(sid){
   const D=APP.D, st=D.store, s=D.staff[sid]; const W=640, P=28, sc=2, rowH=62;
   const ws=weekStart(new Date()); const rows=[];
   for(let i=0;i<14;i++){ const d=addDays(ws,i), R=resolve(D,d); const x=R.list.find(z=>z.sid===sid), o=R.offs.find(z=>z.sid===sid);
-    let txt='휴무', sub='', on=false; if(x){ on=true; const [a,b]=spanOf(st,x.sh); txt=`${pad(Math.floor(a/60))}:${pad(a%60)} – ${pad(Math.floor(b/60))}:${pad(b%60)}`; sub=x.pos; } else if(o&&o.reason!=='고정휴무'&&o.reason!=='주간휴무'&&!o.missing) txt='휴무 ('+o.reason+')';
+    let txt='휴무', sub='', on=false; if(x){ on=true; const [a,b]=spanOf(posStore(st,x.pos),x.sh); txt=`${pad(Math.floor(a/60))}:${pad(a%60)} – ${pad(Math.floor(b/60))}:${pad(b%60)}`; sub=x.pos; } else if(o&&o.reason!=='고정휴무'&&o.reason!=='주간휴무'&&!o.missing) txt='휴무 ('+o.reason+')';
     rows.push({d,txt,sub,on,pos:x&&x.pos}); }
   const H=P+96+rows.length*rowH+14*0+40+P;
   const {c,g}=mkCanvas(W,H,sc);

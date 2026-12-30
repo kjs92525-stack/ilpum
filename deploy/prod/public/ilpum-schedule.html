@@ -718,6 +718,9 @@ function shLbl(sh,st){ if(!sh||sh.k==='full') return ''; if(sh.k==='pm') return 
 function shSame(a,b){ const n=x=>(!x||x.k==='full')?'full':x.k==='pm'?'pm':x.k==='am'?'am':'t'+x.s+'-'+(x.e||''); return n(a)===n(b); }
 function shIsPm(sh,st){ return !!sh&&(sh.k==='pm'||(sh.k==='t'&&tMin(sh.s)>=12*60)); }
 // 근무시간: 영업시간 안쪽만 (급여 계산기와 같은 규칙)
+/* 주차는 무조건 저녁 9시 퇴근(2026-12-30 사용자): 종일·오후 시간도 그만큼 줄고(10→9, 5→4), 더 늦게 적은 퇴근도 9시로. 쓰는 곳은 posStore(st,포지션) 을 넘김 */
+const PARK='주차', PARK_END='21:00';
+function posStore(st,pos){ const cut=pos===PARK?(tMin(st.close||'22:00')-tMin(PARK_END))/60:0; return cut>0?{...st,close:PARK_END,fullH:Math.max(0,(+st.fullH||10)-cut),pmH:Math.max(0,(+st.pmH||5)-cut)}:st; }
 function hoursOf(st,sh){
   if(!sh||sh.k==='full') return +st.fullH||10; if(sh.k==='pm') return +st.pmH||5; if(sh.k==='am') return +st.amH||5;
   const o=tMin(st.open), c=tMin(st.close); let a=tMin(sh.s), b=tMin(sh.e||st.close); if(a==null||b==null) return +st.fullH||10;
@@ -914,6 +917,7 @@ function resolve(D,d,opt={}){
   const key=ds(d), wd=d.getDay(), di=(wd+6)%7, wk=weekKey(d);
   const list=[], offs=[]; const pnames=D.positions.map(p=>p.name);
   staffList(D).forEach(s=>{
+    if(s.join&&key<s.join) return;            // 입사일 전에는 직원 근무로 안 나옴(2026-12-30 사용자: 1월 1일 입사인데 12월에 다 들어 있음). 그 전 당일알바 기록은 그대로
     if(s.last&&key>s.last) return;            // 마지막 근무일이 지난 사람은 그 다음 날부터 근무표에서 빠져요 (지난 기록은 그대로)
     let working=false, reason=null, pos=s.pos, tag=null, sh=null, shSrc='', ruleIds=[], payoff=false, awSh=null, awMissing=false;
     if(s.type==='weekly'){ const en=(D.aw[wk]||{})[s.id];
@@ -957,8 +961,8 @@ function payOf(D,x,key,wd){
   return {ov,src,base:P['staff:'+x.sid]||null};
 }
 function costOf(D,x,key,wd){
-  const st=D.store; const h=x.payoff?0:hoursOf(st,x.sh); const {ov,src,base}=payOf(D,x,key,wd);
-  let bc=null; if(base){ if(base.k==='hour') bc=base.v*h; else if(base.k==='day') bc=Math.round(base.v*h/(+st.fullH||10)); else if(base.k==='month') bc=Math.round(base.v/30); }
+  const st=D.store; const h=x.payoff?0:hoursOf(posStore(st,x.pos),x.sh); const {ov,src,base}=payOf(D,x,key,wd);
+  let bc=null; if(base){ if(base.k==='hour') bc=base.v*h; else if(base.k==='day') bc=Math.round(base.v*(x.payoff?0:hoursOf(st,x.sh))/(+st.fullH||10));   /* 일급은 주차 9시 퇴근으로 깎지 않음 */ else if(base.k==='month') bc=Math.round(base.v/30); }
   let c=bc; if(ov){ if(ov.k==='day') c=ov.v; else if(ov.k==='hour') c=ov.v*h; else if(ov.k==='bonus') c=(bc||0)+ov.v; }
   const rate = h>0&&c!=null&&(ov?ov.k!=='bonus':base&&base.k!=='month')? c/h : null;
   return {h,c,ov,src,base,rate,cash:!!(ov&&ov.cash)};
@@ -1341,10 +1345,10 @@ function vCal(){
 function vDay(){
   const D=APP.D, st=D.store, key=APP.day, R=resolve(D,pd(key)); const o=tMin(st.open), c=tMin(st.close); const hrs=Math.max(1,Math.round((c-o)/60));
   const ed=canEdit();
-  const rows=D.positions.map(p=>R.list.filter(x=>x.pos===p.name).map(x=>{ const [a,b]=spanOf(st,x.sh); const L=(a-o)/(c-o)*100, Wd=Math.max(2,(b-a)/(c-o)*100);
+  const rows=D.positions.map(p=>R.list.filter(x=>x.pos===p.name).map(x=>{ const [a,b]=spanOf(posStore(st,x.pos),x.sh); const L=(a-o)/(c-o)*100, Wd=Math.max(2,(b-a)/(c-o)*100);
     return `<div class="nm" style="--pc:${p.color}"><span>${esc(x.name)}${nlH(x)}</span><small>${esc(p.name)}</small></div>
-      <div class="lane" style="--hrs:${hrs}"><button class="blk ${x.type==='spot'?'spot':''}" style="--pc:${p.color};left:${L}%;width:${Wd}%;border:0" data-a="edit" data-sid="${x.sid||''}" data-spot="${x.spotId||''}" data-k="${key}" data-pos="${esc(x.pos)}">${esc(shLbl(x.sh,st)||(x.sh&&x.sh.k==='full'?'종일':'종일'))} · ${fmtH(hoursOf(st,x.sh))}h</button></div>`; }).join('')).join('');
-  const cnt=[]; for(let i=0;i<hrs;i++){ const t=o+i*60+30; cnt.push(R.list.filter(x=>{ const [a,b]=spanOf(st,x.sh); return a<=t&&t<b; }).length); }
+      <div class="lane" style="--hrs:${hrs}"><button class="blk ${x.type==='spot'?'spot':''}" style="--pc:${p.color};left:${L}%;width:${Wd}%;border:0" data-a="edit" data-sid="${x.sid||''}" data-spot="${x.spotId||''}" data-k="${key}" data-pos="${esc(x.pos)}">${esc(shLbl(x.sh,st)||(x.sh&&x.sh.k==='full'?'종일':'종일'))} · ${fmtH(hoursOf(posStore(st,x.pos),x.sh))}h</button></div>`; }).join('')).join('');
+  const cnt=[]; for(let i=0;i<hrs;i++){ const t=o+i*60+30; cnt.push(R.list.filter(x=>{ const [a,b]=spanOf(posStore(st,x.pos),x.sh); return a<=t&&t<b; }).length); }
   const d=pd(key);
   return `<div class="vh"><div><h1>${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})</h1><div class="sub">시간대별 인원 · 총 ${R.list.length}명 · 휴무 ${R.offs.filter(x=>!x.missing).map(x=>x.name).join(', ')||'없음'}</div></div>
     <div class="row"><button class="btn ic" data-a="dayn" data-n="-1">‹</button><button class="btn" data-a="dayn" data-n="0">오늘</button><button class="btn ic" data-a="dayn" data-n="1">›</button></div>${viewSeg()}<span class="sp"></span>
@@ -1417,7 +1421,7 @@ function vMe(){
   for(let w=0;w<2;w++){ out+=`<h2 style="font-size:15px;margin:16px 2px 8px">${w?'다음 주':'이번 주'}</h2>`; let wh=0;
     for(let i=0;i<7;i++){ const d=addDays(ws,w*7+i), key=ds(d); const R=resolve(D,d); const x=R.list.find(z=>z.sid===sid); const o=R.offs.find(z=>z.sid===sid);
       const mates=x&&st.vis!=='none'?R.list.filter(z=>z.pos===x.pos&&z.sid!==sid).map(z=>z.name):[];
-      if(x){ const h=hoursOf(st,x.sh); wh+=h; const [a,b]=spanOf(st,x.sh);
+      if(x){ const h=hoursOf(posStore(st,x.pos),x.sh); wh+=h; const [a,b]=spanOf(posStore(st,x.pos),x.sh);
         out+=`<div class="mday ${key===todayStr?'today':''}"><div class="d"><b>${d.getDate()}</b><span>${DOW[d.getDay()]}요일</span></div><div class="mw"><b>${pad(Math.floor(a/60))}:${pad(a%60)} – ${pad(Math.floor(b/60))}:${pad(b%60)}</b> <span class="tag" style="color:${posColor(x.pos)}">${esc(x.pos)}</span><small>${fmtH(h)}시간${h>=4?` · 휴게 ${h>=8?'1시간':'30분'}`:''}${mates.length?' · 함께: '+esc(mates.join(', ')):''}</small></div></div>`; }
       else out+=`<div class="mday off ${key===todayStr?'today':''}"><div class="d"><b>${d.getDate()}</b><span>${DOW[d.getDay()]}요일</span></div><div class="mw"><b class="muted">${o?esc(o.reason==='고정휴무'||o.reason==='주간휴무'?'휴무':o.reason):'휴무'}</b></div></div>`; }
     out+=`<div class="muted" style="font-size:13px;margin:0 4px 6px">${w?'다음 주':'이번 주'} ${fmtH(wh)}시간${wh>=15?' · 주휴수당 대상':''}</div>`; if(!w) tot=wh; }
@@ -1777,7 +1781,7 @@ function drawMe(sid){
   const D=APP.D, st=D.store, s=D.staff[sid]; const W=640, P=28, sc=2, rowH=62;
   const ws=weekStart(new Date()); const rows=[];
   for(let i=0;i<14;i++){ const d=addDays(ws,i), R=resolve(D,d); const x=R.list.find(z=>z.sid===sid), o=R.offs.find(z=>z.sid===sid);
-    let txt='휴무', sub='', on=false; if(x){ on=true; const [a,b]=spanOf(st,x.sh); txt=`${pad(Math.floor(a/60))}:${pad(a%60)} – ${pad(Math.floor(b/60))}:${pad(b%60)}`; sub=x.pos; } else if(o&&o.reason!=='고정휴무'&&o.reason!=='주간휴무'&&!o.missing) txt='휴무 ('+o.reason+')';
+    let txt='휴무', sub='', on=false; if(x){ on=true; const [a,b]=spanOf(posStore(st,x.pos),x.sh); txt=`${pad(Math.floor(a/60))}:${pad(a%60)} – ${pad(Math.floor(b/60))}:${pad(b%60)}`; sub=x.pos; } else if(o&&o.reason!=='고정휴무'&&o.reason!=='주간휴무'&&!o.missing) txt='휴무 ('+o.reason+')';
     rows.push({d,txt,sub,on,pos:x&&x.pos}); }
   const H=P+96+rows.length*rowH+14*0+40+P;
   const {c,g}=mkCanvas(W,H,sc);
@@ -2027,20 +2031,33 @@ function dwWorkers(month,from='',now=null){
       for(const x of resolve(D,d,{rules,quiet:true}).list){ const s=x.sid&&D.staff[x.sid]; if(s&&s.dw&&!x.payoff) add(s.dwName||s.name,key,x.pos,x.sh,true); } } }
   return by;
 }
+/* 성을 빼고 적은 이름도 같은 사람으로(2026-12-30 사용자: "이름에 성있고 없고도 같이나오지?"). 스케줄 이름 → 명단 이름.
+   짝이 한 명뿐이고, 같은 날 둘 다 일한 적 없고, 다른 달 명단에 따로 적힌 적 없을 때만. s.alias: '이름'=같은 사람, ''=다른 사람(사용자가 정함) */
+const dwShort=(a,b)=>a!==b&&Math.min(a.length,b.length)>=2&&Math.abs(a.length-b.length)<=2&&(a.endsWith(b)||b.endsWith(a));
+function dwAlias(s,sheetKey,days){
+  const of=p=>new Set(p.rows.slice(1).map(r=>dwNm(r[dwNameCol(p)])).filter(Boolean)),keys=of(s),all=[...new Set([...keys,...days.keys()])],out={}; let past=null;
+  for(const [k,L] of days){ if(keys.has(k)) continue; const a=(s.alias||{})[k]; if(a!=null){ if(keys.has(a)) out[k]=a; continue; }
+    const c=all.filter(x=>dwShort(x,k)),to=c[0]; if(c.length!==1||!keys.has(to)||all.some(x=>x!==k&&dwShort(x,to))) continue;
+    const have=new Set(days.get(to)||[]); if([...L].some(d=>have.has(d))) continue;
+    past=past||dwSheets().filter(x=>x!==sheetKey).map(x=>of(DW.drafts.get(APP.sid+'|'+x)||APP.D.pay[x])); if(past.some(q=>q.has(k)&&q.has(to))) continue;
+    out[k]=to; }
+  return out;
+}
 // 이름이 비슷해도 다른 달 명단에 둘 다 따로 적혀 있으면 서로 다른 사람
 function dwMissCalc(s,sheetKey,by){
   const out={list:[],skipped:[],total:by.size},names=p=>{ const c=dwNameCol(p); return p.rows.slice(1).map(r=>String(r[c]||'').trim()).filter(Boolean); };
   const have=names(s),keys=new Set(have.map(dwNm)),skip=new Set(s.skip||[]),others=dwSheets().filter(k=>k!==sheetKey),order=[...others.filter(k=>k<sheetKey).reverse(),...others.filter(k=>k>sheetKey)];
   const past=order.map(key=>{ const p=DW.drafts.get(APP.sid+'|'+key)||APP.D.pay[key]; return {key,p,set:new Set(names(p).map(dwNm))}; });
   const staff=new Set(Object.values(APP.D.staff||{}).filter(Boolean).map(x=>dwNm(x.name)));
-  for(const o of by.values()){ if(keys.has(o.k)) continue;
+  const al=dwAlias(s,sheetKey,new Map([...by].map(([k,o])=>[k,[...o.dates]]))); out.same=[];
+  for(const o of by.values()){ if(keys.has(o.k)) continue; if(al[o.k]&&!skip.has(o.k)){ out.same.push(`${o.name} → ${have.find(n=>dwNm(n)===al[o.k])}`); out.total--; continue; }
     o.dates=[...o.dates].sort(); o.pos=(Object.entries(o.pos).sort((a,b)=>b[1]-a[1])[0]||[''])[0]; o.staff=!o.fix&&staff.has(o.k);
-    o.near=have.find(n=>{ const k=dwNm(n); return dwNear(k,o.k)&&!past.some(q=>q.set.has(k)&&q.set.has(o.k)); })||'';
+    o.near=(s.alias||{})[o.k]===''?'':have.find(n=>{ const k=dwNm(n); return dwNear(k,o.k)&&!past.some(q=>q.set.has(k)&&q.set.has(o.k)); })||'';
     const q=past.find(q=>q.set.has(o.k)); if(q){ const c=dwNameCol(q.p); o.src={key:q.key,r:q.p.rows.findIndex((row,i)=>i>0&&dwNm(row[c])===o.k)}; }
     (skip.has(o.k)?out.skipped:out.list).push(o); }
   const sort=(a,b)=>a.dates[0].localeCompare(b.dates[0])||a.name.localeCompare(b.name,'ko'); out.list.sort(sort); out.skipped.sort(sort); return out;
 }
-const dwMissing=()=>dwSheet()&&DW.sheet?dwMissCalc(dwSheet(),DW.sheet,dwWorkers(DW.sheet.slice(6))):{list:[],skipped:[],total:0};
+const dwMissing=()=>dwSheet()&&DW.sheet?dwMissCalc(dwSheet(),DW.sheet,dwWorkers(DW.sheet.slice(6))):{list:[],skipped:[],same:[],total:0};
 /* 체크한 사람만 등록(2026-12-30 사용자: "자동등록 말고 버튼눌러서" → "선택한 사람만 등록되게"). 처음엔 아무도 체크 안 됨, 달을 바꾸면 체크 해제 */
 const dwPick=()=>{ if(!DW.pick||DW.pick.key!==dwKey()) DW.pick={key:dwKey(),set:new Set()}; return DW.pick.set; };
 const dwPicked=()=>{ const p=dwPick(); return dwMissing().list.filter(o=>p.has(o.k)); };
@@ -2051,7 +2068,7 @@ function dwMissHtml(){
   const day=k=>`${+k.slice(8)}일`, pick=dwPick(), n=m.list.filter(o=>pick.has(o.k)).length, came=dwWorkers(DW.sheet.slice(6),'',new Date());
   const row=o=>`<li><label class="dw-miss-who"><input type="checkbox" data-miss-pick="${esc(o.k)}" ${pick.has(o.k)?'checked':''} ${dis}><span><b>${esc(o.name)}</b>${o.fix?'고정알바 ':''}${esc(o.pos)}${o.pos?' ':''}${o.dates.length}일 근무: ${o.dates.map(day).join(', ')}${came.has(o.k)?'':' (아직 출근 전)'}${o.near?`<em>명단에 비슷한 이름이 있어요: ${esc(o.near)}</em>`:''}${o.staff?'<em>직원 목록에도 있는 이름이에요</em>':''}<i>${o.src?`${dwLabel(o.src.key)} 명단의 정보도 같이 들어가요`:'예전 정보가 없어 이름만 들어가요'}</i></span></label>
     <button class="btn sm" data-dw="missskip" data-k="${esc(o.k)}" ${dis}>${o.near?'같은 사람이에요':'안 넣어도 돼요'}</button></li>`;
-  return `<div class="dw-miss-top"><p role="status">${m.list.length?`<b>${mon}월 스케줄엔 있는데 명단에 없는 알바 ${m.list.length}명</b><span>${m.list.map(o=>esc(o.name)).join(', ')}</span>`:`<b class="ok">${mon}월에 일한 알바 ${m.total}명이 모두 확인됐어요</b>`}</p>${m.list.length||m.skipped.length?`<button class="btn ${m.list.length&&!DW.missOpen?'pri':''}" data-dw="miss" aria-expanded="${!!DW.missOpen}">${DW.missOpen?'접기':m.list.length?'골라서 등록':'뺀 사람 보기'}</button>`:''}</div>
+  return `<div class="dw-miss-top"><p role="status">${m.list.length?`<b>${mon}월 스케줄엔 있는데 명단에 없는 알바 ${m.list.length}명</b><span>${m.list.map(o=>esc(o.name)).join(', ')}</span>`:`<b class="ok">${mon}월에 일한 알바 ${m.total}명이 모두 확인됐어요</b>`}${m.same.length?`<span>같은 사람으로 봤어요: ${esc(m.same.join(', '))}</span>`:''}</p>${m.list.length||m.skipped.length?`<button class="btn ${m.list.length&&!DW.missOpen?'pri':''}" data-dw="miss" aria-expanded="${!!DW.missOpen}">${DW.missOpen?'접기':m.list.length?'골라서 등록':'뺀 사람 보기'}</button>`:''}</div>
     ${DW.missOpen?`${m.list.length?`<ul>${m.list.map(row).join('')}</ul><div class="dw-miss-go"><button class="btn" data-dw="missall" ${dis}>${n&&n===m.list.length?'전체 해제':'전체 선택'}</button><button class="btn pri" data-dw="missgo" ${n&&!DW.busy?'':'disabled'}>${n?`선택한 ${n}명 등록`:'등록할 사람을 체크하세요'}</button></div>`:''}${m.skipped.length?`<div class="dw-miss-skip"><span>안 넣기로 한 사람</span>${m.skipped.map(o=>`<button class="btn sm" data-dw="missback" data-k="${esc(o.k)}" ${dis}>${esc(o.name)} 되돌리기</button>`).join('')}</div>`:''}`:''}`;
 }
 const dwMissCard=()=>{ const h=dwMissHtml(); return `<div class="card dw-miss" id="dw-miss" ${h?'':'hidden'}>${h}</div>`; };
@@ -2072,7 +2089,7 @@ function dwMissAdd(list){
   $(`.dw-grid td[data-dwr="${start}"][data-dwc="${nc}"]`)?.scrollIntoView({block:'nearest',inline:'nearest'});
   toast(`${list.length===1?list[0].name+' 님을':list.length+'명을'} 명단 맨 아래에 추가했어요`);
 }
-function dwMissSkip(k,on){ const near=on?(dwMissing().list.find(o=>o.k===k)||{}).near:'',s=dwDraft(),set=new Set(s.skip||[]); on?set.add(k):set.delete(k); s.skip=[...set]; s.alias=s.alias||{}; if(near) s.alias[k]=dwNm(near); else delete s.alias[k]; if(!Object.keys(s.alias).length) delete s.alias; dwDirty(); render(); }
+function dwMissSkip(k,on){ const near=on?(dwMissing().list.find(o=>o.k===k)||{}).near:'',s=dwDraft(),set=new Set(s.skip||[]); on?set.add(k):set.delete(k); s.skip=[...set]; s.alias=s.alias||{}; if(on) s.alias[k]=near?dwNm(near):''; else if(s.alias[k]) delete s.alias[k]; if(!Object.keys(s.alias).length) delete s.alias; dwDirty(); render(); }
 function dwFind(){
   const query=dwNormalize(DW.search),hits=[];
   if(query) for(const key of dwSheets().reverse()){
@@ -2622,32 +2639,30 @@ function dwcWritten(x,key,wd,memo){
 const dwcKind=sh=>!sh||sh.k==='full'?'f':sh.k==='pm'?'p':sh.k==='am'?'a':`t${sh.s}-${sh.e||APP.D.store.close}`;
 const dwcKindSh=t=>t==='f'?null:t==='p'?{k:'pm'}:t==='a'?{k:'am'}:{k:'t',s:t.slice(1).split('-')[0],e:t.split('-')[1]||''};
 const dwcKindL=t=>shLbl(dwcKindSh(t),APP.D.store)||'종일';
-// 스케줄에 짧게 적힌 이름 → 명단 이름. '같은 사람이에요'로 정한 것(alias), 예전에 뺀 이름은 명단에 그 이름으로 끝나는 사람이 한 명일 때만
-function dwcAlias(s){
-  const nc=dwNameCol(s),keys=[...new Set(s.rows.slice(1).map(r=>dwNm(r[nc])).filter(Boolean))],out={};
-  for(const k of s.skip||[]){ const a=(s.alias||{})[k],e=keys.filter(x=>x!==k&&k.length>=2&&x.endsWith(k)); if(a&&keys.includes(a)) out[k]=a; else if(!a&&e.length===1) out[k]=e[0]; }
-  for(const k of keys) delete out[k]; return out;
-}
+// 주차는 9시 퇴근: 늦게 적은 퇴근은 9시로, 5시~9시는 '오후'와 같은 근무로 봄
+function dwcSh(sh,pos){ const st=APP.D.store,ps=posStore(st,pos); if(ps===st||!sh||sh.k!=='t') return sh||null; const e=sh.e&&tMin(sh.e)<tMin(ps.close)?sh.e:ps.close; return e===ps.close&&sh.s===(st.pmStart||'17:00')?{k:'pm'}:{...sh,e}; }
 // 그 달에 일한 날(이름 → 날짜 목록). 단기·당일 + '일용직 명단에도 넣기'로 표시한 고정알바(휴무지급·쉬는 날에 적은 금액 메모도 포함)
 function dwcStaffDays(D,month,pick,add){
   const rules=rulesSorted(D),last=new Date(+month.slice(0,4),+month.slice(5),0).getDate();
   for(let n=1;n<=last;n++){ const d=new Date(+month.slice(0,4),+month.slice(5)-1,n),key=ds(d),wd=d.getDay(),L=resolve(D,d,{rules,quiet:true}).list;
     for(const s of pick){ const x=L.find(x=>x.sid===s.id),dc=(D.dc||{})[key+'|'+s.id];
-      if(x) add(s,{date:key,wd,sh:x.sh||null,memo:x.memo||'',tag:x.payoff?'휴무지급':'',w:dwcWritten(x,key,wd,x.memo)});
-      else if(dc&&memoMan(dc.memo)&&!(s.last&&key>s.last)) add(s,{date:key,wd,sh:null,memo:dc.memo,tag:'쉬는 날인데 금액이 적혀 있어요',w:dwcWritten({sid:s.id,sh:null,ruleIds:[]},key,wd,dc.memo)}); } }
+      if(x) add(s,{date:key,wd,sh:dwcSh(x.sh,x.pos),memo:x.memo||'',tag:x.payoff?'휴무지급':'',w:dwcWritten(x,key,wd,x.memo)});
+      else if(dc&&memoMan(dc.memo)&&!(s.last&&key>s.last)&&!(s.join&&key<s.join)) add(s,{date:key,wd,sh:null,memo:dc.memo,tag:'쉬는 날인데 금액이 적혀 있어요',w:dwcWritten({sid:s.id,sh:null,ruleIds:[]},key,wd,dc.memo)}); } }
 }
 function dwcShifts(month){
-  const D=APP.D,by=new Map(),al=dwcAlias(dwSheet()),add=(name,o)=>{ const k0=dwNm(name),k=al[k0]||k0||'?'; if(al[k0]) o.as=String(name).trim(); o.nm=String(name||'').trim(); (by.get(k)||by.set(k,[]).get(k)).push(o); };
-  for(const x of Object.values(D.spot||{})) if(x&&!x.vac&&String(x.date||'').startsWith(month+'-')){ const wd=pd(x.date).getDay(); add(x.name,{date:x.date,wd,sh:x.sh||null,memo:x.memo||'',w:dwcWritten({spotId:x.id,sh:x.sh||null,ruleIds:[]},x.date,wd,x.memo)}); }
+  const D=APP.D,by=new Map(),add=(name,o)=>{ const k=dwNm(name)||'?'; o.nm=String(name||'').trim(); (by.get(k)||by.set(k,[]).get(k)).push(o); };
+  for(const x of Object.values(D.spot||{})) if(x&&!x.vac&&String(x.date||'').startsWith(month+'-')){ const wd=pd(x.date).getDay(); add(x.name,{date:x.date,wd,sh:dwcSh(x.sh,x.pos),memo:x.memo||'',w:dwcWritten({spotId:x.id,pos:x.pos,sh:x.sh||null,ruleIds:[]},x.date,wd,x.memo)}); }
   const dw=staffList(D).filter(s=>s.dw); if(dw.length) dwcStaffDays(D,month,dw,(s,o)=>add(s.dwName||s.name,o));
+  for(const [k,to] of Object.entries(dwAlias(dwSheet(),DW.sheet,new Map([...by].map(([k,L])=>[k,L.map(x=>x.date)]))))){ const L=by.get(k); L.forEach(x=>{ x.as=x.nm; x.ak=k; }); by.set(to,[...(by.get(to)||[]),...L]); by.delete(k); }
   return by;
 }
 // 직원 목록에 같은 이름이 있는데 고정알바 표시가 없거나 퇴사 처리된 사람: 직원으로 일한 날이 빠지지 않게 물어봄
 function dwcStaffLeft(k,c){
   if(c.own.nost) return []; const D=APP.D,have=new Set(c.rows.map(x=>x.date)),out=[];
-  const S=Object.values(D.staff||{}).filter(s=>s&&s.type!=='spot'&&!(s.dw&&s.active!==false)&&(dwNm(s.name)===k||dwNm(s.dwName)===k)); if(!S.length) return out;
+  const keys=[...new Set(dwcPeople(dwSheet()).map(p=>p.k))],hit=n=>n&&(n===k||(!keys.includes(n)&&dwShort(n,k)&&keys.filter(x=>dwShort(x,n)).length===1));
+  const S=Object.values(D.staff||{}).filter(s=>s&&s.type!=='spot'&&!(s.dw&&s.active!==false)&&(s.dwName?hit(dwNm(s.dwName)):hit(dwNm(s.name)))); if(!S.length) return out;
   const D2={...D,spot:{},staff:Object.fromEntries(S.map(s=>[s.id,{...s,active:true}]))};
-  dwcStaffDays(D2,DW.sheet.slice(6),S,(s,o)=>{ if(!have.has(o.date)){ have.add(o.date); out.push({...o,gone:s.active===false}); } }); return out;
+  dwcStaffDays(D2,DW.sheet.slice(6),S,(s,o)=>{ if(!have.has(o.date)){ have.add(o.date); out.push({...o,gone:s.active===false,who:s.name}); } }); return out;
 }
 function dwcRate(R,sh,wd){
   const e=R.we.includes(wd),t=dwcKind(sh),v=R.r[t+(e?'e':'w')]; if(v) return {v,src:`${dwcKindL(t)} ${e?'주말':'평일'} 금액`};
@@ -2672,7 +2687,7 @@ const dwcMon=()=>+DW.sheet.slice(-2);
 function dwcFound(name,rows){
   const k=dwNm(name),R=dwcRates(k),cur=DW.sheet.slice(6),at={},out={},use=new Set([...dwcKinds(rows)]);
   const see=(date,sh,memo)=>{ const m=memoMan(memo),kd=dwcKind(sh); if(!m||m.includes('+')||!use.has(kd)) return; const t=kd+(R.we.includes(pd(date).getDay())?'e':'w'); if(!at[t]||date>at[t]){ at[t]=date; out[t]=Math.round(parseFloat(m)*10000); } };
-  Object.values(APP.D.spot||{}).forEach(x=>{ if(x&&!x.vac&&dwNm(x.name)===k&&String(x.date).slice(0,7)<=cur) see(x.date,x.sh,x.memo); });
+  Object.values(APP.D.spot||{}).forEach(x=>{ if(x&&!x.vac&&dwNm(x.name)===k&&String(x.date).slice(0,7)<=cur) see(x.date,dwcSh(x.sh,x.pos),x.memo); });
   rows.forEach(x=>{ if(!x.man&&!x.tag) see(x.date,x.sh,x.memo); });
   Object.keys(out).forEach(t=>{ if(R.r[t]) delete out[t]; }); return out;
 }
@@ -2706,7 +2721,7 @@ function dwcOneHtml(p){
   const inp=t=>`<input type="text" inputmode="decimal" data-dwc-rate="${t}" value="${R.r[t]?R.r[t].toLocaleString('ko-KR'):''}" placeholder="예: 6.5" aria-label="${dwcRateL(t)} 금액">`;
   return `<button class="btn sm" data-dwc="list">‹ 전체 명단</button>
     <div class="dwc-sum"><b>${won(c.total)}</b><span>${c.days}일 근무 (종일 ${c.full}, 오후·시간 ${c.pm})</span>${later?`<em class="soft">앞으로 일할 ${later}일도 들어 있어요</em>`:''}${same>1?`<em>명단에 같은 이름이 ${same}줄 있어요</em>`:''}</div>
-    ${left.length?`<div class="dwc-need"><b>직원으로 일한 날 ${left.length}일이 아직 안 들어갔어요: ${left.map(x=>+x.date.slice(8)+'일').join(', ')}</b><p>${left[0].gone?'직원 목록에서 퇴사 처리된 사람이라 예전 스케줄로 찾았어요. 넣은 뒤 실제로 안 나온 날은 달력에서 빼세요.':'직원 스케줄에 있는 날이에요.'}</p><div class="dwc-bulk"><button class="btn" data-dwc="stadd">${left.length}일 넣기</button><button class="btn" data-dwc="stno">안 넣기</button></div></div>`:''}${as.length?`<p class="dwc-none">스케줄에 '${esc([...new Set(as.map(x=>x.as))].join(', '))}'(으)로 적힌 ${as.map(x=>+x.date.slice(8)+'일').join(', ')}도 합쳤어요.</p>`:''}${dwcMissHtml(c)}${dwcCalHtml(c)}
+    ${left.length?`<div class="dwc-need"><b>직원으로 일한 날 ${left.length}일이 아직 안 들어갔어요: ${left.map(x=>+x.date.slice(8)+'일').join(', ')}</b><p>${dwNm(left[0].who)!==p.k?`직원 목록의 '${esc(left[0].who)}' 님과 이름이 비슷해요. 다른 사람이면 '안 넣기'를 누르세요. `:''}${left[0].gone?'직원 목록에서 퇴사 처리된 사람이라 예전 스케줄로 찾았어요. 넣은 뒤 실제로 안 나온 날은 달력에서 빼세요.':'직원 스케줄에 있는 날이에요.'}</p><div class="dwc-bulk"><button class="btn" data-dwc="stadd">${left.length}일 넣기</button><button class="btn" data-dwc="stno">안 넣기</button></div></div>`:''}${as.length?`<p class="dwc-none">스케줄에 '${esc([...new Set(as.map(x=>x.as))].join(', '))}'(으)로 적힌 ${as.map(x=>+x.date.slice(8)+'일').join(', ')}도 같은 사람으로 합쳤어요. <button class="btn sm" data-dwc="split">다른 사람이에요</button></p>`:''}${dwcMissHtml(c)}${dwcCalHtml(c)}
     <section class="dwc-rate"><h4>이 사람 금액 설정${R.from?` <small>${dwLabel(R.from)} 설정을 가져왔어요</small>`:''}</h4>
       <table><tr><th></th><th>평일</th><th>주말</th></tr>${dwcKinds(c.rows).map(t=>`<tr><th>${esc(dwcKindL(t))}</th><td>${inp(t+'w')}</td><td>${inp(t+'e')}</td></tr>`).join('')}${c.rows.some(x=>dwcKind(x.sh)[0]==='t')?`<tr><th>시급</th><td>${inp('h')}</td><td class="n">시간으로 적은 날에 금액이 비어 있으면</td></tr>`:''}</table>
       <div class="dwc-we"><span>주말 금액을 주는 요일</span>${[1,2,3,4,5,6,0].map(w=>`<button data-dwc="we" data-w="${w}" aria-pressed="${R.we.includes(w)}">${DOW[w]}</button>`).join('')}</div>
@@ -2771,6 +2786,7 @@ document.addEventListener('click',e=>{
   if(a==='kind') dwcEdit(p.k,o=>{ o.d[id].m=o.d[id].m==='p'?'f':'p'; });
   if(a==='reset') dwcEdit(p.k,o=>{ if(o.d) delete o.d[id]; });
   if(a==='we'){ const w=+b.dataset.w; dwcSetR(p.k,o=>{ o.we=o.we.includes(w)?o.we.filter(x=>x!==w):[...o.we,w]; }); }
+  if(a==='split'){ const s=dwDraft(),ks=[...new Set(rows().filter(x=>x.ak).map(x=>x.ak))]; s.alias={...(s.alias||{})}; ks.forEach(k=>{ s.alias[k]=''; }); s.skip=(s.skip||[]).filter(k=>!ks.includes(k)); dwDirty(); toast('따로 떼었어요. 명단에 없는 사람 목록에서 등록할 수 있어요'); }
   if(a==='stno') dwcEdit(p.k,o=>{ o.nost=true; });
   if(a==='stadd'){ const L=dwcStaffLeft(p.k,dwcCalc(p.k,dwcShifts(DW.sheet.slice(6)))); if(L.length) dwcEdit(p.k,o=>{ o.d=o.d||{}; L.forEach(x=>{ o.d['m'+x.date]={m:dwcKind(x.sh),...(x.w&&!x.w.low?{a:x.w.v}:{})}; }); }); }
   if(a==='fill'){ const f=dwcFound(p.name,rows()); dwcSetR(p.k,o=>Object.assign(o.r,f)); }
@@ -2815,9 +2831,11 @@ function readTime(p){ const k=($('#'+p+'K')||{}).value; if(!k||k==='base') retur
 function readPay(p){ const el=$('#'+p+'Pk'); if(!el) return {ok:true,skip:true}; if(!el.value) return {ok:true,pay:null};
   const v=parseWon($('#'+p+'Pv').value); if(!v||isNaN(v)) return {ok:false,msg:'금액을 알아보지 못했어요 (예: 13, 13만, 130000)'};
   const o={k:el.value,v}; if($('#'+p+'Pc').checked) o.cash=true; return {ok:true,pay:o}; }
+// 시간 힌트에 쓸 포지션(주차는 9시 퇴근): 창마다 고른 포지션, '기본대로'면 괄호 안 기본 포지션
+function hintPos(p){ const el=$('#'+p+'Pos')||(p==='s'&&($('#spPos')||$('#sfPos'))); if(!el) return ''; return el.value||((el.options&&el.selectedIndex>=0&&el.options[el.selectedIndex].text.match(/\((.+)\)/)||[])[1]||''); }
 function updHints(p){
   const h=$('#'+p+'H'); if(h){ const k=($('#'+p+'K')||{}).value; if(k==='t'){ const t=readTime(p); const sv=$('#'+p+'S').value.trim();
-    h.classList.toggle('bad',!!sv&&!t.ok); h.textContent=!sv?'출근 시간을 넣어주세요':t.ok?`${t.sh.s} ~ ${t.sh.e||APP.D.store.close} · ${fmtH(hoursOf(APP.D.store,t.sh))}시간`:t.msg; } else h.textContent=''; }
+    h.classList.toggle('bad',!!sv&&!t.ok); h.textContent=!sv?'출근 시간을 넣어주세요':t.ok?(ps=>`${t.sh.s} ~ ${t.sh.e&&t.sh.e<ps.close?t.sh.e:ps.close} · ${fmtH(hoursOf(ps,t.sh))}시간`)(posStore(APP.D.store,hintPos(p))):t.msg; } else h.textContent=''; }
   const ph=$('#'+p+'PH'); if(ph){ const k=$('#'+p+'Pk').value, raw=$('#'+p+'Pv').value; if(!k||!raw.trim()) ph.textContent='';
     else { const v=parseWon(raw); ph.classList.toggle('bad',!v||isNaN(v)); ph.textContent=v&&!isNaN(v)?`= ${v.toLocaleString('ko-KR')}원${k==='hour'?' (시급)':k==='bonus'?' 더 줌':' (그날 전체)'}`:'금액을 알아보지 못했어요'; } }
 }
@@ -3028,7 +3046,7 @@ function dStaff(sid){
     <p class="help" style="margin:-4px 0 8px">스케줄에서 이름 옆에 작게 보여요. 화면에만 표시되고, 날짜별 메모나 급여 계산과는 상관없어요.</p>
     <div class="row"><label class="f grow">종류<select id="sfType">${Object.entries(TYPES).map(([k,t])=>`<option value="${k}" ${s.type===k?'selected':''}>${t}</option>`).join('')}</select></label>
       <label class="f grow">기본 포지션<select id="sfPos">${D.positions.map(p=>`<option ${s.pos===p.name?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label></div>
-    <div class="row"><label class="f grow">입사일 <small class="muted" id="sfJoin1">${s.join?'1년 되는 날 '+esc(oneYear(s.join)):''}</small><input type="date" id="sfJoin" value="${esc(s.join||'')}"></label></div>
+    <div class="row"><label class="f grow">입사일 <small class="muted">(이 날부터 근무로 나와요)</small> <small class="muted" id="sfJoin1">${s.join?'1년 되는 날 '+esc(oneYear(s.join)):''}</small><input type="date" id="sfJoin" value="${esc(s.join||'')}"></label></div>
     <div class="row"><label class="f grow">보건증 발급일<input type="date" id="sfHcIss" value="${esc(s.hcIss||'')}"></label><label class="f grow">보건증 만료일 <small class="muted">(비우면 발급일+1년)</small><input type="date" id="sfHcExp" value="${esc(s.hcExp||'')}"></label></div>
     <div class="row"><label class="f grow">근로계약서 작성<select id="sfContract">${[['','미정'],['O','O (작성함)'],['X','X (안 함)']].map(([k,t])=>`<option value="${k}" ${(s.contract||'')===k?'selected':''}>${t}</option>`).join('')}</select></label><label class="f grow">연차 대상<select id="sfAnnual">${[['','미정'],['O','O (대상)'],['X','X (아님)']].map(([k,t])=>`<option value="${k}" ${(s.annual||'')===k?'selected':''}>${t}</option>`).join('')}</select></label></div>
     <div class="row"><label class="f grow">마지막 근무일 <small class="muted">(그만두는 날 · 이 날까지만 근무로 나와요 · 비우면 계속)</small><input type="date" id="sfLast" value="${esc(s.last||'')}"></label></div>

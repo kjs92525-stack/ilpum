@@ -43,6 +43,9 @@ function shLbl(sh,st){ if(!sh||sh.k==='full') return ''; if(sh.k==='pm') return 
 function shSame(a,b){ const n=x=>(!x||x.k==='full')?'full':x.k==='pm'?'pm':x.k==='am'?'am':'t'+x.s+'-'+(x.e||''); return n(a)===n(b); }
 function shIsPm(sh,st){ return !!sh&&(sh.k==='pm'||(sh.k==='t'&&tMin(sh.s)>=12*60)); }
 // 근무시간: 영업시간 안쪽만 (급여 계산기와 같은 규칙)
+/* 주차는 무조건 저녁 9시 퇴근(2026-12-30 사용자): 종일·오후 시간도 그만큼 줄고(10→9, 5→4), 더 늦게 적은 퇴근도 9시로. 쓰는 곳은 posStore(st,포지션) 을 넘김 */
+const PARK='주차', PARK_END='21:00';
+function posStore(st,pos){ const cut=pos===PARK?(tMin(st.close||'22:00')-tMin(PARK_END))/60:0; return cut>0?{...st,close:PARK_END,fullH:Math.max(0,(+st.fullH||10)-cut),pmH:Math.max(0,(+st.pmH||5)-cut)}:st; }
 function hoursOf(st,sh){
   if(!sh||sh.k==='full') return +st.fullH||10; if(sh.k==='pm') return +st.pmH||5; if(sh.k==='am') return +st.amH||5;
   const o=tMin(st.open), c=tMin(st.close); let a=tMin(sh.s), b=tMin(sh.e||st.close); if(a==null||b==null) return +st.fullH||10;
@@ -239,6 +242,7 @@ function resolve(D,d,opt={}){
   const key=ds(d), wd=d.getDay(), di=(wd+6)%7, wk=weekKey(d);
   const list=[], offs=[]; const pnames=D.positions.map(p=>p.name);
   staffList(D).forEach(s=>{
+    if(s.join&&key<s.join) return;            // 입사일 전에는 직원 근무로 안 나옴(2026-12-30 사용자: 1월 1일 입사인데 12월에 다 들어 있음). 그 전 당일알바 기록은 그대로
     if(s.last&&key>s.last) return;            // 마지막 근무일이 지난 사람은 그 다음 날부터 근무표에서 빠져요 (지난 기록은 그대로)
     let working=false, reason=null, pos=s.pos, tag=null, sh=null, shSrc='', ruleIds=[], payoff=false, awSh=null, awMissing=false;
     if(s.type==='weekly'){ const en=(D.aw[wk]||{})[s.id];
@@ -282,8 +286,8 @@ function payOf(D,x,key,wd){
   return {ov,src,base:P['staff:'+x.sid]||null};
 }
 function costOf(D,x,key,wd){
-  const st=D.store; const h=x.payoff?0:hoursOf(st,x.sh); const {ov,src,base}=payOf(D,x,key,wd);
-  let bc=null; if(base){ if(base.k==='hour') bc=base.v*h; else if(base.k==='day') bc=Math.round(base.v*h/(+st.fullH||10)); else if(base.k==='month') bc=Math.round(base.v/30); }
+  const st=D.store; const h=x.payoff?0:hoursOf(posStore(st,x.pos),x.sh); const {ov,src,base}=payOf(D,x,key,wd);
+  let bc=null; if(base){ if(base.k==='hour') bc=base.v*h; else if(base.k==='day') bc=Math.round(base.v*(x.payoff?0:hoursOf(st,x.sh))/(+st.fullH||10));   /* 일급은 주차 9시 퇴근으로 깎지 않음 */ else if(base.k==='month') bc=Math.round(base.v/30); }
   let c=bc; if(ov){ if(ov.k==='day') c=ov.v; else if(ov.k==='hour') c=ov.v*h; else if(ov.k==='bonus') c=(bc||0)+ov.v; }
   const rate = h>0&&c!=null&&(ov?ov.k!=='bonus':base&&base.k!=='month')? c/h : null;
   return {h,c,ov,src,base,rate,cash:!!(ov&&ov.cash)};

@@ -150,7 +150,7 @@ html.th-navy body{font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothi
 /* 근무표 계산 엔진(근무표 앱 core.js 와 똑같은 코드)을 빌드 때 끼워 넣어요. 이름이 겹치지 않게 Core 안에 가둠 */
 const Core=(()=>{
 /*ENGINE*/
-return {buildD,resolve,payOf,hoursOf,rulesSorted,tMin,parseT};
+return {buildD,resolve,payOf,hoursOf,posStore,rulesSorted,tMin,parseT};
 })();
 /* ================== 새 서버 연결 (읽기 전용 · 로그인 필요 · 매장별) ==================
    근무표 앱과 같은 새 Supabase(ilpum-franchise)의 sch_items 를 읽어서 계산해요. 여기서는 쓰지 않아요.
@@ -759,16 +759,17 @@ function workFromNew(D,ym){
     R.list.forEach(x=>{
       const name=String(x.name||'').trim(); if(!name) return;
       const w={pm:false,alba:x.type==='spot',bonus:0,work:true}; (work[name]=work[name]||{})[R.key]=w;
-      const sh=x.sh;
-      if(sh&&sh.k==='t'){ const a=Core.tMin(sh.s); w.hours=Core.hoursOf(store,sh); if(a!=null){ w.start=Math.max(open,a)/60; w.pm=w.start>=12; } }
+      const sh=x.sh, ps=Core.posStore(store,x.pos), park=ps!==store;   // 주차는 9시 퇴근(2026-12-30 사용자)
+      if(sh&&sh.k==='t'){ const a=Core.tMin(sh.s); w.hours=Core.hoursOf(ps,sh); if(a!=null){ w.start=Math.max(open,a)/60; w.pm=w.start>=12; } }
       else if(sh&&sh.k==='pm') w.pm=true;
       else if(sh&&sh.k==='am'){ w.am=true; w.hours=Core.hoursOf(store,sh); w.start=(Core.tMin(store.amStart)||720)/60; }
+      if(park&&(!sh||sh.k==='full'||sh.k==='pm')&&pay.drates[name]==null&&!(w.pm===false&&pay.fullHs&&pay.fullHs[name]!=null)) w.hours=Core.hoursOf(ps,sh);   // 일급·사람별 종일 시간을 정한 사람은 그대로
       const {ov}=Core.payOf(D,x,R.key,R.wd);
       if(ov){ if(ov.k==='day') w.amt=ov.v; else if(ov.k==='hour') w.rate=ov.v; else if(ov.k==='bonus') w.bonus+=ov.v; if(ov.cash) w.cash=true; }
       if(x.payoff){ w.work=false; w.hours=0; if(w.amt!=null){ w.bonus+=w.amt; delete w.amt; } }          // 휴무지급: 시간 없이 금액만
       if(x.memo){ const nt=parseNote(x.memo);                                                            // 메모에 적은 시간·시급·금액도 반영 (예: "6.5" = 그 날 일급 6.5만)
         if(nt.bonus||nt.rate!=null||nt.hours!=null||nt.start!=null){ w.bonus+=nt.bonus; if(nt.dayPay) w.noteDay=true;
-          if(nt.rate!=null&&w.rate==null) w.rate=nt.rate; if(nt.hours!=null) w.hours=nt.hours; if(nt.start!=null){ w.start=nt.start; w.pm=nt.start>=12; } } }
+          if(nt.rate!=null&&w.rate==null) w.rate=nt.rate; if(nt.hours!=null) w.hours=park&&nt.start!=null?Math.min(nt.hours,Math.max(0,Core.tMin(ps.close)/60-nt.start)):nt.hours; if(nt.start!=null){ w.start=nt.start; w.pm=nt.start>=12; } } }
     });
   }
   return work;
