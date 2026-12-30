@@ -93,6 +93,29 @@ async function compose(o,s){ const out=screen(), sid=SID, x=o.x; await guard(out
 // "여섯 시 김철수 손님한테 …": 받는 사람은 '한테' 앞에서만 찾음(내용 속 시간·이름과 안 섞이게). 이름 없이 시간만 말하면 그 시간 예약
 function toWho(who,then,tip){ const p=voiceParse(who,todayK()), T=mins(p.time), same=o=>{ const v=mins(o.x.time); return v!=null&&v%720===T%720; };
   return pick(who,p.date,then,tip,async L=>{ if(T==null) return L; const M=L.filter(same); if(M.length) return M; if(L.length) return L; const d=p.date||todayK(), Z=(await range()).filter(o=>o.d===d&&!isCxlAny(o.x)&&same(o)); if(voiceName(who)) Z.maybe=true; return Z; }); }
+/* ---- 자리 옮기기·바꾸기(2026-12-30 사용자: "3번 괜찮네") ---- "12번 손님 15번으로 옮겨줘"(그 팀이 통째로 옮김), "12번이랑 15번 바꿔줘"(두 팀이 서로). 날짜·시간을 안 말하면 오늘, 여러 팀이면 고름 */
+const TBT=/룸\s*\d(?:\s*-\s*\d)?(?:\s*번)?(?!\s*(?:명|시|인))|\d{1,2}\s*번\s*룸|\d{1,2}\s*번(?!째)/g;
+const tbTok=x=>{ const n=x.match(/\d+/g); return /룸/.test(x)?'R'+n.join('-'):String(+n[0]); };
+function moveParse(s){ if(!/옮겨|옮길|바꿔|바꾸|이동|변경|교체/.test(s)) return null; const q=s.replace(/010-\d{4}-\d{4}/g,' '), M=[...q.matchAll(TBT)]; if(M.length<2) return null;
+  const pre=q.slice(0,M[0].index), g=i=>q.slice(M[i].index+M[i][0].length,M[i+1]?M[i+1].index:undefined), K=M.map(m=>tbTok(m[0])), A=/^\s*(?:에\s*(?:있는|앉은|앉아\s*있는)\s*)?(?:테이블|자리)?\s*(?:에서|에\s*있는|손님|팀|예약|분)/;
+  const src=A.test(g(0)); if(!src&&voiceName(pre)) return null;
+  if(M.length===2&&!/^\s*(?:번|테이블|자리|손님|팀|쪽)?\s*(?:으로|로)/.test(g(1))&&/(?:이랑|하고|랑|과|와|,|손님|\s)/.test(g(0))) return {swap:true,a:K[0],b:[K[1]],pre};
+  if(!/(?:으로|로)/.test(g(M.length-1))) return null; if(!src&&/^\s*(?:이랑|하고|랑|과|와)/.test(g(0))) return null; return {a:K[0],b:K.slice(1),pre}; }
+function doMove(v){ const out=screen(); return guard(out,async()=>{ await loadLay(); const p=voiceParse(v.pre,todayK()), d=p.date||todayK(), T=mins(p.time), a=parseTables(v.a), b=[...new Set(v.b.flatMap(x=>parseTables(x)))];
+    const bad=[...a,...b].filter(t=>!ALL_TABLES.includes(t)); if(bad.length||!a.length||!b.length) return out(card(`${esc(bad.length?tabT(bad):'그 자리')}은 이 매장 배치에 없어요`,para('테이블 번호를 다시 말해 주세요.')));
+    DAY={}; const L=(await dayItems(d)).filter(x=>!x.outT), on=ts=>L.filter(x=>[...tset(x)].some(t=>ts.includes(t))), nT=T??(d===todayK()?nowMin():null);
+    let A=on(a); if(T!=null) A=A.filter(x=>Math.abs((mins(x.time)??0)%720-T%720)<=60); A.sort((x,y)=>nT==null?byTime(x,y):Math.abs((mins(x.time)??0)-nT)-Math.abs((mins(y.time)??0)-nT));
+    if(!A.length) return out(card(`${esc(tabT(a))}에 예약이 없어요`,para(`${dLbl(d)} ${T!=null?tLbl(p.time)+' 앞뒤':''} 예약 기준이에요. 다른 날이면 날짜를 같이 말해 주세요.`)));
+    const go=x=>{ const tA=(x.tables||[]).map(String); let y=null; if(v.swap) y=on(b).filter(z=>z.id!==x.id&&Math.abs((mins(z.time)??0)-(mins(x.time)??0))<WIN).sort((p,q)=>Math.abs(mins(p.time)-mins(x.time))-Math.abs(mins(q.time)-mins(x.time)))[0]||null;
+      const nA=y?(y.tables||[]).map(String):b, W=[], hit=(ts,z)=>clash(L.filter(o=>o.id!==x.id&&(!y||o.id!==y.id)),ts,z.time).forEach(o=>W.push(`${tabT(ts)}에 ${esc(o.time)} ${esc(o.name)} 예약이 있어요`)); if(x.time) hit(nA,x); if(y&&y.time) hit(tA,y);
+      if(v.swap&&!y) W.unshift(`${tabT(b)}에는 그 시간 예약이 없어서 옮기기만 해요`); if(W.length&&!v.swap) W.push(`서로 바꾸려면 “${tabT(a)}이랑 ${tabT(b)} 바꿔줘”라고 말해 주세요`);
+      const cap=nA.reduce((n,t)=>n+(seatOf(t)||4),0), row=(z,f,g)=>`<div class="chg"><em>${esc(z.time)} ${esc(z.name)} ${esc(z.pp)}명</em><span>${esc(tabT(f))}</span><b>→ ${esc(tabT(g))}</b></div>`; if(ppl(x.pp)>cap+2) W.push(`${esc(x.pp)}명이 앉기에 좁을 수 있어요`);
+      confirmCard(y?'서로 바꿀까요?':'이 자리로 옮길까요?',`<div class="pp">${dLbl(d)}</div>${row(x,tA,nA)}${y?row(y,nA,tA):''}`,y?'바꾸기':'옮기기',async()=>{ const pairs=[[x,tA,nA],...(y?[[y,nA,tA]]:[])], same=(p,q)=>[...p].sort().join()===[...q].sort().join();
+        const put=back=>change(d,Q=>{ pairs.forEach(([z,f,g])=>{ const i=Q.findIndex(o=>o.id===z.id); if(i<0||Q[i].deleted||!same((Q[i].tables||[]).map(String),back?g:f)) throw new Error('그사이 자리가 바뀐 예약이 있어요. 다시 말해 주세요'); }); pairs.forEach(([z,f,g])=>{ const i=Q.findIndex(o=>o.id===z.id); Q[i]={...Q[i],tables:back?f:g,u:Math.max(Date.now(),(+Q[i].u||0)+1)}; }); return Q; }).then(forget);
+        await put(false); doneCard(y?'자리를 바꿨어요':'자리를 옮겼어요',row(x,tA,nA)+(y?row(y,nA,tA):''),()=>put(true)); },W.join('. ')); };
+    if(A.length===1||T!=null&&A.length&&(mins(A[0].time)===T||mins(A[0].time)===T+720)) return go(A[0]);
+    out(card('어느 손님인가요?',A.map((x,i)=>`<button class="pk" data-p="${i}">${resRow(x).replace(/<a [^>]*>|<\/a>/g,'')}</button>`).join('')),()=>document.querySelectorAll('[data-p]').forEach(z=>z.onclick=()=>go(A[+z.dataset.p]))); }); }
+const tset=x=>new Set((x.tables||[]).flatMap(t=>{ t=String(t); const r=/^R(\d+)$/.exec(t); return r&&ROOM_SUBS[r[1]]?[t,...ROOM_SUBS[r[1]].map(n=>`R${r[1]}-${n}`)]:[t]; }));
 function doMsg(s){ const m=s.match(TO); return toWho(m?m[0]:s,o=>compose(o,SAID),'예약에 적힌 이름이나 시간으로 말해 주세요. 문자는 한 분씩 보낼 수 있어요.'); }
 // 전화(2026-12-30 사용자: "전화할게 하면 전화창 띄워주고"): 번호가 채워진 전화 걸기 창(tel:). 거는 건 사람이
 const CALLRE=/(?:전화|통화)\s*(?:를|좀|한\s*통)?\s*(?:할게|할께|할래|하자|해\s*줘|해\s*주세요|해\s*볼게|해야|걸어|걸게|걸께|걸래|연결|창)/;
@@ -192,6 +215,7 @@ function route(s){ const p=voiceParse(s,todayK()), make=/예약\s*(?:좀\s*)?(?:
     if(/반환\s*(?:완료|했|해|처리|보냈)|돌려줬/.test(s)) return doPaid(s,p.date,true);
     if(/입금\s*(?:확인|했|됐|완료|들어|받)|입완|예약금\s*(?:들어왔|받았|들어옴)/.test(s)&&!isAskQ(s)) return doPaid(s,p.date,false);
     if(/노쇼|취소/.test(s)&&!isAskQ(s)) return doCancel(s,p.date);
+    const mv=!isAskQ(s)&&moveParse(s); if(mv) return doMove(mv);
     if(/바꿔|바꾸|변경|옮겨|미뤄|당겨|수정|(?:메모|요청|예약금|의자|\d%).*(?:적어|써|넣어|추가|남겨)/.test(s)&&!isAskQ(s)) return doChange(s);
     if(/도착|왔어|왔다|왔습|오셨|오신\s*거/.test(s)&&!isAskQ(s)&&!(p.time&&p.pp)) return doArrive(s); }
   if(/예약금|입금|반환/.test(s)&&!make&&(isAsk(s)||!(p.time||p.pp))) return showDep(/반환/.test(s));
