@@ -723,11 +723,12 @@ function doPaid(s,d,back){ return pick(s.replace(/예약금|입금/g,' '),d,o=>{
     const req=back?String(x.req).replace(/\(\s*입완\s*\)/,'(입완)(반완)'):depDone(x.req);
     confirmCard(back?'예약금을 반환했나요?':'입금을 확인했나요?',one(o.d,x)+`<div class="chg"><span>${esc(x.req)}</span><b>→ ${esc(req)}</b></div>`,back?'반환완료':'입금확인',async()=>{ const r=await mutate(o.d,x.id,y=>{ y.req=back?String(y.req||'').replace(/\(\s*입완\s*\)/,'(입완)(반완)'):depDone(y.req); if(back){ delete y.sms; delete y.sms2; } }); doneCard(back?'반환완료로 적었어요':'입금확인으로 적었어요',one(o.d,r.after),r.undo); }); }); }
 // 바꾸기: "내일 김철수 예약 7시로 바꿔줘" — '예약'(없으면 이름) 앞은 찾는 조건, 뒤는 새 값
+const NEWNM=/(?:예약자\s*)?(?:이름|성함)(?:을|은|만|를)?\s*([가-힣]{2,5}?)(?:님|씨)?\s*(?:으로|로)\s*(?:좀\s*)?(?:바꿔|변경|수정|고쳐)\S*/;
 function doChange(s){ const out=screen(); return guard(out,async()=>{
-    const L0=await findRes(s,''), nm=L0.length?L0.heard||L0[0].x.name:'', at=nm?s.indexOf(nm):-1; let k=s.search(/예약(?!금)/); k=k>=0&&k>=at?k+2:at>=0?at+nm.length:0;
-    const t=todayK(), pre=voiceParse(s.slice(0,k),t), post=voiceParse(s.slice(k),t); const memo=s.match(/(?:메모|요청\s*사항|요청)(?:에|은|는|으로|로)?\s+(.+?)(?:\s*(?:이라고|라고))?\s*(?:적어|써|넣어|추가|남겨|바꿔).*$/);
-    const date0=pre.date&&L0.some(o=>o.d===pre.date)?pre.date:''; await loadLay(); const N={date:post.date||(pre.date&&!date0?pre.date:''),time:post.time,pp:post.pp,phone:post.phone,tables:parseTables(post.tables.join(' ')),auto:post.tmode==='auto'||!!post.kind,kind:post.kind,req:memo?houseMemo(memo[1]):post.req};
-    if(!(N.date||N.time||N.pp||N.phone||N.tables.length||N.auto||N.req)) return out(card('무엇으로 바꿀지 못 들었어요',para('이렇게 말해 주세요.<br>“내일 김철수 예약 일곱 시로 바꿔줘”')));
+    const L0=await findRes(s.replace(NEWNM,' '),''), nm=L0.length?L0.heard||L0[0].x.name:'', at=nm?s.indexOf(nm):-1; let k=s.search(/예약(?!금)/); k=k>=0&&k>=at?k+2:at>=0?at+nm.length:0;
+    const t=todayK(), pre=voiceParse(s.slice(0,k),t), post=voiceParse(s.slice(k),t); const nn=s.match(NEWNM); if(nn) s=s.replace(nn[0],' 바꿔줘 '); const memo=s.match(/(?:메모|요청\s*사항|요청)(?:에|은|는|으로|로)?\s+(.+?)(?:\s*(?:이라고|라고))?\s*(?:적어|써|넣어|추가|남겨|바꿔).*$/);
+    const date0=pre.date&&L0.some(o=>o.d===pre.date)?pre.date:''; await loadLay(); const N={date:post.date||(pre.date&&!date0?pre.date:''),time:post.time,pp:post.pp,phone:post.phone,tables:parseTables(post.tables.join(' ')),auto:post.tmode==='auto'||!!post.kind,kind:post.kind,req:memo?houseMemo(memo[1]):post.req,name:nn?nn[1]:''};
+    if(!(N.date||N.time||N.pp||N.phone||N.tables.length||N.auto||N.req||N.name)) return out(card('무엇으로 바꿀지 못 들었어요',para('이렇게 말해 주세요.<br>“내일 김철수 예약 일곱 시로 바꿔줘”')));
     await pick(s,date0,o=>applyN(o,N)); }); }
 // N 에 든 것만 바꿈. direct(손으로 고친 것)면 걸리는 게 없을 때 바로 저장
 async function applyN(o,N,direct){ const t=todayK(); const x=o.x, nd=N.date||o.d, y={...x}; if(N.time) y.time=N.time; if(N.pp) y.pp=N.pp; if(N.phone) y.phone=N.phone; if(N.tables.length) y.tables=N.tables; if(N.req) y.req=reqAdd(x.req,N.req); if(N.name) y.name=N.name; if(N.noTb) y.tables=[]; if(N.reqSet!=null) y.req=N.reqSet; if(N.noPh) y.phone='';
@@ -780,6 +781,7 @@ function showBrief(d0){ const out=screen(); return guard(out,async()=>{ const d=
 let CTX=null, PICK1=null, BACK=null, RET=null;   // RET: 손님 화면에서 일을 마치면 돌아갈 목록
 const seatAsk=s=>{ if(/안\s*정|미정|미배정/.test(s)) return false; const R=/예약(?!금)|손님|팀/.test(s), S=/자리|테이블|좌석|가능|만석|꽉\s*찼|비었|비어|빈\s|(?:할|받을|될)\s*수|예약\s*(?:돼|되|될)/.test(s), k=/룸|인석|방\s/.test(s);
   if(/남았|남아|남은/.test(s)) return S||(k?!/남은\s*(?:룸|방|\d+\s*인석)?\s*(?:예약|손님|팀)/.test(s):!R&&!/몇\s*명|사람/.test(s));
+  if(/(?:자리|테이블|룸|방)\s*(?:을|를|좀)?\s*찾/.test(s)) return true;
   return /만석|꽉\s*찼|비었|비어|빈\s|(?:자리|테이블|좌석)\s*(?:있|몇)|(?:예약|자리)\s*(?:가능|할\s*수|돼|되|될)/.test(s)||(k&&!R&&/있|몇\s*(?:개|곳)/.test(s)); };
 const WORDS=[['아기의자',/(?:아기|유아|애기)\s*의자/,/의자/],['유모차',/유모차/,/유모차/],['휠체어',/휠체어/,/휠체어/],['창가',/창가/,/창가/],['생일',/생일/,/생일/],['케이크',/케이크|케익/,/케이크|케익/],['돌잔치',/돌\s*잔치/,/돌잔치|돌\s/],['상견례',/상견례/,/상견례/],['콜키지',/콜키지/,/콜키지/],['주차',/주차/,/주차/],['10%',/10\s*%|십\s*프로|할인/,/%|할인/],['예약금',/예약금/,/예약금/]];
 const resRe=/예약(?!금)|손님|팀|단체|룸/;
@@ -798,7 +800,7 @@ function resQ(s0){ const t=todayK(), Q={d:'',r:null,meal:'',from:null,to:null,at
   const n=ppl(p.pp); if(/단체/.test(s)&&!n) Q.min=8; if(n){ if(/이상|넘/.test(s)) Q.min=n; else if(/이하|미만|까지/.test(s)) Q.max=n-(/미만/.test(s)?1:0); else Q.n=n; }
   const w=WORDS.find(w=>w[1].test(s)); if(w) Q.w=w[0]; if(/(?:테이블|자리).*(?:안\s*정|미정|없)|미배정/.test(s)) Q.not=true;
   Q.any=!!(Q.r||Q.st||Q.one||Q.from!=null||Q.to!=null||Q.fl.length||Q.seats.length||Q.tb.length||Q.room||Q.min||Q.max||Q.n||Q.w||Q.not||Q.meal);
-  Q.nm=voiceName(s.replace(/(?:\d|[일이삼]|아래|위|윗)\s*층(?:에|은|는)?|마지막|처음|첫|제일|가장|늦은|빠른|이른|큰|많은|오는|오신|왔던|도착한|다녀간|올(?=\s)|온(?=\s)|안(?=\s)|아직|앞으로|이상|이하|미만|넘는|이후|이전|부터|까지|필요한|있는|없는|정한|짜리|인원|목록|리스트|현황|전체|전부|모든/g,' ').replace(/예약.*$/,' ')); if(/^(?:이후|이전|손님|단체|아기|의자|창가|생일|테이블|자리)/.test(Q.nm)) Q.nm=''; return Q; }
+  Q.nm=voiceName(s.replace(/(?:\d|[일이삼]|아래|위|윗)\s*층(?:에|은|는)?|마지막|처음|첫|제일|가장|늦은|빠른|이른|큰|많은|오는|오신|왔던|도착한|다녀간|올(?=\s)|온(?=\s)|안(?=\s)|아직|앞으로|이상|이하|미만|넘는|이후|이전|부터|까지|필요한|있는|없는|정한|짜리|인원|목록|리스트|현황|전체|전부|모든|찾아\S*|찾을\S*|찾고\S*|찾자|찾는|검색\S*|조회\S*|확인\S*|예약자|성함|이름(?:이|은)?(?=\s)/g,' ').replace(/예약.*$/,' ')); if(/^(?:이후|이전|손님|단체|아기|의자|창가|생일|테이블|자리)/.test(Q.nm)) Q.nm=''; return Q; }
 const inFl=(x,fl)=>{ const S=FLOORS.filter(f=>fl.includes(floorNo(f))).flatMap(f=>floorTables(f)); return (x.tables||[]).some(t=>S.some(z=>String(t)===z||String(t).startsWith(z+'-')||z.startsWith(String(t)+'-'))); };
 const isIn=x=>!!(x.done||x.outT), wMatch=(w,x)=>{ const z=WORDS.find(q=>q[0]===w); return !!z&&z[2].test(`${x.req||''} ${x.tnote||''}`); };
 const sumT=L=>`${L.length}팀 · ${L.reduce((a,o)=>a+ppl(o.x.pp),0)}명`, gapT=n=>n<60?`${n}분`:`${Math.floor(n/60)}시간${n%60?' '+n%60+'분':''}`;
@@ -881,6 +883,19 @@ function doWho(s,p,c){ const who=/누구|누군|어떤\s*(?:분|손님)/.test(s)
   if(LASTW.test(s)||LASTC.test(s)){ const out=screen(); return guard(out,async()=>{ const z=(await getCalls()).rows[0]; if(!z) return out(card('최근에 받은 전화가 없어요',para('전화번호나 이름으로 물어봐 주세요.'))); showWho('phone',z.n,`${ago(z.t)} 온 전화`); }); }
   if(!WHOQ.test(s)) return false; const w1=(s.match(/^\s*([가-힣]{2,5}?)(?:\s*(?:손님|님|씨|고객))?(?=\s)/)||[])[1]||'', nm=p.name||(w1&&!NOTNAME.test(w1)&&!/^(?:오늘|내일|모레|어제|우리|이번|지난|저번|예전|단골|손님|방금|아까|노쇼|방문|기록|그|이|저)/.test(w1)?w1:'')||voiceName(s.replace(WHOQ,' ').replace(/손님|고객|언제|마지막으로|얼마나|자주|있어|있나|알려줘|보여줘|이야|야\??$|[?.]/g,' '));
   if(nm) return showWho('name',nm); if(c) return telOf(c.x)?showWho('phone',telOf(c.x)):showWho('name',c.x.name); return false; }
+/* ---- 예약 찾기(2026-12-30 사용자: "예약 찾아줘 했는데 못 찾고 새 예약을 만들려고 하네, 지금은 이름이 변경됐어") ----
+   그 날 같은 이름 → 비슷한 발음(꼭 물어봄) → 다른 날 같은 이름 → 취소된 예약 → 없으면 그 날(말한 시간 앞뒤) 예약을 비슷한 이름 순으로. 어떤 경우에도 새 예약으로 안 넘어감 */
+function doFind(s,p,nm){ const out=screen(), d=p.date||'', T=mins(p.time), tail=(s.match(/(?:뒷|끝)\s*(?:번호|자리)?\s*(?:네\s*자리\s*)?(\d{4})/)||s.match(/번호\s*(\d{4})(?!\d)/)||[])[1]||''; nm=nmz(nm);
+  return guard(out,async()=>{ const A=await range(), live=A.filter(o=>!isCxlAny(o.x)), at=o=>{ const m=mins(o.x.time); return T==null||(m!=null&&Math.min(Math.abs(m%720-T%720),720-Math.abs(m%720-T%720))<=60); }, R=[];
+    const row=o=>{ R.push(o); return `<button class="pk" data-f2="${R.length-1}">${resRow(o.x,o.d).replace(/<a [^>]*>|<\/a>/g,'').replace('</b><span>',`</b><span>${isCxlAny(o.x)?'<i>취소·노쇼로 적힌 예약</i>':''}`)}</button>`; };
+    const show=(h,note,L)=>out(card(h,(note?para(note):'')+L.map(row).join('')),()=>document.querySelectorAll('[data-f2]').forEach(b=>b.onclick=()=>resOne(R[+b.dataset.f2],()=>doFind(s,p,nm))));
+    if(tail){ const L=live.filter(o=>String(o.x.phone||'').replace(/\D/g,'').endsWith(tail)&&(!d||o.d===d)); if(L.length===1) return resOne(L[0],home); return L.length?show(`뒷번호 ${tail} 예약`,'',L.slice(0,20)):out(card('예약을 못 찾았어요',para(`뒷번호가 ${tail}인 예약이 ${d?dLbl(d)+'에':'앞으로 60일 안에'} 없어요.`))); }
+    const same=o=>nmz(o.x.name).includes(nm), on=o=>!d||o.d===d; let L=live.filter(o=>same(o)&&on(o)); if(L.length>1&&T!=null&&L.some(at)) L=L.filter(at);
+    if(L.length===1) return resOne(L[0],home); if(L.length) return show('어느 예약인가요?','',L.slice(0,20));
+    const N=await nearRes(s.replace(/예약.*$/,' ')+' 예약',d), O=live.filter(same), C=A.filter(o=>isCxlAny(o.x)&&same(o)), q=`‘${esc(nm)}’`, dn=d?dLbl(d)+'에 ':'';
+    if(N.length||O.length||C.length) return show(N.length&&N.length+O.length+C.length===1?'이 예약인가요?':'이 중에 있나요?',`${dn}${q} 이름의 예약은 없어요. ${N.length?'발음이 비슷한 예약이에요.':O.length?'다른 날짜에 있어요.':'취소된 예약이 있어요.'}`,[...N,...O.filter(o=>!N.includes(o)),...C].slice(0,20));
+    if(d){ const ds=v=>{ const z=String(v.x.name||'').replace(/[^가-힣]/g,''); return z?nameD(z,nm)/Math.max(z.length,1):9; }; let D=live.filter(o=>o.d===d&&at(o)); if(!D.length) D=live.filter(o=>o.d===d); if(D.length) return show('이 중에 있나요?',`${dn}${q} 이름의 예약이 없어요. 이름이 바뀌었을 수 있어서 그날 예약을 비슷한 이름부터 보여드려요.`,D.sort((a,b)=>ds(a)-ds(b)).slice(0,40)); }
+    const H=await hist('name',nm).catch(()=>[]); out(card('예약을 못 찾았어요',para(`${dn}${q} 이름의 예약이 ${d?'없고, 그날 다른 예약도 없어요.':'앞으로 60일 안에 없어요.<br>날짜를 같이 말하면 그날 예약에서 비슷한 이름을 찾아드려요.'}`)+(H.length?'<div class="btns"><button class="go" id="fH">지난 기록 보기</button></div>':'')),()=>{ if($('#fH')) $('#fH').onclick=()=>showWho('name',nm); }); }); }
 function showBusy(d0){ const out=screen(); return guard(out,async()=>{ const d=d0||todayK(), m={}; (await dayItems(d)).forEach(x=>{ const t=mins(x.time); if(t!=null){ const h=Math.floor(t/60); (m[h]=m[h]||[0,0])[0]++; m[h][1]+=ppl(x.pp); } }); const L=Object.keys(m).map(Number).sort((a,b)=>a-b), top=L.slice().sort((a,b)=>m[b][1]-m[a][1])[0];
     out(card(`${dLbl(d)} 시간별 예약`,L.length?`<div class="when">${hLbl(top*60)}대가 제일 많아요</div>${L.map(h=>`<div class="who"><span>${hLbl(h*60)}대</span><b>${m[h][0]}팀 ${m[h][1]}명</b></div>`).join('')}`:'<div class="when">예약이 없어요</div>')); }); }
 const isAskRoom=L=>L.some(isRoom);
@@ -900,9 +915,9 @@ function doWait(s){ const out=screen(), n=(s.match(/(\d{1,2})\s*명/)||[])[1], n
   return guard(out,async()=>{ const L=(await wlGet()).map((r,i)=>({...r,i})).filter(r=>(r.t||r.p)&&!r.done); out(card('지금 웨이팅',`<div class="when">${L.length?`${L.length}팀 · ${L.reduce((a,r)=>a+ppl(r.p),0)}명`:'기다리는 팀이 없어요'}</div>${L.map(r=>`<div class="who"><span>${r.i+1}번</span><b>${esc(wlLbl(r))}</b></div>`).join('')}`)); }); }
 
 /* ---- 어떤 말인지 고르기 ---- */
-const isAskQ=s=>/몇|얼마|누구|언제|있어|있나|알려|보여|\?$/.test(s);
+const isAskQ=s=>FINDRE.test(s)||/몇|얼마|누구|언제|있어|있나|알려|보여|\?$/.test(s);
 function route(s){ const c=CTX, ret=RET; PICK1=null; RET=null;
-  if(c&&!DR&&!isAskQ(s)&&!voiceName(s)&&/문자|메시지|전화|통화|노쇼|취소|입금|반환|바꿔|바꾸|변경|옮겨|미뤄|당겨|메모|적어|도착|왔|(?:시|분|명|번|룸)(?:으로|로)\s*$/.test(s)){ PICK1=c; RET=ret;   // 손님 화면에서는 이름 없이 말해도 그 손님
+  if(c&&!DR&&!isAskQ(s)&&!voiceName(s.replace(NEWNM,' '))&&/문자|메시지|전화|통화|노쇼|취소|입금|반환|바꿔|바꾸|변경|옮겨|미뤄|당겨|메모|적어|도착|왔|(?:시|분|명|번|룸)(?:으로|로)\s*$/.test(s)){ PICK1=c; RET=ret;   // 손님 화면에서는 이름 없이 말해도 그 손님
     if(!/문자|메시지|노쇼|취소|입금|반환|도착|왔/.test(s)&&!CALLRE.test(s)) return doChange(`${c.x.name} 예약 ${/바꿔|바꾸|변경|옮겨|미뤄|당겨|적어|써|넣어|추가|남겨/.test(s)?s:s+' 바꿔줘'}`); }
   const p=voiceParse(s,todayK()), make=/예약\s*(?:좀\s*)?(?:해|할게|할께|하자|잡아|넣어|받아|추가)|(?:잡아|넣어)\s*(?:줘|주세요)/.test(s);
   if(/급여|월급|시급|일당|매출/.test(s)) return screen()(card('급여와 매출은 말로 답하지 않아요',para('옆에서 볼 수 있어서요. 통합관리에서 확인해 주세요.')));
@@ -926,9 +941,10 @@ function route(s){ const c=CTX, ret=RET; PICK1=null; RET=null;
     if(/도착|왔어|왔다|왔습|오셨|오신\s*거/.test(s)&&!isAskQ(s)&&!(p.time&&p.pp)) return doArrive(s); }
   if(/예약금|입금|반환/.test(s)&&!make&&(isAsk(s)||!(p.time||p.pp))) return showDep(/반환/.test(s));
   if(/최근\s*통화|통화\s*(?:목록|기록|내역)|(?:방금|아까|마지막).*(?:번호|전화|통화)/.test(s)&&(!p.name||p.time||p.pp)) return false;
+  if(FINDRE.test(s)&&!seatAsk(s)&&!/예약금|웨이팅/.test(s)){ if(p.phone) return showWho('phone',p.phone); const Q=resQ(s), nm=Q.nm||(p.name||''); if(/(?:뒷|끝)\s*(?:번호|자리)|번호\s*\d{4}/.test(s)||(nm&&!/^(?:남은|단체|예약|손님)/.test(nm))) return doFind(s,p,nm); return showRes(Q); }
   if(!make&&!p.phone&&(isAsk(s)||/번호|연락처/.test(s)||(resRe.test(s)&&/예약|손님/.test(s)&&!(p.time&&p.pp)&&/이상|이하|이후|이전|까지|안에|이번|요번|다음|주말|마지막|첫|남은|앞으로|단체/.test(s)))){
     if(seatAsk(s)) return ask(s); const Q=resQ(s);
-    if(Q.nm&&!Q.r&&!Q.room&&!Q.min&&!Q.seats.length&&!Q.w&&!Q.meal&&/예약|언제|번호|연락처|몇\s*시|몇\s*명|어디|자리|왔/.test(s)) return pick(s,p.date,o=>resOne(o,home));   // 이름이 들어간 질문이면 그 손님
+    if(Q.nm&&!Q.r&&!Q.room&&!Q.min&&!Q.seats.length&&!Q.w&&!Q.meal&&/예약|언제|번호|연락처|몇\s*시|몇\s*명|어디|자리|왔/.test(s)) return doFind(s,p,Q.nm);   // 이름이 들어간 질문이면 그 손님
     return showRes(Q); }
   return false; }
 
@@ -1010,7 +1026,7 @@ $('#ins').onclick=async()=>{ if(INS){ const e=INS; INS=null; e.prompt(); try{ aw
   else h='<p>크롬이나 엣지에서 열면 설치할 수 있어요.</p>'+L(['주소창 오른쪽 끝의 설치 그림을 눌러요','‘설치’를 누르면 끝이에요']);
   d.innerHTML=`<h2 id="insT">앱으로 설치하기</h2>${h}<button type="button">닫기</button>`; d.querySelector('button').onclick=()=>d.close(); d.onclick=e=>{ if(e.target===d) d.close(); }; (d.showModal(),navUp()); };
 /* ---- 화면 ---- */
-const EX=[['예약 넣기','내일 여섯 시 김철수 여덟 명 룸으로 예약해줘'],['예약 바꾸기','내일 김철수 예약 일곱 시로 바꿔줘'],['취소, 도착','김철수 예약 취소해줘 / 김철수 도착'],['테이블 정하기','23번이랑 28번으로 해줘 / 룸 2번으로 / 테이블은 자동으로'],['메모','내일 여섯 시 김철수 네 명, 메모 예약금 오만 원 / 10프로 / 아기의자 두 개'],['전화번호','일이삼사 오육칠팔 (010은 빼도 돼요) / 방금 온 번호로 해줘'],['단골 알아보기','방금 전화 온 사람 누구야? / 김철수 손님 몇 번 왔어?'],['자리 옮기기','12번 손님 15번으로 옮겨줘 / 12번이랑 15번 바꿔줘'],['예약 보기','남은 예약 알려줘 / 다음 손님 누구야? / 일곱 시 이후 예약 알려줘'],['골라 보기','여섯 명 이상 예약 / 아기 의자 예약 / 이번 주 단체 예약 알려줘'],['남은 자리','토요일 저녁 6인석이랑 룸 몇 개 남았어?'],['예약금','김철수 입금 확인했어'],['웨이팅','웨이팅 네 명 추가 / 웨이팅 입장'],['손님에게 문자','여섯 시 김철수 손님한테 문자 보낼게 / 이영희한테 창가로 준비했다고 문자 보내줘'],['손님에게 전화','여섯 시 김철수 손님한테 전화할게 / 방금 온 번호로 전화할게'],['근무','일요일에 누구 쉬어?']];
+const EX=[['예약 넣기','내일 여섯 시 김철수 여덟 명 룸으로 예약해줘'],['예약 바꾸기','내일 김철수 예약 일곱 시로 바꿔줘 / 김철수 예약 이름을 김철우로 바꿔줘'],['취소, 도착','김철수 예약 취소해줘 / 김철수 도착'],['테이블 정하기','23번이랑 28번으로 해줘 / 룸 2번으로 / 테이블은 자동으로'],['메모','내일 여섯 시 김철수 네 명, 메모 예약금 오만 원 / 10프로 / 아기의자 두 개'],['전화번호','일이삼사 오육칠팔 (010은 빼도 돼요) / 방금 온 번호로 해줘'],['단골 알아보기','방금 전화 온 사람 누구야? / 김철수 손님 몇 번 왔어?'],['자리 옮기기','12번 손님 15번으로 옮겨줘 / 12번이랑 15번 바꿔줘'],['예약 찾기','1월 3일 김철수 예약 찾아줘 / 뒷번호 1234 예약 찾아줘'],['예약 보기','남은 예약 알려줘 / 다음 손님 누구야? / 일곱 시 이후 예약 알려줘'],['골라 보기','여섯 명 이상 예약 / 아기 의자 예약 / 이번 주 단체 예약 알려줘'],['남은 자리','토요일 저녁 6인석이랑 룸 몇 개 남았어?'],['예약금','김철수 입금 확인했어'],['웨이팅','웨이팅 네 명 추가 / 웨이팅 입장'],['손님에게 문자','여섯 시 김철수 손님한테 문자 보낼게 / 이영희한테 창가로 준비했다고 문자 보내줘'],['손님에게 전화','여섯 시 김철수 손님한테 전화할게 / 방금 온 번호로 전화할게'],['근무','일요일에 누구 쉬어?']];
 const QUICK=[['오늘 브리핑','오늘 브리핑'],['남은 자리','오늘 남은 자리 몇 개야?'],['안 온 손님','안 온 손님 누구야?'],['웨이팅','웨이팅 몇 팀이야?'],['예약금','예약금 입금 대기 알려줘'],['오늘 휴무','오늘 누구 쉬어?']];
 let DR=null, SAID='', EDIT=false, SEQ=0, REC=null, BUSY=false, STOPL=null;
 const MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>';
@@ -1133,7 +1149,8 @@ async function pickTable(ed){ const E=ed&&ed.r?ed:null, r=E?E.r:DR; if(!r.date||
 // 남은 자리 기준은 예약관리와 같음: 앞뒤 2시간(WIN) 안에 예약이 있으면 찬 자리, 룸은 전체가 비어야 빈 룸, 인석은 배치 수정에서 정한 인원(없으면 본점 기본 큰 자리)
 const WIN=120;
 const natT=(a,b)=>String(a).localeCompare(String(b),'en',{numeric:true});
-const isAsk=s=>!/예약\s*(?:좀\s*)?(?:해|할게|할께|하자|잡아|넣어|받아|추가)|(?:잡아|넣어)\s*(?:줘|주세요)/.test(s)&&/몇|남았|남아|남은|비었|비어|빈\s*(?:자리|테이블|방|룸|데)|얼마나|누구|언제|알려|보여|있어(?:요)?$|있나(?:요)?$|있니$|있어\?|있나\?|있지\??$|있을까|\?$/.test(s);
+const FINDRE=/찾아|찾을|찾고|찾자|찾는|검색|조회|예약\s*(?:을|를|좀)?\s*(?:확인(?!\s*(?:문자|필))|봐|볼래|볼게|보자)/;   // '찾아줘'는 절대 새 예약으로 안 넘어감(2026-12-30 사용자)
+const isAsk=s=>FINDRE.test(s)||!/예약\s*(?:좀\s*)?(?:해|할게|할께|하자|잡아|넣어|받아|추가)|(?:잡아|넣어)\s*(?:줘|주세요)/.test(s)&&/몇|남았|남아|남은|비었|비어|빈\s*(?:자리|테이블|방|룸|데)|얼마나|누구|언제|알려|보여|있어(?:요)?$|있나(?:요)?$|있니$|있어\?|있나\?|있지\??$|있을까|\?$/.test(s);
 let LAY={};   // 매장별 배치(5분 기억)
 async function loadLay(){ const c=LAY[SID]; if(c&&Date.now()-c.at<300000) return use(c);
   const r=await fx(`/rest/v1/sch_items?store_id=eq.${SID}&kind=eq.cfg&id=eq.tables&deleted=eq.false&select=data`); if(!r.ok) throw new Error('HTTP '+r.status);
