@@ -32,7 +32,9 @@ async def handler(r):
   if '/sch_items' in u:
     if m=='POST': b=json.loads(r.request.post_data); CFG[b['id']]=b['data']; WR.append(b['id']); return await J({},201)
     if 'kind.in.' in u: return await J(ITEMS)
+    if 'id=in.(calls' in u: return await J([{'id':k,'data':CFG[k]} for k in ('calls','callhook') if k in CFG])
     k=re.search(r'&id=eq\.(\w+)',u); return await J([{'data':CFG[k[1]]}] if k and k[1] in CFG else [])
+  if '/rpc/call_in' in u: return await J('no',200 if CFG.get('_rpc') else 404)
   await J([])
 SR="""window.SpeechRecognition=class{start(){ window.__rec=this; if(window.__err) setTimeout(()=>{this.onerror({error:window.__err});this.onend()},20); else setTimeout(()=>{ this.onresult({results:[[{transcript:window.__say}]]}); setTimeout(()=>this.onend(),700)},50); } stop(){ this.onend&&this.onend(); }};"""
 async def main():
@@ -57,7 +59,7 @@ async def main():
     await pg.wait_for_timeout(300); chk('첫 화면: 앞으로 올 손님','3팀' in await TX() and '22명' in await TX(),await TX()); await shot('v0')
     # 1) 말로 넣기 → 이어 말하기 → 저장 → 되돌리기
     await pg.evaluate("__say='내일 여섯 시 강호동 여덟 명 룸으로 예약해줘'"); await pg.click('#mic'); await pg.wait_for_timeout(100); chk('듣는 중 글자', '강호동' in await pg.inner_text("#hp")); await shot('v9'); await pg.wait_for_timeout(1000)
-    x=await TX(); chk('음성→확인 화면', '강호동' in x and '오후 6시' in x and '1월 6일' in x and '8명' in x and not WR, x); chk('빈 룸 안내','빈 룸' in x,x); await shot('v1')
+    x=await TX(); chk('음성→확인 화면', '강호동' in x and '오후 6시' in x and '1월 6일' in x and '8명' in x and not WR, x); chk('룸 부탁+8명 → 빈 룸 자동','룸1' in x and '자동' in x,x); await shot('v1')
     x=await tell('일곱 시로 바꿔줘 공일공 삼삼삼삼 사사사사'); chk('이어 말하면 그 칸만', '오후 7시' in x and '010-3333-4444' in x and '강호동' in x, x)
     x=await tell('룸 몇 개 남았어?'); chk('넣는 중에 질문해도', '남은 자리' in x and '하던 예약' in x, x); await pg.click('#bk'); chk('하던 예약 유지','강호동' in await TX())
     FAIL['conflict']=1; x=await tell('저장해줘',900); chk('말로 저장·겹치면 다시', '저장했어요' in x and len(live(M,'강호동'))==1 and live(M,'끼어든손님') and live(M,'강호동')[0]['time']=='19:00', x); await shot('v2')
@@ -105,6 +107,31 @@ async def main():
     pg=await page(SR+"window.__err='not-allowed';"); await pg.click('#mic'); await pg.wait_for_timeout(200); chk('마이크 거절 안내','키보드' in await pg.inner_text('#toast') and await pg.evaluate("document.activeElement.id")=='tx')
     pg=await page("delete window.webkitSpeechRecognition; delete window.SpeechRecognition;"); await pg.click('#mic'); await pg.wait_for_timeout(100); chk('음성 없는 폰','키보드의 마이크' in await pg.inner_text('#toast'))
     pg=await page(login=False); chk('로그인 칸',await pg.locator('#lgF').count()==1 and not pg.errs)
+    # 7) 테이블: 지정·자동
+    reset(); pg=await page()
+    TBV=lambda: pg.inner_text('#tbv')
+    await tell('내일 여섯 시 박지민 네 명 창가 말고'); 
+    await tell('처음부터'); await tell('모레 여섯 시 박지민 네 명'); chk('안 말하면 자동(본점 순서 12번)','12번' in await TBV() and '자동' in await TBV(),await TBV())
+    await tell('테이블은 23번이랑 28번'); chk('두 개 다 지정','23, 28번'.replace(', ','번, ') in await TBV() and '직접' in await TBV(),await TBV()); await shot('v12')
+    await tell('저장해줘',600); chk('두 테이블 저장',live('2027-01-07','박지민')[0]['tables']==['23','28'],DB.get('2027-01-07'))
+    await tell('모레 여섯 시 최민수 네 명 23번'); x=await TX(); chk('겹치면 알려줌','박지민' in x and '예약이 있어요' in x,x); await tell('테이블은 자동으로'); chk('다시 자동','12번' in await TBV(),await TBV())
+    DB['2027-01-07']['data']['items'].append(I('q1','먼저온','18:00','2',['12'])); DB['2027-01-07']['rev']+=1; await tell('저장해줘',600); chk('저장 순간 12번이 찼으면 다음 자리',live('2027-01-07','최민수')[0]['tables']==['13'],live('2027-01-07','최민수'))
+    await tell('모레 여섯 시 나단체 열두 명'); chk('9명부터 비움','직접 정해요' in await TBV(),await TBV()); await tell('저장',500); chk('비운 채 저장',live('2027-01-07','나단체')[0]['tables']==[])
+    await tell('모레 여섯 시 이수근 여섯 명 6인석으로'); chk('6인석 자동','6번' in await TBV(),await TBV())
+    await tell('룸 2번으로 바꿔줘'); chk('룸 번호로 지정','룸2' in await TBV(),await TBV()); await tell('저장',500); chk('룸 전체 저장',live('2027-01-07','이수근')[0]['tables']==['R2-1','R2-2'],live('2027-01-07','이수근'))
+    await tell('모레 여섯 시 홍길동 네 명'); await pg.click('#tb'); await pg.wait_for_selector('#tbD[open]'); chk('찬 자리 못 누름',await pg.locator('#tbD button.bz:has-text("박지민")').first.is_disabled()); await pg.wait_for_timeout(200); await shot('v13')
+    await pg.click('#tbD button[aria-pressed=true]'); await pg.locator('#tbD .tg button').filter(has_text='17').first.click(); await pg.click('#tbO'); await pg.wait_for_timeout(200); chk('눌러서 지정','17번' in await TBV() and '직접' in await TBV(),await TBV())
+    await pg.click('#tb'); await pg.click('#tbA'); await pg.wait_for_timeout(200); chk('자동으로 버튼','자동' in await TBV()); await tell('테이블은 나중에'); chk('나중에','나중에' in await TBV()); await pg.click('#hm')
+    x=await tell('내일 김철수 예약 23번이랑 28번으로 옮겨줘'); chk('있는 예약 테이블 변경','23번, 28번' in x,x); await pg.click('#yes'); await pg.wait_for_timeout(300); chk('변경 저장',find(M,'g')['tables']==['23','28'])
+    DB[M]['data']['items'].append(I('q2','딴손님','20:00','4',['23'])); DB[M]['rev']+=1; await pg.reload(); await pg.wait_for_selector('.qk')
+    x=await tell('내일 김철수 예약 여덟 시로 바꿔줘'); chk('옮긴 시간에 차 있으면 다시 고름','테이블' in x and '23번, 28번' in x.split('바꿀까요')[1] and '→' in x,x); await pg.click('#yes'); await pg.wait_for_timeout(300); chk('겹치지 않게 저장','23' not in find(M,'g')['tables'] and find(M,'g')['tables'],find(M,'g'))
+    # 8) 전화번호 8자리·최근 통화
+    await pg.reload(); await pg.wait_for_selector('.qk'); await tell('모레 일곱 시 한가인 두 명 12345678'); chk('8자리 → 010','010-1234-5678' in await TX()); await tell('구구구구 일이삼사야'); chk('한글 숫자 8자리','010-9999-1234' in await TX(),await TX())
+    await pg.click('#ph'); await pg.wait_for_selector('#clS'); chk('연결 전 안내','연결하기' in await pg.inner_text('#clD')); await pg.click('#clS'); await pg.wait_for_timeout(300); chk('서버 준비 전','SQL' in await pg.inner_text('#clD') and 'callhook' not in CFG)
+    await pg.click('#clX'); CFG['_rpc']={}; CFG['_rpc']['x']=1; await pg.click('#ph'); await pg.click('#clS'); await pg.wait_for_timeout(400); x=await pg.inner_text('#clD'); chk('연결 주소·비밀 값',len(CFG['callhook']['k'])==36 and CFG['callhook']['k'] in x and '{call_number}' in x and '/rpc/call_in' in x,x); await shot('v14'); await pg.click('#clX')
+    now=int(__import__('datetime').datetime.fromisoformat('2027-01-05T17:30:00+09:00').timestamp()*1000); CFG['calls']={'rows':[{'n':'01077778888','t':now-120000},{'n':'01011112222','t':now-3600000},{'n':'0531234567','t':now-90000000}]}
+    await pg.click('#ph'); await pg.wait_for_selector('.cr'); x=await pg.inner_text('#clD'); chk('통화 목록','010-7777-8888' in x and '2분 전' in x and '이영희' in x and '어제' in x,x); await pg.wait_for_timeout(200); await shot('v15'); await pg.click('[data-c="1"]'); await pg.wait_for_timeout(200); chk('고르면 번호 들어감, 예약 내용 그대로','010-1111-2222' in await TX() and '한가인' in await TX())
+    await tell('방금 온 번호로 해줘'); chk('말로 방금 온 번호','010-7777-8888' in await TX(),await TX()); await pg.click('#hm'); await pg.click('#cl'); await pg.click('[data-c="0"]'); await pg.wait_for_timeout(200); chk('첫 화면에서 통화로 시작','010-7777-8888' in await TX() and '날짜가 빠졌어요' in await TX()); chk('오류 없음 2',not pg.errs,pg.errs)
     # 6) 앱 설치 버튼
     async def ins(ua,ini=''):
       ctx=await b.new_context(service_workers='block',viewport={'width':390,'height':844},is_mobile=True,has_touch=True,user_agent=ua,device_scale_factor=2); q=await ctx.new_page(); await ctx.route('**/*',handler); await q.add_init_script(ini) if ini else None; await q.goto('http://localhost:8765/voice.html'); await q.wait_for_selector('#lgF'); return q

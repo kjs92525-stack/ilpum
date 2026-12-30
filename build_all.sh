@@ -23,7 +23,7 @@ for src,dst in [('src/reserve/reserve.html','dist/reserve.html'),('src/order/ord
         r=open('src/reserve/reserve.html',encoding='utf-8').read(); f=r.index('function fmtPhone('); g=r.index('\n}\n',f)+3; a=r.index('function parseResText('); b=r.index('// 빈 테이블 추천',a)
         s=s.replace('/*PARSECORE*/',r[f:g]+'\n'+r[a:b])
     if '/*LAYOUTCORE*/' in s:   # 가게 비서: 예약관리의 테이블 배치·큰 자리 기준을 그대로
-        r=open('src/reserve/reserve.html',encoding='utf-8').read(); s=s.replace('/*LAYOUTCORE*/',r[r.index('const R = (a,b)=>'):r.index('// "33 34" → 33,34번')]+r[r.index('const BIG6={'):r.index('function freeBig(')])
+        r=open('src/reserve/reserve.html',encoding='utf-8').read(); s=s.replace('/*LAYOUTCORE*/',r[r.index('const R = (a,b)=>'):r.index('function tablesInput(')]+r[r.index('const AUTO_MAX='):r.index('function normTime(')]+r[r.index('const BIG6={'):r.index('function freeBig(')])
     if '/*TALKCORE*/' in s:   # 가게 비서: 전화예약의 말 해석(이름·'22일'·고쳐 말하기)을 그대로 가져옴
         c=open('src/callin/callin.html',encoding='utf-8').read(); s=s.replace('/*TALKCORE*/',c[c.index('/* ---- 통화 내용 보정 ---- */'):c.index('/* ---- 화면 ---- */')])
     if '/*LOGINCORE*/' in s: s=s.replace('/*LOGINCORE*/',open('src/deposit/login-core.js',encoding='utf-8').read())   # 폰 앱 안에서 바로 로그인
