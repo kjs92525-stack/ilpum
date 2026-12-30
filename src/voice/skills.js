@@ -1,7 +1,7 @@
 /* ================= 비서가 할 수 있는 일 (2026-12-30 사용자: "비서로 할 수 있는 모든 기능 넣어줘") =================
    보기: 남은 자리·예약 수·예약 찾기·안 온 손님·예약금·출근/휴무·웨이팅·브리핑
    바꾸기: 예약 넣기·시간/인원/날짜/테이블 변경·메모·취소·노쇼·도착·입금확인·반환완료·웨이팅 추가/입장
-   예약을 바꾸는 말은 '바꿀 내용'을 보여 주고 눌러야 저장(도착·웨이팅은 바로 하고 되돌리기). 급여·매출은 말로 답하지 않음(옆에서 들을 수 있음), 휴무 바꾸기·문자 보내기는 안 함 */
+   예약을 바꾸는 말은 '바꿀 내용'을 보여 주고 눌러야 저장(도착·웨이팅은 바로 하고 되돌리기). 급여·매출은 말로 답하지 않음(옆에서 들을 수 있음), 휴무 바꾸기는 안 함. 손님 문자는 내용을 보고 눌러야만 나감 */
 const isCxlAny=x=>!x.deleted&&(/취소|노쇼/.test(x.tnote||'')||/노쇼|취소(?!\s*(불가|시|하면|하실|할\s*경우|규정|수수료|안내))/.test(x.req||''));
 /*DEPCORE*/
 const SCH=(()=>{ /*SCHCORE*/
@@ -13,7 +13,7 @@ const tbl=x=>{ const t=x.tables||[]; if(!t.length) return '테이블 미정'; re
 const resRow=(x,d)=>`<div class="rs"><b>${esc(x.time)}</b><span>${d?`<i>${dLbl(d)}</i>`:''}${esc(x.name)} ${esc(x.pp)}명${x.done?' · 도착':''}${x.phone?` <a href="tel:${esc(String(x.phone).replace(/\D/g,''))}">${esc(x.phone)}</a>`:''}${x.req?`<em>${esc(x.req)}</em>`:''}</span><small>${esc(tbl(x))}</small></div>`;
 const byTime=(a,b)=>(mins(a.time)??0)-(mins(b.time)??0);
 // 화면에 답 보여 주기: 늦게 온 옛 답이 새 답을 덮지 않게 번호(SEQ) 확인
-function screen(){ PEND=null; const my=++SEQ, said=SAID; return (h,on)=>{ if(my!==SEQ) return false; main(`<p class="said">“${esc(said)}”</p>${h}<button class="again" id="bk">${DR?'하던 예약으로 돌아가기':'처음으로'}</button>`); foot(); $('#bk').onclick=()=>DR?draw():home(); if(on) on(); return true; }; }
+function screen(){ PEND=null; MSG=null; const my=++SEQ, said=SAID; return (h,on)=>{ if(my!==SEQ) return false; main(`<p class="said">“${esc(said)}”</p>${h}<button class="again" id="bk">${DR?'하던 예약으로 돌아가기':'처음으로'}</button>`); foot(); $('#bk').onclick=()=>DR?draw():home(); if(on) on(); return true; }; }
 async function guard(out,fn){ out('<p class="tip">찾아보는 중…</p>'); try{ await fn(); }catch(e){ if(e.auth) return needLogin(); out(card('불러오지 못했어요',para('인터넷을 확인하고 다시 말해 주세요.'))); } }
 
 /* ---- 앞으로 60일 예약(이름 찾기·예약금용, 2분 기억) ---- */
@@ -33,12 +33,61 @@ function doneCard(title,body,undo){ const out=screen(); out(card(title,body+(und
 const errT=e=>/fetch|HTTP/i.test(e.message||'')?'인터넷 연결을 확인해 주세요':e.message||'저장하지 못했어요';
 async function run1(btn,fn){ if(BUSY) return; BUSY=true; const t=btn&&btn.textContent; if(btn){ btn.disabled=true; btn.textContent='저장 중…'; } try{ await fn(); BUSY=false; }catch(e){ BUSY=false; if(btn&&btn.isConnected){ btn.disabled=false; btn.textContent=t; } if(e.auth) return needLogin(); if(btn) toast(errT(e)); else screen()(card('못 했어요',para(esc(errT(e))))); } }
 // 바꿀 예약 고르기 → 하나면 바로, 여러 개면 목록에서
-async function pick(s,d,then,empty){ const out=screen(); await guard(out,async()=>{ const L=await findRes(s,d);
+async function pick(s,d,then,empty,narrow){ const out=screen(); await guard(out,async()=>{ let L=await findRes(s,d); if(narrow) L=await narrow(L);
     if(!L.length){ const n=voiceName(s); return out(card('예약을 못 찾았어요',para(`${n?`${esc(n)}님 예약이 `:'말한 이름의 예약이 '}${d?dLbl(d)+'에':'앞으로 60일 안에'} 없어요.<br>${esc(empty||'예약에 적힌 이름과 날짜를 같이 말해 주세요.')}`))); }
     if(L.length===1) return then(L[0]);
     out(card('어느 예약인가요?',L.slice(0,10).map((o,i)=>`<button class="pk" data-p="${i}">${resRow(o.x,o.d)}</button>`).join('')),()=>document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>then(L[+b.dataset.p]))); }); }
 const one=(d,x)=>`<div class="when">${esc(x.name)} ${esc(x.pp)}명</div><div class="pp">${dLbl(d)} ${tLbl(x.time||'0:00')} · ${esc(tbl(x))}${x.req?'<br>'+esc(x.req):''}</div>`;
 function confirmCard(title,body,label,fn,warn){ const out=screen(); out(card(title,body+`${warn?`<div class="note warn">${warn}</div>`:''}<div class="btns"><button id="no">그만두기</button><button class="go" id="yes">${label}</button></div>`),()=>{ PEND=()=>run1($('#yes'),fn); $('#yes').onclick=()=>PEND&&PEND(); $('#no').onclick=home; }); }
+let MSG=null;    // 쓰고 있는 손님 문자
+/* ---- 손님에게 문자(2026-12-30 사용자: "특정 예약된 손님한테 메시지 보내는 건?") ----
+   (같은 날 사용자: 몇 시 누구 손님한테 문자 보낼게 하면 그 번호로 문자 보내는 창을 띄워줘, 내용도 말로, 보내기는 내가) → 쓰는 폰의 문자 앱을 번호·내용 채워 엶(sms:), 전송은 사람이.
+   가게 번호로 보내려면 작은 버튼: 예약금·미도착 앱과 같은 길(cfg sms.hook → 가게 폰 MacroDroid) */
+const smsHref=(n,m)=>`sms:${n}${/iPhone|iPad|Mac OS/.test(navigator.userAgent)?'&':'?'}body=${encodeURIComponent(m)}`;
+const SMS_OK=`안녕하세요 일품집입니다
+
+{이름}님 예약 안내드립니다.
+{날짜} ({요일}) {시간} / {인원}명
+
+변경이나 취소는 미리 연락 주세요. 감사합니다.`;
+const telOf=x=>{ const n=String((x&&x.phone)||'').replace(/\D/g,''); return /^0\d{8,10}$/.test(n)?n:''; };
+// 들은 말 → 손님에게 하는 말: "준비했다고" → "준비했습니다", "된다고" → "됩니다", "늦지 않게 오시라고" → "늦지 않게 와 주세요"
+function polite(b){ b=String(b||'').trim().replace(/[.\s]+$/,''); const jong=c=>{ const n=c.charCodeAt(0)-0xAC00; return n>=0&&n<11172?n%28:-1; };
+  if(/냐고$/.test(b)) return b.replace(/냐고$/,'나요?'); if(/(?:오시|오)라고$/.test(b)) return b.replace(/(?:오시|오)라고$/,'와 주세요.'); if(/[가-힣]\s*달라고$/.test(b)) return b.replace(/\s*달라고$/,' 주세요.'); if(/(?:이라고|라고)$/.test(b)) return b.replace(/(?:이라고|라고)$/,'')+(/이라고$/.test(b)?'입니다.':'');
+  if(/는다고$/.test(b)) return b.replace(/는다고$/,'습니다.'); const m=b.match(/([가-힣])다고$/); if(m){ const h=b.slice(0,-3), j=jong(m[1]), c=m[1].charCodeAt(0); return h+(j===4?String.fromCharCode(c+13)+'니다.':j===0?String.fromCharCode(c+17)+'니다.':m[1]+'습니다.'); }
+  return b&&!/[?!.]$/.test(b)?b+'.':b; }
+// 말에서 문자 내용만. 정해진 문구(확인·예약금·계좌 …)를 부탁한 말이면 빈 값
+const TO=/^.*?(?:한테|에게|님께|께)\s*/;
+function msgBody(s){ let b=String(s).replace(TO,''), tail=(b.match(/(?:보낼게요?|보낼께요?|보내\s*줘요?|보내\s*주세요)[\s,.]+(.+)$/)||[])[1]||''; b=b.replace(/\s*(?:좀\s*)?(?:보내|보낼|전송|전해|넣어)(?!\s*(?:드|주시|신)).*$/,''); if(tail&&!b.replace(/문자|메시지|메세지|를|로|\s/g,'')) b=tail; b=b.replace(/(?:문자|메시지|메세지)\s*(?:를|로|도|좀|하나)?(?=\s|$)/g,' ').replace(/\s+/g,' ').trim(); if(/^(?:보내|보낼|전송)/.test(b)) b='';
+  const left=b.replace(/예약금|예약|확정|입금|계좌|반환|확인|안내|취소|미도착|노쇼|요청|알림|문구|해?\s*달라고|하라고|하는|부탁|용|\s/g,''); return left.length<2?'':polite(b); }
+const msgWrap=(x,b)=>`안녕하세요 일품집입니다\n\n${x.name}님, ${b}`;
+function msgKinds(o){ const x=o.x, m=mins(x.time), L=[['ok','예약 확인',SMS_OK]]; if(depNeed(x)) L.unshift(['dep','예약금 안내']); if(depBack(x)) L.unshift(['back','반환 계좌']); if(o.d===todayK()&&!x.done&&m!=null&&m<nowMin()) L.unshift(['late','안 오신 손님']); L.push(['free','직접 쓰기']); return L; }
+const MSGAT={dep:'sms',back:'sms2',late:'sms3',ok:'sms4',free:'sms4'};
+async function compose(o,s){ const out=screen(), sid=SID, x=o.x; await guard(out,async()=>{
+    if(!telOf(x)) return out(card('전화번호가 없는 예약이에요',one(o.d,x)+para(`이렇게 말해서 먼저 번호를 넣어 주세요.<br>“${esc(x.name)} 예약 번호 010-0000-0000으로 바꿔줘”`)));
+    SMSCFG=null; const c=await smsCfg(); if(SID!==sid) return;   // 매장마다 보내는 폰이 달라서 늘 새로 읽음
+    const K=msgKinds(o), body=s?msgBody(s):''; const has=k=>K.some(z=>z[0]===k); let k=body?'free':/반환/.test(s)&&has('back')?'back':/예약금|입금|계좌/.test(s)&&has('dep')?'dep':/안\s*(?:왔|온|오)|미도착|노쇼/.test(s)&&has('late')?'late':'ok';
+    const text=k=>k==='free'?msgWrap(x,body):smsFill(k==='dep'?c.tpl:k==='back'?c.tpl2:k==='late'?c.tpl3:SMS_OK,x,o.d).trim();
+    const last=Math.max(0,...['sms','sms2','sms3','sms4'].map(z=>+x[z]||0));
+    const ok=out(card(`${esc(x.name)}님께 보낼 문자`,`<div class="pp">${esc(x.phone)}<br>${dLbl(o.d)} ${tLbl(x.time||'0:00')}, ${esc(x.pp)}명</div><div class="mc mt">${K.map(z=>`<button data-k2="${z[0]}" aria-pressed="${z[0]===k}">${z[1]}</button>`).join('')}</div><textarea id="msgT" aria-label="보낼 문자 내용">${esc(text(k))}</textarea>${last?`<div class="note warn">이 손님께 ${esc(smsAt(last))}에 문자를 보냈어요.</div>`:''}<div class="btns"><button id="no">그만두기</button><a class="go" id="msgA" href="#">문자 창 열기</a></div>${c.hook?'<button class="again" id="msgGo">가게 폰 번호로 바로 보내기</button>':''}<p class="tip">마이크를 누르고 말하면 내용이 그 말로 바뀌어요.</p>`));
+    if(!ok) return; MSG={x}; foot(); $('#no').onclick=home;
+    document.querySelectorAll('[data-k2]').forEach(b=>b.onclick=()=>{ k=b.dataset.k2; document.querySelectorAll('[data-k2]').forEach(z=>z.setAttribute('aria-pressed',z===b)); $('#msgT').value=text(k); if(k==='free') $('#msgT').focus(); });
+    $('#msgA').onclick=e=>{ const m=$('#msgT').value.trim(); if(!m){ e.preventDefault(); return toast('문자 내용을 써 주세요'); } e.currentTarget.href=smsHref(telOf(x),m); };
+    if($('#msgGo')) $('#msgGo').onclick=e=>{ const msg=$('#msgT').value.trim(); if(msg.replace(/^안녕하세요 일품집입니다\s*/,'').replace(x.name+'님,','').trim().length<2) return toast('문자 내용을 써 주세요');
+      run1(e.target,async()=>{ if(SID!==sid) throw new Error('매장이 바뀌었어요. 처음부터 다시 해 주세요');
+        try{ await fetch(c.hook+(c.hook.includes('?')?'&':'?')+'phone='+encodeURIComponent(telOf(x))+'&msg='+encodeURIComponent(msg),{mode:'no-cors',cache:'no-store'}); }catch(_){ throw new Error('가게 폰에 전하지 못했어요. 인터넷을 확인해 주세요'); }
+        let rec=true; try{ await mutate(o.d,x.id,y=>{ y[MSGAT[k]]=Date.now(); }); }catch(_){ rec=false; }
+        screen()(card('가게 폰으로 보냈어요',`<div class="when">${esc(x.name)}님</div><div class="msgV">${esc(msg)}</div>`+para(`가게 폰 화면이 켜져 있어야 문자가 나가요.${rec?'':'<br>보낸 시각은 예약에 못 적었어요.'}`))); }); }; }); }
+// "여섯 시 김철수 손님한테 …": 받는 사람은 '한테' 앞에서만 찾음(내용 속 시간·이름과 안 섞이게). 이름 없이 시간만 말하면 그 시간 예약
+function toWho(who,then,tip){ const p=voiceParse(who,todayK()), T=mins(p.time), same=o=>{ const v=mins(o.x.time); return v!=null&&v%720===T%720; };
+  return pick(who,p.date,then,tip,async L=>{ if(T==null) return L; const M=L.filter(same); if(M.length) return M; if(L.length||voiceName(who)) return L; const d=p.date||todayK(); return (await range()).filter(o=>o.d===d&&!isCxlAny(o.x)&&same(o)); }); }
+function doMsg(s){ const m=s.match(TO); return toWho(m?m[0]:s,o=>compose(o,SAID),'예약에 적힌 이름이나 시간으로 말해 주세요. 문자는 한 분씩 보낼 수 있어요.'); }
+// 전화(2026-12-30 사용자: "전화할게 하면 전화창 띄워주고"): 번호가 채워진 전화 걸기 창(tel:). 거는 건 사람이
+const CALLRE=/(?:전화|통화)\s*(?:를|좀|한\s*통)?\s*(?:할게|할께|할래|하자|해\s*줘|해\s*주세요|해\s*볼게|해야|걸어|걸게|걸께|걸래|연결|창)/;
+const callCard=(n,h,o)=>{ screen()(card('전화를 걸까요?',`${h}<div class="btns">${o?'<button id="toM">문자 쓰기</button>':''}<a class="go" id="telA" href="tel:${n}">전화 창 열기</a></div>`),()=>{ if(o) $('#toM').onclick=()=>compose(o,''); }); };
+function doCall(s){ const num=(voiceParse(s,todayK()).phone||'').replace(/\D/g,''); if(num) return callCard(num,`<div class="when">${esc(fmtPhone(num))}</div>`);
+  if(LASTC.test(s.replace(CALLRE,' '))){ const out=screen(); return guard(out,async()=>{ const c=await getCalls(); if(!c.rows.length) return out(card('최근에 받은 전화가 없어요',para('이름이나 시간으로 말해 주세요.'))); const z=c.rows[0]; callCard(z.n,`<div class="when">${esc(fmtPhone(z.n))}</div><div class="pp">${ago(z.t)} 온 전화</div>`); }); }
+  return toWho(s.replace(CALLRE,' 전화 ').replace(/전화.*$/,'').replace(TO,m=>m),o=>{ const n=telOf(o.x); if(!n) return screen()(card('전화번호가 없는 예약이에요',one(o.d,o.x))); callCard(n,one(o.d,o.x)+`<div class="when" style="margin-top:8px">${esc(o.x.phone)}</div>`,o); },'예약에 적힌 이름이나 시간으로 말해 주세요.'); }
 let PEND=null;   // 확인을 기다리는 일 — "응", "저장해줘"라고 말해도 됨
 
 function doCancel(s,d){ const no=/노쇼/.test(s); return pick(s.replace(/예약|취소|노쇼/g,' '),d,o=>confirmCard(no?'노쇼로 적을까요?':'이 예약을 취소할까요?',one(o.d,o.x),no?'노쇼로 적기':'예약 취소',async()=>{ const r=await mutate(o.d,o.x.id,y=>{ y.tnote=((y.tnote||'').trim()+(no?' 노쇼':' 전화 취소')).trim(); }); doneCard(no?'노쇼로 적었어요':'예약을 취소했어요',one(o.d,r.after),r.undo); },depBack(o.x)?'예약금을 받은 예약이에요. 반환할지 확인해 주세요.':'')); }
@@ -119,13 +168,14 @@ function doWait(s){ const out=screen(), n=(s.match(/(\d{1,2})\s*명/)||[])[1], n
 const isAskQ=s=>/몇|얼마|누구|언제|있어|있나|알려|보여|\?$/.test(s);
 function route(s){ const p=voiceParse(s,todayK()), make=/예약\s*(?:좀\s*)?(?:해|할게|할께|하자|잡아|넣어|받아|추가)|(?:잡아|넣어)\s*(?:줘|주세요)/.test(s);
   if(/급여|월급|시급|일당|매출/.test(s)) return screen()(card('급여와 매출은 말로 답하지 않아요',para('옆에서 볼 수 있어서요. 통합관리에서 확인해 주세요.')));
+  if(/문자|메시지|메세지/.test(s)&&/보내|보낼|전송|전해|넣어/.test(s)&&!/보내\s*(?:도|면)\s*(?:돼|되)/.test(s)) return doMsg(s);
+  if(CALLRE.test(s)&&!(p.time&&p.pp)) return doCall(s);
   if(/(?:제일|가장|언제|몇\s*시).*(?:바빠|바쁘|바쁜|몰려)/.test(s)) return showBusy(p.date);
   if(/웨이팅|웨이링|대기\s*(?:손님|팀|\d|추가|올려|몇|있)/.test(s)&&!/입금\s*대기|예약금/.test(s)) return doWait(s);
   if(/브리핑|요약|정리해\s*(?:줘|봐)|상황\s*(?:알려|어때)/.test(s)) return showBrief(p.date);
   if(/안\s*(?:온|왔|오신|오셨)|미도착|아직\s*안/.test(s)) return showLate();
   if(/쉬(?:는|어|지|나|냐|게|라|고)|휴무|출근|근무|일해|월차|반차|(?:주방|홀|직원|알바)\s*(?:에|은|는|이)?\s*(?:몇|누구)/.test(s)&&!make) return showStaff(s,p.date);
   if(DR&&!(isAsk(s))) return false;   // 예약을 넣는 중이면 나머지는 그 예약을 고치는 말
-  if(/문자/.test(s)&&/보내/.test(s)) return screen()(card('문자는 예약금 앱과 미도착 앱에서 보내 주세요',para('손님에게 가는 글이라 문구를 보고 보내야 해요.<br><a href="deposit.html">예약금 앱 열기</a> · <a href="noshow.html">미도착 앱 열기</a>')));
   if(!DR&&!make){
     if(/반환\s*(?:완료|했|해|처리|보냈)|돌려줬/.test(s)) return doPaid(s,p.date,true);
     if(/입금\s*(?:확인|했|됐|완료|들어|받)|입완|예약금\s*(?:들어왔|받았|들어옴)/.test(s)&&!isAskQ(s)) return doPaid(s,p.date,false);

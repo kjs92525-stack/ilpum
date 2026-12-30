@@ -5,7 +5,7 @@ from playwright.async_api import async_playwright
 NEW='bdqcrbnbuoujozlpttbe.supabase.co'; T='2027-01-05'; M='2027-01-06'
 SC='/tmp/claude-0/s/891019995268/scratchpad/'
 def I(i,n,t,pp,tb=(),**k): return dict(id=i,name=n,time=t,pp=pp,tables=list(tb),tnote='',phone='',req='',done=False,u=1,**{})|k
-DB={}; CFG={}; WR=[]; FAIL={'conflict':0}
+DB={}; CFG={}; WR=[]; FAIL={'conflict':0}; SENT=[]
 def reset():
   DB.clear(); WR.clear(); CFG.clear()
   DB[T]={'rev':3,'data':{'items':[I('a','김철수','18:00','4',['6']),I('b','이영희','17:00','2',['12'],phone='010-1111-2222'),I('c','박단체','18:30','10',['R1-1','R1-2'],req='예약금 5만 확인필'),I('d','룸손님','19:00','8',req='룸'),I('e','취소손님','18:00','6',['42'],tnote='네이버취소'),I('f','점심손님','12:00','3',['13'],done=True)]}}
@@ -16,6 +16,7 @@ ITEMS=[dict(kind='staff',id='s1',data=dict(name='정다은',pos='홀',active=Tru
 async def handler(r):
   u=unquote(r.request.url); m=r.request.method
   if 'localhost' in u: return await r.continue_()
+  if 'macrodroid' in u: SENT.append(u); return await r.fulfill(status=200,body='ok')
   J=lambda o,s=200: r.fulfill(status=s,content_type='application/json',body=json.dumps(o))
   if NEW not in u: return await r.fulfill(status=404,body='{}')
   if '/rpc/sch_my_stores' in u: return await J([{"id":"h","name":"일품집 본점","is_hq":True,"role":"hq"},{"id":"y","name":"일품집 유천점","is_hq":False,"role":"hq"}])
@@ -151,6 +152,25 @@ async def main():
     await pg.click('.mc [data-m="0"]'); chk('눌러서 빼기','10%' not in await mv(),await mv()); await pg.click('.mc [data-m="4"]'); chk('눌러서 넣기','조용한자리' in await mv(),await mv()); await pg.wait_for_timeout(200); await shot('v19'); await pg.click('#hm')
     x=await tell('오영수 예약에 예약금 오만 원 적어줘'); await pg.click('#yes'); await pg.wait_for_timeout(300); chk('있는 예약에 예약금 메모','예약금 5만 확인필' in find('2027-01-08','i')['req'],(x,find('2027-01-08','i')))
     R=await pg.evaluate('''()=>[reqAdd('10% 예약금 5만 확인필 의자1','예약금X'),reqAdd('예약금 5만원 (입완)','10%'),reqAdd('예약금 5만원 (입완)','예약금 5만 확인필'),reqAdd('아기의자1','의자1')]'''); chk('메모 합치기: 다른 메모·입완 기록 유지',R==['10% 의자1 / 예약금X','예약금 5만원 (입완) / 10%','예약금 5만원 (입완) / 예약금 5만 확인필','아기의자1 / 의자1'],R)
+    # 10) 손님에게 문자
+    CFG['sms']={'hook':'https://trigger.macrodroid.com/x/ilpum','tpl':'예약금 {예약금} {이름}','acct':'은행 1'}; await pg.reload(); await pg.wait_for_selector('.qk'); mt=lambda: pg.input_value('#msgT')
+    R=await pg.evaluate("['창가 자리로 준비했다고','주차 된다고','늦지 않게 오시라고','언제 오시냐고','자리가 없다고','오늘 문 닫는다고','룸이라고','계좌 알려 달라고','조금 늦어도 괜찮다고'].map(polite)"); chk('말투 바꾸기',R==['창가 자리로 준비했습니다.','주차 됩니다.','늦지 않게 와 주세요.','언제 오시나요?','자리가 없습니다.','오늘 문 닫습니다.','룸입니다.','계좌 알려 주세요.','조금 늦어도 괜찮습니다.'],R)
+    await tell('이영희한테 창가 자리로 준비했다고 문자 보내줘',500); chk('말한 내용으로 문자',await mt()=='안녕하세요 일품집입니다\n\n이영희님, 창가 자리로 준비했습니다.' and not SENT,await mt()); await shot('v20')
+    await pg.evaluate("document.querySelector('#msgA').addEventListener('click',e=>{window.__h=e.currentTarget.href;e.preventDefault()})"); await pg.click('#msgA'); h=unquote(await pg.evaluate('__h')); chk('문자 창 링크',h=='sms:01011112222?body=안녕하세요 일품집입니다\n\n이영희님, 창가 자리로 준비했습니다.' and not SENT,h)
+    await tell('보내줘'); chk('말로는 안 나감',not SENT and await pg.locator('#msgT').count()==1); await tell('주차는 건물 뒤에 된다고'); chk('다시 말하면 내용 바뀜',await mt()=='안녕하세요 일품집입니다\n\n이영희님, 주차는 건물 뒤에 됩니다.',await mt())
+    await pg.click('#msgGo'); await pg.wait_for_timeout(500); x=await TX(); chk('눌러야 보냄',len(SENT)==1 and 'phone=01011112222' in SENT[0] and '주차는 건물 뒤에 됩니다' in SENT[0] and '가게 폰으로 보냈어요' in x and find(T,'b').get('sms4'),(SENT,x)); await shot('v21')
+    await tell('이영희에게 확인 문자 보내줘',500); x=await TX(); chk('확인 문구·이미 보낸 안내','예약 안내드립니다' in await mt() and '1월 5일 (화) 17:00 / 2명' in await mt() and '문자를 보냈어요' in x,(await mt(),x)); await pg.click('#no')
+    x=await tell('박단체한테 예약금 문자 보내줘',500); chk('번호 없으면 안내','전화번호가 없는' in x and len(SENT)==1,x)
+    find(T,'c')['phone']='010-3333-4444'; await pg.reload(); await pg.wait_for_selector('.qk'); await tell('박단체한테 예약금 문자 보내줘',500); chk('예약금 문구',await mt()=='예약금 50,000원 박단체',await mt()); await pg.click('#msgGo'); await pg.wait_for_timeout(500); chk('예약금 문자 기록(예약관리 배지)',find(T,'c').get('sms') and len(SENT)==2)
+    x=await tell('이영희한테 문자로 메뉴 보여줘'); chk('보내라는 말이 아니면 안 씀',len(SENT)==2 and not await pg.locator('#msgT').count(),x); CFG['sms']={}; await pg.click('#bk') if await pg.locator('#bk').count() else None; x=await tell('이영희한테 문자 보내줘',500); chk('가게 폰 없어도 문자 창은 됨',await pg.locator('#msgA').count()==1 and not await pg.locator('#msgGo').count(),x); await pg.click('#no')
+    await tell('다섯 시 이영희 손님한테 문자 보낼게 여섯 시까지 오시라고',500); chk('시간+이름+뒤에 내용',await mt()=='안녕하세요 일품집입니다\n\n이영희님, 여섯 시까지 와 주세요.',await mt()); await pg.click('#no')
+    await tell('오늘 다섯 시 예약 손님한테 문자 보낼게',500); x=await TX(); chk('시간만 말해도 찾음','이영희' in x and '예약 안내드립니다' in await mt(),x); chk('오류 없음 4',not pg.errs,pg.errs)
+    # 11) 전화
+    tl=lambda: pg.get_attribute('#telA','href')
+    await pg.click('#no'); await tell('다섯 시 이영희 손님한테 전화할게',500); x=await TX(); chk('전화 창','이영희' in x and await tl()=='tel:01011112222',x); await shot('v22'); await pg.click('#toM'); await pg.wait_for_timeout(400); chk('전화에서 문자로',await pg.locator('#msgT').count()==1); await pg.click('#no')
+    await tell('이영희 전화 걸어줘',500); chk('이름만',await tl()=='tel:01011112222')
+    CFG['calls']={'rows':[{'n':'01077778888','t':int(__import__('datetime').datetime.fromisoformat('2027-01-05T17:28:00+09:00').timestamp()*1000)}]}; await tell('방금 온 번호로 전화할게',500); chk('방금 온 번호로 전화',await tl()=='tel:01077778888',await TX())
+    x=await tell('모레 일곱 시 정형돈 세 명 방금 온 번호로 해줘',500); chk('예약 말은 예약으로','정형돈' in x and '010-7777-8888' in x,x); await pg.click('#hm'); chk('오류 없음 5',not pg.errs,pg.errs)
     # 6) 앱 설치 버튼
     async def ins(ua,ini=''):
       ctx=await b.new_context(service_workers='block',viewport={'width':390,'height':844},is_mobile=True,has_touch=True,user_agent=ua,device_scale_factor=2); q=await ctx.new_page(); await ctx.route('**/*',handler); await q.add_init_script(ini) if ini else None; await q.goto('http://localhost:8765/voice.html'); await q.wait_for_selector('#lgF'); return q
