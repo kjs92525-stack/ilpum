@@ -299,6 +299,7 @@ function vDaily(){
   return `<section class="dw-workspace ${DW.wide?'dw-wide':''} ${DW.mobileTools?'dw-expanded':''}">
     <div class="vh dw-heading"><div><h1>일용직근무자 <small>${esc(s.name)}</small></h1></div>
       ${payToggle()}
+      <button class="btn pri" data-dwc="start">한 달 금액 계산</button>
       <button class="btn" data-dw="menu" aria-pressed="${DW.menuHidden}">${DW.menuHidden?'왼쪽 메뉴 보이기':'왼쪽 메뉴 숨기기'}</button>
       <button class="btn" data-dw="tools" aria-expanded="${DW.mobileTools}">${DW.mobileTools?'도구 접기':'검색·월·편집'}</button>
       <button class="btn" data-dw="wide" aria-pressed="${DW.wide}">${DW.wide?'기본 보기':'표 넓게 보기'}</button>
@@ -315,7 +316,7 @@ function vDaily(){
       <details class="dw-guide"><summary>사용법</summary><p class="help dw-help">Ctrl+Z 실행 취소 · Ctrl+Y / Ctrl+Shift+Z 다시 실행 · Ctrl+S 저장 · Ctrl+F 전체 기간 검색<br>
       Ctrl+A 전체 선택 · Ctrl+C 복사 · Ctrl+X 잘라내기 · Ctrl+V 붙여넣기 · Ctrl+D 맨 위 값으로 아래 채우기 · Ctrl+R 맨 왼쪽 값으로 오른쪽 채우기<br>
       Shift+방향키 범위 선택 · Shift+Space 행 선택 · Ctrl+Space 열 선택 · Home / End 행 처음·끝 · Ctrl+Home / Ctrl+End 표 처음·끝 · F2 수정 · Esc 입력 취소 · 아래 빈 행에 입력하면 새 행이 자동으로 생겨요 · 더블클릭 수정 · 방향키로 입력 확정 후 셀 이동 · Tab 오른쪽 / Enter 아래쪽 · Alt+Enter 줄바꿈. 사람 복사는 기본정보만 가져와요. PDF는 신고 불가능한 행과 숨긴 신고금액 열을 제외해요. 편집을 마치면 자동 저장됩니다.</p></details>
-    <div class="dw-selection" id="dw-range" aria-live="polite">${dwRangeText()}</div></div>
+    <div class="dw-selection" id="dw-range" aria-live="polite">${dwRangeText()}</div><span id="dw-one">${dwcOneBtn()}</span></div>
     <div class="dw-scroll" tabindex="0" role="region" aria-label="일용직근무자 표"><table class="dw-grid" role="grid" aria-label="${esc(s.name)} 일용직근무자"><colgroup><col style="width:44px">${visible.map(c=>`<col data-dw-cw="${c}" style="width:${dwColPx(s,c)}px">`).join('')}</colgroup>
     <thead><tr><th></th>${visible.map(c=>`<th data-dw-col="${c}" tabindex="0" role="button" aria-label="${dwCol(c)}열 전체 선택">${dwCol(c)}<span class="dw-rz-c" data-rzc="${c}" title="끌어서 열 너비 바꾸기 · 두 번 누르면 원래대로" aria-hidden="true"></span></th>`).join('')}</tr></thead><tbody>${Array.from({length:dwRowCount(s)},(_,r)=>dwRowHtml(s,r,visible,hitRows.has(r))).join('')}</tbody></table></div></section>`;
 }
@@ -323,6 +324,7 @@ function dwContains(r,c){ const q=dwRange(); return !!q&&r>=q.r0&&r<=q.r1&&c>=q.
 function dwPaint(){
   $$('.dw-grid td').forEach(t=>{ const on=dwContains(+t.dataset.dwr,+t.dataset.dwc); t.classList.toggle('dw-selected',on); t.setAttribute('aria-selected',String(on)); });
   if($('#dw-range')) $('#dw-range').textContent=dwRangeText();
+  if($('#dw-one')) $('#dw-one').innerHTML=dwcOneBtn();
   for(const action of ['pdf','copy','copypeople']){ const btn=$(`[data-dw="${action}"]`); if(btn) btn.disabled=DW.busy||!dwRange(); }
 }
 
@@ -437,7 +439,7 @@ async function dwCreateMonth(){
   const fallback={rows:[['근무형태','성함','주민번호','신고가능여부','신고금액','근무일','계좌번호','연락처','비고(근무일자 등)']],widths:[90,130,140,100,100,100,220,140,250],styles:{}};
   const data=dwClone(DW.drafts.get(sid+'|'+source)||APP.D.pay[source]||fallback); data.name=month+'월';
   data.rows=[data.rows[0].slice(),data.widths.map(()=>'')];
-  delete data.skip;   // 그 달에만 해당
+  delete data.skip; delete data.calc;   // 그 달에만 해당
   data.styles=Object.fromEntries(Object.entries(data.styles||{}).filter(([k])=>k.startsWith('0,')));
   const btn=$('[data-dw="createmonth"]'); btn.disabled=true; DW.busy=true; error.textContent='저장 중…';
   try{
