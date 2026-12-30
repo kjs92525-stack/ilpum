@@ -131,6 +131,7 @@ async def main():
     await pg.click('#clX'); CFG['_rpc']={}; CFG['_rpc']['x']=1; await pg.click('#ph'); await pg.click('#clS'); await pg.wait_for_timeout(400); x=await pg.inner_text('#clD'); chk('연결 주소·비밀 값',len(CFG['callhook']['k'])==36 and CFG['callhook']['k'] in x and '{call_number}' in x and '/rpc/call_in' in x,x); await shot('v14'); await pg.click('#clX')
     now=int(__import__('datetime').datetime.fromisoformat('2027-01-05T17:30:00+09:00').timestamp()*1000); CFG['calls']={'rows':[{'n':'01077778888','t':now-120000},{'n':'01011112222','t':now-3600000},{'n':'0531234567','t':now-90000000}]}
     await pg.click('#ph'); await pg.wait_for_selector('.cr'); x=await pg.inner_text('#clD'); chk('통화 목록','010-7777-8888' in x and '2분 전' in x and '이영희' in x and '어제' in x,x); await pg.wait_for_timeout(200); await shot('v15'); await pg.click('[data-c="1"]'); await pg.wait_for_timeout(200); chk('고르면 번호 들어감, 예약 내용 그대로','010-1111-2222' in await TX() and '한가인' in await TX())
+    await tell('처음부터'); await tell('내일 여섯 시 김철수 네 명 방금 온 번호로 해줘'); x=await TX(); chk('한 문장으로 방금 온 번호','010-7777-8888' in x and '김철수' in x and '4명' in x and '오후 6시' in x,x)
     await tell('방금 온 번호로 해줘'); chk('말로 방금 온 번호','010-7777-8888' in await TX(),await TX()); await pg.click('#hm'); await pg.click('#cl'); await pg.click('[data-c="0"]'); await pg.wait_for_timeout(200); chk('첫 화면에서 통화로 시작','010-7777-8888' in await TX() and '날짜가 빠졌어요' in await TX()); chk('오류 없음 2',not pg.errs,pg.errs)
     # 6) 앱 설치 버튼
     async def ins(ua,ini=''):
