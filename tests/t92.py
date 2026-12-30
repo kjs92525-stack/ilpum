@@ -47,6 +47,9 @@ async def main():
     await pg.click('#moreBtn'); await pg.wait_for_timeout(200)
     await pg.click('.card[data-id="a"] [data-a="sms"]'); await pg.wait_for_timeout(400)
     tx=await pg.input_value('#smsTxt')
+    Y=lambda s: pg.evaluate("s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.top,r.bottom]}",s)
+    g0,x0=await Y('[data-d="go"]'),await Y('#smsTxt'); chk('보내기 버튼이 문자 내용 위', g0[1]<=x0[0], (g0,x0)); chk('키보드가 바로 안 올라옴', await pg.evaluate("document.activeElement.id")!='smsTxt')
+    await pg.screenshot(path=__import__('os').environ.get('SHOT92','/dev/null'),type='png') if __import__('os').environ.get('SHOT92') else None
     chk('취소 안내 문구(이름·시간·인원)', '늦은손님님 오늘 17:30 4명' in tx and '취소 도와드리겠습니다' in tx, tx[:80])
     await pg.click('[data-d="go"]'); await pg.wait_for_timeout(700)
     q=urllib.parse.parse_qs(urllib.parse.urlparse(HOOK[-1]).query) if HOOK else {}

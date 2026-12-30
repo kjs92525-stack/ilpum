@@ -49,6 +49,8 @@ label{display:block;font-size:13px;font-weight:700;margin:10px 0 4px}
 .dfoot{display:flex;gap:8px;margin-top:12px}.dfoot .sp{flex:1}
 .dfoot button{min-height:44px;padding:0 16px;border-radius:11px;border:1.5px solid var(--line);background:#fff;font-family:inherit;font-weight:800;font-size:15px}
 .dfoot .pri{background:var(--blue);border-color:var(--blue);color:#fff}
+/* 문자 보내기 버튼은 위(2026-12-30 사용자, 예약금 앱과 같게) */
+.dfoot.top{position:sticky;top:0;z-index:2;background:#fff;margin:0 -16px 8px;padding:8px 16px}.dfoot.top .pri{flex:1;font-size:17px}.dfoot.top button{min-height:50px}.sent{font-size:13.5px;font-weight:800;color:#b3261e;margin:0 0 4px}
 .hint{font-size:12.5px;color:var(--sub);margin-top:6px;line-height:1.5}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);background:#1d1919;color:#fff;padding:10px 14px;border-radius:12px;font-weight:700;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:calc(100vw - 30px);z-index:50}
 #toast.on{opacity:1}
@@ -194,10 +196,10 @@ async function act(btn){ const id=btn.closest('.card').dataset.id, a=btn.dataset
   if(a==='sms') return smsDialog(id);
   if(a==='arr'){ btn.disabled=true; try{ const it=await saveOne(id,y=>{ y.done=true; }); toast(`${it.name} 도착`); render(); }catch(e){ btn.disabled=false; if(e.auth) return needLogin(); toast(e.message||'저장하지 못했어요'); } } }
 async function smsDialog(id){ const x=findX(id); if(!x) return; const c=await smsCfg(); if(!c.hook) return smsSetup(id);
-  dlgBody.innerHTML=`<h3>미도착 취소 안내 문자</h3><div class="smsto">${esc(x.phone)}<small>${esc(x.name)} · 오늘 ${esc(x.time)} ${esc(x.pp)}명</small></div>
+  dlgBody.innerHTML=`<h3>미도착 취소 안내 문자</h3><div class="smsto">${esc(x.phone)}<small>${esc(x.name)} · 오늘 ${esc(x.time)} ${esc(x.pp)}명</small></div>${x.sms3?`<div class="sent">이미 ${esc(smsAt(x.sms3))}에 보냈어요</div>`:''}
+    <div class="dfoot top"><button data-d="close">취소</button><span class="sp"></span><button class="pri" data-d="go" data-id="${esc(id)}">보내기</button></div>
     <textarea id="smsTxt" aria-label="보낼 문자">${esc(smsFill(c.tpl3||SMS_TPL3,x,DAY))}</textarea>
-    <div class="hint">가게 폰(MacroDroid)이 가게 번호로 보내요. 예약 자체는 취소하지 않아요(예약관리에서 정리).${x.sms3?` · <b>이미 ${esc(smsAt(x.sms3))}에 보냈어요</b>`:''}</div>
-    <div class="dfoot"><button data-d="close">취소</button><span class="sp"></span><button class="pri" data-d="go" data-id="${esc(id)}">보내기</button></div>`;
+    <div class="hint">가게 폰(MacroDroid)이 가게 번호로 보내요. 예약 자체는 취소하지 않아요(예약관리에서 정리).</div>`;
   if(!dlg.open) dlg.showModal(); }
 async function smsSetup(id){ const c=await smsCfg();
   if(!canEditLayout()){ dlgBody.innerHTML=`<h3>문자</h3><p>문자 보내기가 아직 설정되지 않았어요. 점주·매니저에게 설정을 부탁하세요.</p><div class="dfoot"><span class="sp"></span><button data-d="close">닫기</button></div>`; if(!dlg.open) dlg.showModal(); return; }
