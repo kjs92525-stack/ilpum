@@ -21,7 +21,7 @@ let RNG={};
 async function range(){ const c=RNG[SID]; if(c&&Date.now()-c.at<120000) return c.L; const a=todayK();
   const r=await fx(`/rest/v1/res_days?store_id=eq.${SID}&id=gte.${a}&id=lte.${plusK(a,60)}&select=id,data&order=id`); if(!r.ok) throw Object.assign(new Error('HTTP '+r.status),{auth:r.status===401});
   const L=[]; (await r.json()).forEach(row=>((row.data&&row.data.items)||[]).forEach(x=>{ if(x&&!x.deleted) L.push({d:row.id,x}); })); RNG[SID]={at:Date.now(),L}; return L; }
-const forget=()=>{ DAY={}; RNG={}; };
+const forget=()=>{ DAY={}; RNG={}; HIST={}; };
 // 비슷한 이름(2026-12-30 사용자: "동일한 이름이 없으면 같은 날짜·시간의 비슷한 이름으로, 발음이 어려운 손님도 있으니")
 // 글자를 첫소리·가운뎃소리·받침으로 나눠 다른 만큼 셈. 헷갈리는 소리(ㅐㅔ, ㄱㅋㄲ, ㄴㅁㅇ 받침 …)는 반만. 날짜·시간을 말했고 맞으면 더 너그럽게. 찾아도 바로 안 하고 꼭 물어봄(pick)
 const SND=[['ㄱㅋㄲ','ㄷㅌㄸ','ㅂㅍㅃ','ㅈㅊㅉ','ㅅㅆ','ㄴㄹㅁ','ㅇㅎ'],['ㅐㅔㅖㅒ','ㅚㅙㅞㅟ','ㅓㅗㅕㅛ','ㅡㅜㅠ','ㅣㅢㅡ','ㅏㅑ','ㅓㅕ','ㅗㅛ','ㅜㅠ'],['ㄴㅁㅇ','ㄱㄷㅂㅅㅈㅌㅍ','ㄹㄴ']];
@@ -239,7 +239,8 @@ function showRes(Q){ const out=screen(), t=todayK(), sid=SID; return guard(out,a
 const tL=m=>tLbl(`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`);
 // 손님 한 분: 눌러서 처리하거나, 이름 없이 말해서 바꿈
 function resOne(o,back){ const out=screen(), x=o.x, td=o.d===todayK(), n=telOf(x), go=f=>()=>{ PICK1=o; f(); }; BACK=back; RET=back===home?null:back;
-  out(`<div id="lv2">${card(`${dLbl(o.d)} 예약`,`<div class="when">${esc(x.name)} ${esc(x.pp)}명</div><div class="pp">${tLbl(x.time||'0:00')} · ${esc(tbl(x))}${isIn(x)?' · 도착했어요':''}${x.phone?`<br>${esc(x.phone)}`:''}</div>${x.req?`<div class="note">${esc(x.req)}</div>`:''}${o.d>=todayK()?'<button class="edg" id="aEd">시간, 인원, 테이블 바꾸기</button>':''}<div class="act">${td&&!isIn(x)?'<button class="g" id="aIn">도착</button>':''}${n?'<button class="b" id="aTel">전화</button><button class="b" id="aMsg">문자</button>':''}${depNeed(x)?'<button class="g" id="aPay">입금확인</button>':''}${isIn(x)?'':'<button class="r" id="aNo">노쇼</button><button class="r" id="aCx">취소</button>'}</div>${DR?'':'<p class="tip">이름 없이 말로 바꿔도 돼요.<br>“일곱 시로 바꿔줘” “다섯 명으로 바꿔줘”<br>“15번으로 옮겨줘” “메모 창가 적어줘”</p>'}`)}</div>`,()=>{ CTX=o; $('#bk').textContent=back===home?'처음으로':'목록으로 돌아가기'; $('#bk').onclick=back; if($('#aEd')) $('#aEd').onclick=()=>editOne(o,back);
+  out(`<div id="lv2">${card(`${dLbl(o.d)} 예약`,`<div class="when">${esc(x.name)} ${esc(x.pp)}명</div><div class="pp">${tLbl(x.time||'0:00')} · ${esc(tbl(x))}${isIn(x)?' · 도착했어요':''}${x.phone?`<br>${esc(x.phone)}`:''}</div><button class="reg" id="rgL" hidden></button>${x.req?`<div class="note">${esc(x.req)}</div>`:''}${o.d>=todayK()?'<button class="edg" id="aEd">시간, 인원, 테이블 바꾸기</button>':''}<div class="act">${td&&!isIn(x)?'<button class="g" id="aIn">도착</button>':''}${n?'<button class="b" id="aTel">전화</button><button class="b" id="aMsg">문자</button>':''}${depNeed(x)?'<button class="g" id="aPay">입금확인</button>':''}${isIn(x)?'':'<button class="r" id="aNo">노쇼</button><button class="r" id="aCx">취소</button>'}</div>${DR?'':'<p class="tip">이름 없이 말로 바꿔도 돼요.<br>“일곱 시로 바꿔줘” “다섯 명으로 바꿔줘”<br>“15번으로 옮겨줘” “메모 창가 적어줘”</p>'}`)}</div>`,()=>{ CTX=o; $('#bk').textContent=back===home?'처음으로':'목록으로 돌아가기'; $('#bk').onclick=back; if($('#aEd')) $('#aEd').onclick=()=>editOne(o,back);
+    if(telOf(x)) hist('phone',telOf(x)).then(L=>{ const e=$('#rgL'); if(!e||CTX!==o) return; const P=L.filter(z=>!(z.d===o.d&&z.x.id===x.id)), S=regStat(P); e.hidden=false; if(!P.length){ e.textContent='기록에 처음인 손님이에요'; e.disabled=true; e.classList.add('nm'); return; } e.textContent=regLine(S)+' ›'; e.classList.toggle('w',S.ns.length>0); e.onclick=()=>showWho('phone',telOf(x)); }).catch(()=>{});
     [['aIn',()=>doArrive('')],['aNo',()=>doCancel('노쇼','')],['aCx',()=>doCancel('취소','')],['aPay',()=>doPaid('','',false)],['aMsg',()=>compose(o,'')],['aTel',()=>callCard(n,one(o.d,x)+`<div class="when" style="margin-top:8px">${esc(x.phone)}</div>`,o)]].forEach(([i,f])=>{ const b=$('#'+i); if(b) b.onclick=go(f); }); }); }
 // 손으로 고치기(2026-12-30 사용자: "홈에서 남은 예약 목록 보는 버튼, 바꾸기 쉽게")
 function editOne(o,back,E){ const out=screen(), x=o.x, tb0=(x.tables||[]).map(String); E=E||{date:o.d,time:normT(x.time||''),pp:String(x.pp||''),name:x.name||'',phone:x.phone||'',req:x.req||'',tables:tb0,tmode:'keep'}; BACK=()=>resOne(o,back); RET=back===home?null:back;
@@ -252,6 +253,43 @@ function editOne(o,back,E){ const out=screen(), x=o.x, tb0=(x.tables||[]).map(St
       const pp=E.pp.replace(/\s*명$/,''), N={date:E.date!==o.d?E.date:'',time:E.time!==normT(x.time||'')?E.time:'',pp:pp!==String(x.pp||'')?pp:'',name:E.name!==(x.name||'')?E.name:'',phone:p2,noPh:!E.phone&&!!x.phone,tables:E.tmode==='pick'&&E.tables.join()!==tb0.join()?E.tables:[],noTb:E.tmode==='none'&&tb0.length>0,auto:E.tmode==='auto',kind:0,req:'',reqSet:E.req!==(x.req||'')?E.req:null};
       if(!(N.date||N.time||N.pp||N.name||N.phone||N.noPh||N.tables.length||N.noTb||N.auto||N.reqSet!=null)) return toast('바뀐 내용이 없어요');
       applyN(o,N,true).catch(e=>e.auth?needLogin():toast(errT(e))); }; }); }
+/* ---- 단골 알아보기(2026-12-30 사용자: "단골알아보기는 만들고") ----
+   전화번호(없으면 이름)로 이 매장 예약 기록을 찾아 방문·노쇼·취소·지난 예약을 보여 줌. 서버에서 그 번호가 든 날만 받아 옴(data @> {"items":[{"phone":…}]}), 5분 기억.
+   보이는 곳: "방금 전화 온 사람 누구야?"·"010-… 누구야"·"김철수 몇 번 왔어?", 예약 넣는 화면 전화 줄 아래, 손님 화면 */
+let HIST={};
+async function hist(key,val){ const k=SID+key+val, c=HIST[k]; if(c&&Date.now()-c.at<300000) return c.L; const dg=v=>String(v||'').replace(/\D/g,''), sid=SID;
+  const vs=key==='phone'?[...new Set([fmtPhone(dg(val)),dg(val)])]:[val], L=[], seen=new Set();
+  const rs=await Promise.all(vs.map(v=>fx(`/rest/v1/res_days?store_id=eq.${sid}&data=cs.${encodeURIComponent(JSON.stringify({items:[{[key]:v}]}))}&select=id,data&order=id.desc&limit=80`)));
+  for(const r of rs){ if(!r.ok) throw Object.assign(new Error('HTTP '+r.status),{auth:r.status===401});
+    (await r.json()).forEach(row=>((row.data&&row.data.items)||[]).forEach(x=>{ if(x&&!x.deleted&&(key==='phone'?dg(x.phone)===dg(val):nmz(x.name)===nmz(val))&&!seen.has(row.id+'/'+x.id)){ seen.add(row.id+'/'+x.id); L.push({d:row.id,x}); } })); }
+  L.sort((a,b)=>b.d.localeCompare(a.d)||byTime(b.x,a.x)); HIST[k]={at:Date.now(),L}; return L; }
+function regStat(L){ const t=todayK(), ns=L.filter(o=>isCxlAny(o.x)&&/노쇼/.test(`${o.x.tnote||''} ${o.x.req||''}`)), cx=L.filter(o=>isCxlAny(o.x)&&!ns.includes(o)), ok=L.filter(o=>!isCxlAny(o.x));
+  const past=ok.filter(o=>o.d<t||(o.d===t&&isIn(o.x))); return {past,next:ok.filter(o=>!past.includes(o)).reverse(),ns,cx}; }
+const dS=d=>`${d.slice(0,4)!==todayK().slice(0,4)?d.slice(0,4)+'년 ':''}${+d.slice(5,7)}월 ${+d.slice(8)}일`, dAgo=d=>{ const n=Math.round((new Date(todayK()+'T00:00')-new Date(d+'T00:00'))/864e5); return n<=0?'오늘':n<31?n+'일 전':n<365?Math.round(n/30)+'달 전':Math.floor(n/365)+'년 전'; };
+const topOf=a=>{ const m={}; a.filter(Boolean).forEach(v=>m[v]=(m[v]||0)+1); return Object.keys(m).sort((x,y)=>m[y]-m[x])[0]||''; }, topName=L=>topOf(L.map(o=>String(o.x.name||'').trim()));
+function regLine(S){ const p=[]; if(S.past.length) p.push(`${S.past.length}번 오신 손님`,`지난번 ${dS(S.past[0].d)} ${S.past[0].x.pp}명`); else if(S.next.length) p.push('다른 예약이 있는 손님'); if(S.ns.length) p.push(`노쇼 ${S.ns.length}번`); if(S.cx.length&&(S.cx.length>1||!p.length)) p.push(`취소 ${S.cx.length}번`); return p.join(' · '); }
+function regShow(r,ok){ const n=telOf(r); if(!n) return; hist('phone',n).then(L=>{ const e=$('#reg'); if(!ok()||!e||DR!==r||!L.length) return; const S=regStat(L), nm=topName(L); e.textContent=regLine(S)+' ›'; e.classList.toggle('w',S.ns.length>0); e.hidden=false; e.onclick=()=>showWho('phone',n);
+    if(!r.name&&nm){ const b=document.createElement('button'); b.className='reg nm'; b.id='regN'; b.textContent=`이름 ‘${nm}’ 넣기`; b.onclick=()=>{ r.name=nm; draw(); }; e.after(b); } }).catch(()=>{}); }
+function newFrom(name,phone){ DR={date:'',time:'',pp:'',name,phone,req:'',tables:[],kind:0,tmode:'auto'}; EDIT=false; draw(); }
+function whoCard(out,L,ph,note){ const S=regStat(L), nm=topName(L), names=[...new Set(L.map(o=>String(o.x.name||'').trim()).filter(Boolean))].filter(z=>z!==nm), pp=topOf(S.past.map(o=>String(ppl(o.x.pp)||''))), n=ph.replace(/\D/g,'');
+  const memo=WORDS.filter(w=>w[0]!=='예약금').map(w=>[w[0],L.filter(o=>wMatch(w[0],o.x)).length]).filter(z=>z[1]).sort((a,b)=>b[1]-a[1]).slice(0,4), old=L.filter(o=>!S.next.includes(o));
+  const tag=o=>isCxlAny(o.x)?(S.ns.includes(o)?'노쇼':'취소'):'', row=o=>`<div class="rs${tag(o)?' dn':''}"><b>${+o.d.slice(5,7)}.${+o.d.slice(8)}</b><span>${esc(o.x.time)} · ${esc(o.x.pp)}명${tag(o)?' · '+tag(o):''}${o.x.req?`<em>${esc(o.x.req)}</em>`:''}</span><small>${esc(tbl(o.x))}</small></div>`;
+  out(card('손님 기록',`<div class="when">${esc(nm||'이름 없음')}님</div><div class="pp">${esc(ph||'전화번호 없음')}${note?'<br>'+note:''}${names.length?`<br>다른 이름: ${esc(names.slice(0,3).join(', '))}`:''}</div><div class="st3"><div><b>${S.past.length}</b><span>방문</span></div><div class="${S.ns.length?'w':''}"><b>${S.ns.length}</b><span>노쇼</span></div><div><b>${S.cx.length}</b><span>취소</span></div></div>`
+    +(S.past.length?`<p class="sm">마지막 방문 <b>${dS(S.past[0].d)}</b> (${dAgo(S.past[0].d)})${pp?`, 보통 <b>${pp}명</b>`:''}${memo.length?`<br>자주 남긴 메모: <b>${memo.map(z=>`${z[0]} ${z[1]}번`).join(', ')}</b>`:''}</p>`:'<p class="sm">아직 다녀간 기록은 없어요.</p>')
+    +(S.next.length?`<h3>앞으로 예약</h3>${S.next.map(o=>resRow(o.x,o.d).replace(/<a [^>]*>[^<]*<\/a>/g,'')).join('')}`:'')+(old.length?`<h3>지난 기록</h3>${old.slice(0,12).map(row).join('')}${old.length>12?`<p class="all">그 전 기록 ${old.length-12}건은 줄였어요</p>`:''}`:'')
+    +`<div class="btns">${telOf({phone:n})?'<button id="wTel">전화</button>':''}${DR?(DR.name||!nm?'':'<button class="go" id="wNm">하던 예약에 이름 넣기</button>'):'<button class="go" id="wNew">이 손님으로 예약 넣기</button>'}</div><p class="tip">이 프로그램에 남아 있는 예약 기록으로 세요.</p>`),()=>{ const b=(i,f)=>{ const e=$('#'+i); if(e) e.onclick=f; };
+      b('wTel',()=>callCard(n,`<div class="when">${esc(nm)}님</div><div class="pp">${esc(ph)}</div>`)); b('wNew',()=>newFrom(nm,ph)); b('wNm',()=>{ DR.name=nm; draw(); }); }); }
+function showWho(key,val,note){ const out=screen(); return guard(out,async()=>{ const L=await hist(key,val), dg=o=>String(o.x.phone||'').replace(/\D/g,''), ph=key==='phone'?fmtPhone(String(val).replace(/\D/g,'')):'';
+    if(!L.length) return out(card(key==='phone'?'처음 보는 번호예요':'기록이 없는 손님이에요',`<div class="when">${esc(ph||val)}</div>`+para((note?note+'<br>':'')+'이 매장 예약 기록에 없어요.'+(key==='name'?'<br>전화번호로 물어보면 더 정확해요.':''))+(ph&&!DR?'<div class="btns"><button class="go" id="wNew">이 번호로 예약 넣기</button></div>':'')),()=>{ const b=$('#wNew'); if(b) b.onclick=()=>newFrom('',ph); });
+    if(key==='phone') return whoCard(out,L,ph,note);
+    const G={}; L.forEach(o=>(G[dg(o)]=G[dg(o)]||[]).push(o)); const K=Object.keys(G); if(K.length===1) return whoCard(out,L,K[0]?fmtPhone(K[0]):'');
+    out(card('어느 손님인가요?',para(`${esc(val)} 이름으로 된 번호가 ${K.length}개예요.`)+K.map((k,i)=>`<button class="pk" data-w="${i}"><div class="rs"><b>${G[k].length}건</b><span>${k?esc(fmtPhone(k)):'전화번호 없음'}<em>최근 ${dS(G[k][0].d)}</em></span><small></small></div></button>`).join('')),()=>document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{ const k=K[+b.dataset.w]; k?showWho('phone',k):whoCard(screen(),G[k],''); })); }); }
+const WHOQ=/단골|몇\s*번\s*(?:째|왔|오셨|방문|와)|방문\s*(?:기록|이력|횟수)|지난\s*번에?|저번에|예전에|왔었|오셨었|온\s*적|오신\s*적|노쇼\s*(?:한\s*적|이력|기록)|손님\s*기록|기록\s*(?:보여|알려|있)/, LASTW=/(?:방금|아까|마지막|지금)\s*(?:에\s*)?(?:전화\s*)?(?:온|걸려\s*온|건|하신|한|주신)?\s*(?:사람|분|손님|번호|전화)/;
+function doWho(s,p,c){ const who=/누구|누군|어떤\s*(?:분|손님)/.test(s); if(!(WHOQ.test(s)||who)) return false;
+  if(p.phone) return showWho('phone',p.phone);
+  if(LASTW.test(s)||LASTC.test(s)){ const out=screen(); return guard(out,async()=>{ const z=(await getCalls()).rows[0]; if(!z) return out(card('최근에 받은 전화가 없어요',para('전화번호나 이름으로 물어봐 주세요.'))); showWho('phone',z.n,`${ago(z.t)} 온 전화`); }); }
+  if(!WHOQ.test(s)) return false; const w1=(s.match(/^\s*([가-힣]{2,5}?)(?:\s*(?:손님|님|씨|고객))?(?=\s)/)||[])[1]||'', nm=p.name||(w1&&!NOTNAME.test(w1)&&!/^(?:오늘|내일|모레|어제|우리|이번|지난|저번|예전|단골|손님|방금|아까|노쇼|방문|기록|그|이|저)/.test(w1)?w1:'')||voiceName(s.replace(WHOQ,' ').replace(/손님|고객|언제|마지막으로|얼마나|자주|있어|있나|알려줘|보여줘|이야|야\??$|[?.]/g,' '));
+  if(nm) return showWho('name',nm); if(c) return telOf(c.x)?showWho('phone',telOf(c.x)):showWho('name',c.x.name); return false; }
 function showBusy(d0){ const out=screen(); return guard(out,async()=>{ const d=d0||todayK(), m={}; (await dayItems(d)).forEach(x=>{ const t=mins(x.time); if(t!=null){ const h=Math.floor(t/60); (m[h]=m[h]||[0,0])[0]++; m[h][1]+=ppl(x.pp); } }); const L=Object.keys(m).map(Number).sort((a,b)=>a-b), top=L.slice().sort((a,b)=>m[b][1]-m[a][1])[0];
     out(card(`${dLbl(d)} 시간별 예약`,L.length?`<div class="when">${hLbl(top*60)}대가 제일 많아요</div>${L.map(h=>`<div class="who"><span>${hLbl(h*60)}대</span><b>${m[h][0]}팀 ${m[h][1]}명</b></div>`).join('')}`:'<div class="when">예약이 없어요</div>')); }); }
 const isAskRoom=L=>L.some(isRoom);
@@ -279,6 +317,7 @@ function route(s){ const c=CTX, ret=RET; PICK1=null; RET=null;
   if(/급여|월급|시급|일당|매출/.test(s)) return screen()(card('급여와 매출은 말로 답하지 않아요',para('옆에서 볼 수 있어서요. 통합관리에서 확인해 주세요.')));
   if(/문자|메시지|메세지/.test(s)&&/보내|보낼|전송|전해|넣어/.test(s)&&!/보내\s*(?:도|면)\s*(?:돼|되)/.test(s)) return doMsg(s);
   if(CALLRE.test(s)&&!(p.time&&p.pp)) return doCall(s);
+  if(!make&&!(p.time&&p.pp)&&doWho(s,p,c)!==false) return;
   if(/(?:제일|가장|언제|몇\s*시).*(?:바빠|바쁘|바쁜|몰려)/.test(s)) return showBusy(p.date);
   if(!make&&/^.{0,14}(?:다음\s*(?:손님|팀|예약)|예약\s*(?:목록|리스트|현황|전체|전부)|예약(?:은|이)?)\s*$/.test(s)&&!(p.time&&p.pp)&&!resQ(s).nm&&(!DR||/다음|목록|리스트|현황|남은/.test(s))) return showRes(resQ(s));   // "오늘 예약", "다음 손님" 처럼 짧게
   if(!make&&/(?:예약|자리)\s*(?:가능|할\s*수|돼|되나|될까|받을\s*수)/.test(s)&&seatAsk(s)) return ask(s);

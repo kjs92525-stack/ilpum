@@ -14,6 +14,7 @@ def reset():
   DB['2027-01-08']={'rev':1,'data':{'items':[I('i','오영수','19:00','4')]}}
 reset()
 ITEMS=[dict(kind='staff',id='s1',data=dict(name='정다은',pos='홀',active=True,off=[0])),dict(kind='staff',id='s2',data=dict(name='한영우',pos='주방',active=True,off=[2])),dict(kind='staff',id='s3',data=dict(name='최가은',pos='홀',active=True,off=[2]))]
+HQ=[]
 async def handler(r):
   u=unquote(r.request.url); m=r.request.method
   if 'localhost' in u: return await r.continue_()
@@ -29,6 +30,7 @@ async def handler(r):
       if DB[d]['rev']!=rv: return await J([])
       DB[d]={'rev':b['rev'],'data':b['data']}; WR.append(d); return await J([{'rev':b['rev']}])
     if m=='POST': b=json.loads(r.request.post_data); DB[b['id']]={'rev':1,'data':b['data']}; WR.append(b['id']); return await J([{'rev':1}],201)
+    if 'data=cs.' in u: q=json.loads(re.search(r'data=cs\.(.*?)&select',u)[1])['items'][0]; HQ.append(q); return await J([{'id':k,**v} for k,v in sorted(DB.items(),reverse=True) if any(all(x.get(a)==b for a,b in q.items()) for x in v['data']['items'])])
     if 'id=gte' in u: a,z=re.search(r'gte\.([\d-]+)',u)[1],re.search(r'lte\.([\d-]+)',u)[1]; return await J([{'id':k,**v} for k,v in sorted(DB.items()) if a<=k<=z])
     d=re.search(r'&id=eq\.([\d-]+)',u)[1]; return await J([DB[d]] if d in DB else [])
   if '/sch_items' in u:
