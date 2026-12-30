@@ -174,15 +174,18 @@ function dwMissCalc(s,sheetKey,by){
   const sort=(a,b)=>a.dates[0].localeCompare(b.dates[0])||a.name.localeCompare(b.name,'ko'); out.list.sort(sort); out.skipped.sort(sort); return out;
 }
 const dwMissing=()=>dwSheet()&&DW.sheet?dwMissCalc(dwSheet(),DW.sheet,dwWorkers(DW.sheet.slice(6))):{list:[],skipped:[],total:0};
-/* 버튼 한 번에 등록(2026-12-30 사용자: "자동등록 말고 버튼 눌러서 등록되게"): 오늘 지금까지 출근했고 다른 달 명단에 정보가 있는 사람. 비슷한 이름이 이미 있으면 두 번 들어갈 수 있어 뺌 */
-const dwReady4Add=()=>dwSheet()&&DW.sheet?dwMissCalc(dwSheet(),DW.sheet,dwWorkers(DW.sheet.slice(6),'',new Date())).list.filter(o=>o.src&&!o.near):[];
+/* 체크한 사람만 등록(2026-12-30 사용자: "자동등록 말고 버튼눌러서" → "선택한 사람만 등록되게"). 처음엔 아무도 체크 안 됨, 달을 바꾸면 체크 해제 */
+const dwPick=()=>{ if(!DW.pick||DW.pick.key!==dwKey()) DW.pick={key:dwKey(),set:new Set()}; return DW.pick.set; };
+const dwPicked=()=>{ const p=dwPick(); return dwMissing().list.filter(o=>p.has(o.k)); };
+function dwPickPaint(){ const n=dwPicked().length,all=$$('#dw-miss [data-miss-pick]'),b=$('#dw-miss [data-dw="missgo"]'),a=$('#dw-miss [data-dw="missall"]'); if(b){ b.textContent=n?`선택한 ${n}명 등록`:'등록할 사람을 체크하세요'; b.disabled=DW.busy||!n; } if(a) a.textContent=n&&n===all.length?'전체 해제':'전체 선택'; }
+document.addEventListener('change',e=>{ const x=e.target.closest('[data-miss-pick]'); if(!x) return; if(x.checked) dwPick().add(x.dataset.missPick); else dwPick().delete(x.dataset.missPick); dwPickPaint(); });
 function dwMissHtml(){
-  const m=dwMissing(),mon=+DW.sheet.slice(-2),dis=DW.busy?'disabled':''; if(!m.total) return ''; const go=dwReady4Add().length;
-  const day=k=>`${+k.slice(8)}일`, sure=m.list.filter(o=>!o.near).length;   // 비슷한 이름이 있으면 두 번 들어갈 수 있어 '모두 추가'에서 뺌
-  const row=o=>`<li><div class="dw-miss-who"><b>${esc(o.name)}</b><span>${esc(o.pos)}${o.pos?' ':''}${o.dates.length}일 근무: ${o.dates.map(day).join(', ')}</span>${o.near?`<em>명단에 비슷한 이름이 있어요: ${esc(o.near)}</em>`:''}${o.fix?'<i>고정알바</i>':''}${o.staff?'<em>직원 목록에도 있는 이름이에요</em>':''}${o.src?`<i>${dwLabel(o.src.key)} 명단에 정보가 있어요</i>`:''}</div>
-    <div class="dw-miss-act"><button class="btn sm pri" data-dw="missadd" data-k="${esc(o.k)}" ${dis}>${o.src?'정보 가져와 추가':'이름 추가'}</button><button class="btn sm" data-dw="missskip" data-k="${esc(o.k)}" ${dis}>${o.near?'같은 사람이에요':'안 넣어도 돼요'}</button></div></li>`;
-  return `<div class="dw-miss-top"><p role="status">${m.list.length?`<b>${mon}월 스케줄엔 있는데 명단에 없는 알바 ${m.list.length}명</b><span>${m.list.map(o=>esc(o.name)).join(', ')}</span>`:`<b class="ok">${mon}월에 일한 알바 ${m.total}명이 모두 확인됐어요</b>`}</p>${go?`<button class="btn pri" data-dw="missgo" title="출근했고 다른 달 명단에 정보가 있는 사람" ${dis}>출근한 ${go}명 등록</button>`:''}${m.list.length||m.skipped.length?`<button class="btn" data-dw="miss" aria-expanded="${!!DW.missOpen}">${DW.missOpen?'접기':'자세히 보기'}</button>`:''}</div>
-    ${DW.missOpen?`${m.list.length?`<ul>${m.list.map(row).join('')}</ul>${sure>1?`<button class="btn" data-dw="missall" ${dis}>${sure<m.list.length?'비슷한 이름은 빼고 ':''}${sure}명 모두 추가</button>`:''}`:''}${m.skipped.length?`<div class="dw-miss-skip"><span>안 넣기로 한 사람</span>${m.skipped.map(o=>`<button class="btn sm" data-dw="missback" data-k="${esc(o.k)}" ${dis}>${esc(o.name)} 되돌리기</button>`).join('')}</div>`:''}`:''}`;
+  const m=dwMissing(),mon=+DW.sheet.slice(-2),dis=DW.busy?'disabled':''; if(!m.total) return '';
+  const day=k=>`${+k.slice(8)}일`, pick=dwPick(), n=m.list.filter(o=>pick.has(o.k)).length, came=dwWorkers(DW.sheet.slice(6),'',new Date());
+  const row=o=>`<li><label class="dw-miss-who"><input type="checkbox" data-miss-pick="${esc(o.k)}" ${pick.has(o.k)?'checked':''} ${dis}><span><b>${esc(o.name)}</b>${o.fix?'고정알바 ':''}${esc(o.pos)}${o.pos?' ':''}${o.dates.length}일 근무: ${o.dates.map(day).join(', ')}${came.has(o.k)?'':' (아직 출근 전)'}${o.near?`<em>명단에 비슷한 이름이 있어요: ${esc(o.near)}</em>`:''}${o.staff?'<em>직원 목록에도 있는 이름이에요</em>':''}<i>${o.src?`${dwLabel(o.src.key)} 명단의 정보도 같이 들어가요`:'예전 정보가 없어 이름만 들어가요'}</i></span></label>
+    <button class="btn sm" data-dw="missskip" data-k="${esc(o.k)}" ${dis}>${o.near?'같은 사람이에요':'안 넣어도 돼요'}</button></li>`;
+  return `<div class="dw-miss-top"><p role="status">${m.list.length?`<b>${mon}월 스케줄엔 있는데 명단에 없는 알바 ${m.list.length}명</b><span>${m.list.map(o=>esc(o.name)).join(', ')}</span>`:`<b class="ok">${mon}월에 일한 알바 ${m.total}명이 모두 확인됐어요</b>`}</p>${m.list.length||m.skipped.length?`<button class="btn ${m.list.length&&!DW.missOpen?'pri':''}" data-dw="miss" aria-expanded="${!!DW.missOpen}">${DW.missOpen?'접기':m.list.length?'골라서 등록':'뺀 사람 보기'}</button>`:''}</div>
+    ${DW.missOpen?`${m.list.length?`<ul>${m.list.map(row).join('')}</ul><div class="dw-miss-go"><button class="btn" data-dw="missall" ${dis}>${n&&n===m.list.length?'전체 해제':'전체 선택'}</button><button class="btn pri" data-dw="missgo" ${n&&!DW.busy?'':'disabled'}>${n?`선택한 ${n}명 등록`:'등록할 사람을 체크하세요'}</button></div>`:''}${m.skipped.length?`<div class="dw-miss-skip"><span>안 넣기로 한 사람</span>${m.skipped.map(o=>`<button class="btn sm" data-dw="missback" data-k="${esc(o.k)}" ${dis}>${esc(o.name)} 되돌리기</button>`).join('')}</div>`:''}`:''}`;
 }
 const dwMissCard=()=>{ const h=dwMissHtml(); return `<div class="card dw-miss" id="dw-miss" ${h?'':'hidden'}>${h}</div>`; };
 // 표에서 이름을 고치면 조금 뒤 목록도 새로(바로 바꾸면 누르던 버튼이 사라져 눌리지 않음)
@@ -602,9 +605,8 @@ document.addEventListener('click',e=>{
     $('.dw-heading').scrollIntoView({block:'nearest'});
   }
   if(a==='miss'){ DW.missOpen=!DW.missOpen; $('#dw-miss').innerHTML=dwMissHtml(); $('#dw-miss [data-dw="miss"]')?.focus({preventScroll:true}); }
-  if(a==='missgo') dwMissAdd(dwReady4Add());
-  if(a==='missall') dwMissAdd(dwMissing().list.filter(o=>!o.near));
-  if(a==='missadd'){ const k=e.target.closest('[data-k]').dataset.k; dwMissAdd(dwMissing().list.filter(o=>o.k===k)); }
+  if(a==='missgo'){ const l=dwPicked(); DW.pick=null; dwMissAdd(l); }
+  if(a==='missall'){ const p=dwPick(),l=dwMissing().list,all=l.every(o=>p.has(o.k)); p.clear(); if(!all) l.forEach(o=>p.add(o.k)); $$('#dw-miss [data-miss-pick]').forEach(x=>x.checked=!all); dwPickPaint(); }
   if(a==='missskip'||a==='missback') dwMissSkip(e.target.closest('[data-k]').dataset.k,a==='missskip');
   if(a==='copypeople') dwCopyPeople();
   if(a==='pastepeople') dwPastePeople();
