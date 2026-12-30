@@ -148,43 +148,56 @@ function dwPastePeople(){
 const dwNm=v=>String(v??'').normalize('NFKC').replace(/\([^)]*\)/g,'').replace(/[^가-힣a-zA-Z]/g,'').toLowerCase();
 const dwNameCol=s=>{ const c=(s.rows[0]||[]).findIndex(v=>/^(성함|이름|성명)$/.test(dwNormalize(v))); return c<0?1:c; };
 const dwNear=(a,b)=>a!==b&&Math.min(a.length,b.length)>=2&&(a.includes(b)||b.includes(a)||(a.length===b.length&&a.length>=3&&[...a].filter((ch,i)=>ch!==b[i]).length===1));
-function dwMissing(){
-  const s=dwSheet(),out={list:[],skipped:[],total:0}; if(!s||!DW.sheet) return out;
-  const month=DW.sheet.slice(6),c=dwNameCol(s),have=s.rows.slice(1).map(r=>String(r[c]||'').trim()).filter(Boolean),keys=new Set(have.map(dwNm)),skip=new Set(s.skip||[]),by=new Map();
-  for(const x of Object.values(APP.D.spot||{})){
-    if(!x||x.vac||!String(x.date||'').startsWith(month+'-')) continue; const k=dwNm(x.name); if(!k) continue;
-    const o=by.get(k)||{k,name:String(x.name).trim(),dates:new Set(),pos:{}}; o.dates.add(x.date); if(x.pos) o.pos[x.pos]=(o.pos[x.pos]||0)+1; by.set(k,o);
-  }
-  out.total=by.size;
-  const others=dwSheets().filter(k=>k!==DW.sheet), order=[...others.filter(k=>k<DW.sheet).reverse(),...others.filter(k=>k>DW.sheet)];
+/* 그 달에 일한 알바: 단기·당일 기록 + 직원 중 '일용직 명단에도 넣기'(staff.dw, 명단 이름이 다르면 staff.dwName) 로 표시한 고정알바(2026-12-30 사용자).
+   from: 이 날부터, now: 지금까지 출근 시간이 된 것만 */
+function dwWorkers(month,from='',now=null){
+  const D=APP.D,by=new Map(),today=now?ds(now):'',min=now?now.getHours()*60+now.getMinutes():0;
+  const add=(name,date,pos,sh,fix)=>{ const k=dwNm(name); if(!k||date<from) return; if(now&&(date>today||(date===today&&spanOf(D.store,sh)[0]>min))) return;
+    const o=by.get(k)||{k,name:String(name).trim(),dates:new Set(),pos:{},fix:false}; o.dates.add(date); o.fix=o.fix||fix; if(pos) o.pos[pos]=(o.pos[pos]||0)+1; by.set(k,o); };
+  for(const x of Object.values(D.spot||{})) if(x&&!x.vac&&String(x.date||'').startsWith(month+'-')) add(x.name,x.date,x.pos,x.sh,false);
+  if(Object.values(D.staff||{}).some(s=>s&&s.dw)){ const rules=rulesSorted(D),last=new Date(+month.slice(0,4),+month.slice(5),0).getDate();
+    for(let n=1;n<=last;n++){ const d=new Date(+month.slice(0,4),+month.slice(5)-1,n),key=ds(d); if(key<from||(now&&key>today)) continue;
+      for(const x of resolve(D,d,{rules,quiet:true}).list){ const s=x.sid&&D.staff[x.sid]; if(s&&s.dw&&!x.payoff) add(s.dwName||s.name,key,x.pos,x.sh,true); } } }
+  return by;
+}
+// 이름이 비슷해도 다른 달 명단에 둘 다 따로 적혀 있으면 서로 다른 사람
+function dwMissCalc(s,sheetKey,by){
+  const out={list:[],skipped:[],total:by.size},names=p=>{ const c=dwNameCol(p); return p.rows.slice(1).map(r=>String(r[c]||'').trim()).filter(Boolean); };
+  const have=names(s),keys=new Set(have.map(dwNm)),skip=new Set(s.skip||[]),others=dwSheets().filter(k=>k!==sheetKey),order=[...others.filter(k=>k<sheetKey).reverse(),...others.filter(k=>k>sheetKey)];
+  const past=order.map(key=>{ const p=DW.drafts.get(APP.sid+'|'+key)||APP.D.pay[key]; return {key,p,set:new Set(names(p).map(dwNm))}; });
   const staff=new Set(Object.values(APP.D.staff||{}).filter(Boolean).map(x=>dwNm(x.name)));
   for(const o of by.values()){ if(keys.has(o.k)) continue;
-    o.dates=[...o.dates].sort(); o.pos=(Object.entries(o.pos).sort((a,b)=>b[1]-a[1])[0]||[''])[0]; o.near=have.find(n=>dwNear(dwNm(n),o.k))||''; o.staff=staff.has(o.k);
-    for(const key of order){ const p=DW.drafts.get(APP.sid+'|'+key)||APP.D.pay[key],pc=dwNameCol(p),r=p.rows.findIndex((row,i)=>i>0&&dwNm(row[pc])===o.k); if(r>0){ o.src={key,r}; break; } }
+    o.dates=[...o.dates].sort(); o.pos=(Object.entries(o.pos).sort((a,b)=>b[1]-a[1])[0]||[''])[0]; o.staff=!o.fix&&staff.has(o.k);
+    o.near=have.find(n=>{ const k=dwNm(n); return dwNear(k,o.k)&&!past.some(q=>q.set.has(k)&&q.set.has(o.k)); })||'';
+    const q=past.find(q=>q.set.has(o.k)); if(q){ const c=dwNameCol(q.p); o.src={key:q.key,r:q.p.rows.findIndex((row,i)=>i>0&&dwNm(row[c])===o.k)}; }
     (skip.has(o.k)?out.skipped:out.list).push(o); }
   const sort=(a,b)=>a.dates[0].localeCompare(b.dates[0])||a.name.localeCompare(b.name,'ko'); out.list.sort(sort); out.skipped.sort(sort); return out;
 }
+const dwMissing=()=>dwSheet()&&DW.sheet?dwMissCalc(dwSheet(),DW.sheet,dwWorkers(DW.sheet.slice(6))):{list:[],skipped:[],total:0};
+/* 버튼 한 번에 등록(2026-12-30 사용자: "자동등록 말고 버튼 눌러서 등록되게"): 오늘 지금까지 출근했고 다른 달 명단에 정보가 있는 사람. 비슷한 이름이 이미 있으면 두 번 들어갈 수 있어 뺌 */
+const dwReady4Add=()=>dwSheet()&&DW.sheet?dwMissCalc(dwSheet(),DW.sheet,dwWorkers(DW.sheet.slice(6),'',new Date())).list.filter(o=>o.src&&!o.near):[];
 function dwMissHtml(){
-  const m=dwMissing(),mon=+DW.sheet.slice(-2),dis=DW.busy?'disabled':''; if(!m.total) return '';
+  const m=dwMissing(),mon=+DW.sheet.slice(-2),dis=DW.busy?'disabled':''; if(!m.total) return ''; const go=dwReady4Add().length;
   const day=k=>`${+k.slice(8)}일`, sure=m.list.filter(o=>!o.near).length;   // 비슷한 이름이 있으면 두 번 들어갈 수 있어 '모두 추가'에서 뺌
-  const row=o=>`<li><div class="dw-miss-who"><b>${esc(o.name)}</b><span>${esc(o.pos)}${o.pos?' ':''}${o.dates.length}일 근무: ${o.dates.map(day).join(', ')}</span>${o.near?`<em>명단에 비슷한 이름이 있어요: ${esc(o.near)}</em>`:''}${o.staff?'<em>직원 목록에도 있는 이름이에요</em>':''}${o.src?`<i>${dwLabel(o.src.key)} 명단에 정보가 있어요</i>`:''}</div>
+  const row=o=>`<li><div class="dw-miss-who"><b>${esc(o.name)}</b><span>${esc(o.pos)}${o.pos?' ':''}${o.dates.length}일 근무: ${o.dates.map(day).join(', ')}</span>${o.near?`<em>명단에 비슷한 이름이 있어요: ${esc(o.near)}</em>`:''}${o.fix?'<i>고정알바</i>':''}${o.staff?'<em>직원 목록에도 있는 이름이에요</em>':''}${o.src?`<i>${dwLabel(o.src.key)} 명단에 정보가 있어요</i>`:''}</div>
     <div class="dw-miss-act"><button class="btn sm pri" data-dw="missadd" data-k="${esc(o.k)}" ${dis}>${o.src?'정보 가져와 추가':'이름 추가'}</button><button class="btn sm" data-dw="missskip" data-k="${esc(o.k)}" ${dis}>${o.near?'같은 사람이에요':'안 넣어도 돼요'}</button></div></li>`;
-  return `<div class="dw-miss-top"><p role="status">${m.list.length?`<b>${mon}월 스케줄엔 있는데 명단에 없는 당일알바 ${m.list.length}명</b><span>${m.list.map(o=>esc(o.name)).join(', ')}</span>`:`<b class="ok">${mon}월 당일알바 ${m.total}명을 모두 확인했어요</b>`}</p>${m.list.length||m.skipped.length?`<button class="btn" data-dw="miss" aria-expanded="${!!DW.missOpen}">${DW.missOpen?'접기':m.list.length?'자세히 보기':'뺀 사람 보기'}</button>`:''}</div>
+  return `<div class="dw-miss-top"><p role="status">${m.list.length?`<b>${mon}월 스케줄엔 있는데 명단에 없는 알바 ${m.list.length}명</b><span>${m.list.map(o=>esc(o.name)).join(', ')}</span>`:`<b class="ok">${mon}월에 일한 알바 ${m.total}명이 모두 확인됐어요</b>`}</p>${go?`<button class="btn pri" data-dw="missgo" title="출근했고 다른 달 명단에 정보가 있는 사람" ${dis}>출근한 ${go}명 등록</button>`:''}${m.list.length||m.skipped.length?`<button class="btn" data-dw="miss" aria-expanded="${!!DW.missOpen}">${DW.missOpen?'접기':'자세히 보기'}</button>`:''}</div>
     ${DW.missOpen?`${m.list.length?`<ul>${m.list.map(row).join('')}</ul>${sure>1?`<button class="btn" data-dw="missall" ${dis}>${sure<m.list.length?'비슷한 이름은 빼고 ':''}${sure}명 모두 추가</button>`:''}`:''}${m.skipped.length?`<div class="dw-miss-skip"><span>안 넣기로 한 사람</span>${m.skipped.map(o=>`<button class="btn sm" data-dw="missback" data-k="${esc(o.k)}" ${dis}>${esc(o.name)} 되돌리기</button>`).join('')}</div>`:''}`:''}`;
 }
 const dwMissCard=()=>{ const h=dwMissHtml(); return `<div class="card dw-miss" id="dw-miss" ${h?'':'hidden'}>${h}</div>`; };
 // 표에서 이름을 고치면 조금 뒤 목록도 새로(바로 바꾸면 누르던 버튼이 사라져 눌리지 않음)
 let dwMissTimer=null;
 function dwMissSoon(){ clearTimeout(dwMissTimer); dwMissTimer=setTimeout(()=>{ const el=$('#dw-miss'); if(!el||!dwSheet()||!canPay()) return; const h=dwMissHtml(); if(h!==el.dwHtml){ el.innerHTML=h; el.dwHtml=h; el.hidden=!h; } },400); }
+function dwMissRow(s,o){
+  const nc=dwNameCol(s),p=o.src?(DW.drafts.get(APP.sid+'|'+o.src.key)||APP.D.pay[o.src.key]):null;
+  const row=s.widths.map((_,c)=>{ const h=dwNormalize(s.rows[0][c]),from=p&&h&&!/신고금액|근무일|비고|메모/.test(h)?p.rows[0].findIndex(v=>dwNormalize(v)===h):-1; return from<0?'':p.rows[o.src.r][from]||''; });
+  row[nc]=o.name; if(nc!==0&&!row[0]) row[0]=/주방/.test(o.pos)?'주방':/홀/.test(o.pos)?'홀':o.pos; return row;
+}
 function dwMissAdd(list){
   if(!list.length) return; const s=dwDraft(),nc=dwNameCol(s);
   while(s.rows.length>1&&s.rows.at(-1).every(v=>!String(v).trim())) s.rows.pop();
   const start=s.rows.length;
-  for(const o of list){
-    const p=o.src?(DW.drafts.get(APP.sid+'|'+o.src.key)||APP.D.pay[o.src.key]):null;
-    const row=s.widths.map((_,c)=>{ const h=dwNormalize(s.rows[0][c]),from=p&&h&&!/신고금액|근무일|비고|메모/.test(h)?p.rows[0].findIndex(v=>dwNormalize(v)===h):-1; return from<0?'':p.rows[o.src.r][from]||''; });
-    row[nc]=o.name; if(nc!==0&&!row[0]) row[0]=/주방/.test(o.pos)?'주방':/홀/.test(o.pos)?'홀':o.pos; s.rows.push(row);
-  }
+  for(const o of list) s.rows.push(dwMissRow(s,o));
   DW.a={r:start,c:0}; DW.b={r:s.rows.length-1,c:s.widths.length-1}; DW.target=null; dwDirty(); render();
   $(`.dw-grid td[data-dwr="${start}"][data-dwc="${nc}"]`)?.scrollIntoView({block:'nearest',inline:'nearest'});
   toast(`${list.length===1?list[0].name+' 님을':list.length+'명을'} 명단 맨 아래에 추가했어요`);
@@ -421,6 +434,7 @@ async function dwCreateMonth(){
   const fallback={rows:[['근무형태','성함','주민번호','신고가능여부','신고금액','근무일','계좌번호','연락처','비고(근무일자 등)']],widths:[90,130,140,100,100,100,220,140,250],styles:{}};
   const data=dwClone(DW.drafts.get(sid+'|'+source)||APP.D.pay[source]||fallback); data.name=month+'월';
   data.rows=[data.rows[0].slice(),data.widths.map(()=>'')];
+  delete data.skip;   // 그 달에만 해당
   data.styles=Object.fromEntries(Object.entries(data.styles||{}).filter(([k])=>k.startsWith('0,')));
   const btn=$('[data-dw="createmonth"]'); btn.disabled=true; DW.busy=true; error.textContent='저장 중…';
   try{
@@ -588,6 +602,7 @@ document.addEventListener('click',e=>{
     $('.dw-heading').scrollIntoView({block:'nearest'});
   }
   if(a==='miss'){ DW.missOpen=!DW.missOpen; $('#dw-miss').innerHTML=dwMissHtml(); $('#dw-miss [data-dw="miss"]')?.focus({preventScroll:true}); }
+  if(a==='missgo') dwMissAdd(dwReady4Add());
   if(a==='missall') dwMissAdd(dwMissing().list.filter(o=>!o.near));
   if(a==='missadd'){ const k=e.target.closest('[data-k]').dataset.k; dwMissAdd(dwMissing().list.filter(o=>o.k===k)); }
   if(a==='missskip'||a==='missback') dwMissSkip(e.target.closest('[data-k]').dataset.k,a==='missskip');
