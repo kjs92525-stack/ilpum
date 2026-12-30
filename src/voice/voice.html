@@ -96,6 +96,15 @@ footer{border-top:0;background:linear-gradient(#fff0,#fff 22px);padding:16px 20p
 #toast{background:var(--ink);border-radius:16px;bottom:calc(env(safe-area-inset-bottom) + 205px)}
 #foot.c{display:flex;align-items:center;gap:14px;padding-top:18px}#foot.c .mic{margin:0;flex:none}#foot.c .lb{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#foot.c .orb{width:62px;height:62px}#foot.c .orb svg{width:27px;height:27px}#foot.c .orb i{inset:4px}#foot.c .type{flex:1;min-width:0;margin:0}#foot.c~#toast{bottom:calc(env(safe-area-inset-bottom) + 108px)}
 .row.opt{color:#8a909b;font-weight:500}
+/* 파스텔(2026-12-30 사용자: "색깔도 좀 넣어줘 파스텔"): 버튼마다 한 색, 답은 뜻대로 — 민트=비어 있음·안내, 분홍=꽉 참, 살구=주의, 연보라=내가 한 말, 하늘=고르기·되돌리기 */
+.qk button:nth-child(1){--p:#ffedb0;--k:#6e5200}.qk button:nth-child(2){--p:#c9f2dd;--k:#0f5c3c}.qk button:nth-child(3){--p:#ffdccb;--k:#8a3a16}.qk button:nth-child(4){--p:#cfe6ff;--k:#174f8a}.qk button:nth-child(5){--p:#e2d9ff;--k:#4b379b}.qk button:nth-child(6){--p:#ffd9e6;--k:#8c2950}
+.qk button,.qk button:active{background:var(--p);color:var(--k)}.qk svg{stroke:var(--k)}
+.said{background:#e9e2ff;color:#33266e}.note{background:#dcf6e8;color:#0d4a31}.note.warn{background:#ffe3d5;color:#8a3108}
+.btns button:not(.go){background:#dcecff;color:#17477c}.sel{background:#f0ebff;color:#3f2f86}
+td b{display:inline-block;min-width:50px;padding:7px 4px;border-radius:13px;background:#d3f5e3;color:#0d4a31}td.zero b{background:#ffdbe5;color:#97214b}.tw td{padding:8px 2px}
+.left b{padding:5px 14px;border-radius:14px;background:#d3f5e3;color:#0d4a31;font-size:29px}.left.no b{background:#ffdbe5;color:#97214b}.left{align-items:center}
+.who span{align-self:flex-start;width:auto;min-width:58px;padding:4px 9px;border-radius:9px;background:#f0ebff;color:#4b379b;text-align:center;font-size:14px}.rs>b{color:#1d5fa8}
+#foot.on{background:linear-gradient(180deg,#f1ecff,#e3f1ff 45%,#e0f8ec 78%,#fff3cf)}.hear p em{color:#7a7396}
 button:focus-visible,input:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #2f6bff;outline-offset:2px}
 </style>
 </head>
@@ -289,8 +298,8 @@ async function ask(s){
       const m2=meal||(d===today&&nowM<870?'점심':'저녁'); let ts=T!=null?[T]:m2==='점심'?[660,720,780,840]:[1020,1080,1140,1200]; if(T==null&&d===today){ const f=ts.filter(x=>x+59>=nowM); ts=f.length?f:ts.slice(-1); }
       const none=items.filter(x=>!(x.tables||[]).length&&mins(x.time)!=null&&ts.some(q=>Math.abs(mins(x.time)-q)<WIN)), nr=none.filter(isRoom).length;
       const kl=k=>k==='룸'?'룸':k+'인석', title=`${dLbl(d)} ${T!=null?tLbl(p.time):m2}`; let h='';
-      if(ts.length===1) h=kinds.map(k=>{ const all=unitsOf(k), f=freeUnits(items,k,ts[0]); return `<div class="left"><span>${kl(k)}</span><b>${all.length?f.length+'개':'없음'}</b><small>${all.length?`전체 ${all.length}개`:'이 매장 배치에 없어요'}</small>${f.length?`<p>${esc(f.map(u=>u.name).join(', '))}</p>`:''}</div>`; }).join('');
-      else{ h=`<div class="tw"><table><tr><th></th>${ts.map(x=>`<th>${hLbl(x)}</th>`).join('')}</tr>${kinds.map(k=>{ const all=unitsOf(k); return `<tr><td>${kl(k)}</td>${all.length?ts.map(x=>{ const c=freeUnits(items,k,x).length; return `<td class="${c?'':'zero'}">${c}</td>`; }).join(''):`<td colspan="${ts.length}" class="zero">배치에 없어요</td>`}</tr>`; }).join('')}</table></div>`
+      if(ts.length===1) h=kinds.map(k=>{ const all=unitsOf(k), f=freeUnits(items,k,ts[0]); return `<div class="left${f.length?'':' no'}"><span>${kl(k)}</span><b>${all.length?f.length+'개':'없음'}</b><small>${all.length?`전체 ${all.length}개`:'이 매장 배치에 없어요'}</small>${f.length?`<p>${esc(f.map(u=>u.name).join(', '))}</p>`:''}</div>`; }).join('');
+      else{ h=`<div class="tw"><table><tr><th></th>${ts.map(x=>`<th>${hLbl(x)}</th>`).join('')}</tr>${kinds.map(k=>{ const all=unitsOf(k); return `<tr><td>${kl(k)}</td>${all.length?ts.map(x=>{ const c=freeUnits(items,k,x).length; return `<td class="${c?'':'zero'}"><b>${c}</b></td>`; }).join(''):`<td colspan="${ts.length}" class="zero">배치에 없어요</td>`}</tr>`; }).join('')}</table></div>`
         +kinds.map(k=>{ const u=unitsOf(k).filter(u=>ts.every(x=>freeUnits(items,k,x).some(y=>y.name===u.name))); return unitsOf(k).length?`<p class="all"><b>${kl(k)}</b> ${u.length?`계속 빈 곳: ${esc(u.map(x=>x.name).join(', '))}`:'계속 비어 있는 곳은 없어요'}</p>`:''; }).join(''); }
       return out(`<div class="card"><h2>${title} 남은 자리</h2>${h}<div class="note${none.length?' warn':''}">${none.length?`테이블을 아직 안 정한 예약 ${none.length}팀${nr?`(룸 요청 ${nr}팀)`:''}은 빠져 있어요. 실제로는 더 적을 수 있어요.`:'그 시간 앞뒤 2시간에 예약이 없는 자리예요. 예약 없이 온 손님은 빠져 있어요.'}</div></div>`); }
     // 예약 수

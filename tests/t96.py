@@ -66,7 +66,7 @@ async def main():
     x=await tell('내일 여섯 시 김철수 네 명'); chk('같은 손님 경고','이미 있어요' in x,x); await pg.click('#hm')
     # 2) 남은 자리·예약 수
     x=await tell('오늘저녁 6인석 or 8인석 or 룸 몇개남았어?'); chk('저녁 남은 자리 표', '6인석' in x and '8인석' in x and '룸' in x and '7시' in x and '룸 요청 1팀' in x, x); await shot('v3')
-    x=await tell('오늘 여섯시 6인석 몇 개 남았어'); chk('6인석: 12개 중 6번만 참(취소는 뺌)','11개' in x and '전체 12개' in x and '42번' in x,x)
+    x=await tell('오늘 여섯시 6인석 몇 개 남았어'); await shot('v10'); chk('6인석: 12개 중 6번만 참(취소는 뺌)','11개' in x and '전체 12개' in x and '42번' in x,x)
     x=await tell('오늘 여섯시 룸 남았어?'); chk('룸: 룸1 빠짐','룸1' not in x.split('전체')[1] and '룸2' in x,x)
     x=await tell('룸 예약 몇 개야?'); chk('룸 예약 수','2팀 · 18명' in x and '박단체' in x and '룸손님' in x,x); await shot('v4')
     x=await tell('오늘 저녁 몇 명이야?'); chk('저녁 예약 수','4팀 · 24명' in x,x)
