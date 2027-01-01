@@ -12,7 +12,7 @@ def ck(n,g,x=''):
   global ok; ok&=bool(g); print('OK  ' if g else 'FAIL',n,'' if g else x)
 # 보이는 버튼·입력칸: 이름, 그리고 (화면 안이면) 가운데를 눌렀을 때 진짜 그 버튼이 눌리는지
 LIST="""()=>{const o=[];for(const e of document.querySelectorAll('button,input,select,textarea,a[href],summary,[role=button]')){
- if(!e.getClientRects().length||getComputedStyle(e).visibility==='hidden'||e.closest('#seolMenu')||e.id==='seolBtn')continue;
+ if(!e.getClientRects().length||getComputedStyle(e).visibility==='hidden'||e.id==='seolBtn')continue;
  e.scrollIntoView({block:'center',inline:'center'});const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;let hit=null;
  if(x>=0&&y>=0&&x<innerWidth&&y<innerHeight&&!e.disabled){const t=document.elementFromPoint(x,y);hit=!!t&&(e===t||e.contains(t)||t.contains(e)&&t.tagName==='LABEL')}
  o.push([(e.id||'')+'|'+e.className.replace(/\\s+/g,' ')+'|'+(e.placeholder||e.textContent||e.title||'').trim().replace(/\\s+/g,' ').slice(0,40),hit])}for(const s of document.querySelectorAll('*'))if(s.scrollTop||s.scrollLeft){s.scrollTop=0;s.scrollLeft=0}return o}"""
@@ -34,12 +34,13 @@ async def main():
       await pg.evaluate("document.getElementById('nWait').hidden=false"); return pg   # 새 예약 알림 단추도 함께 확인
     for w,h in [(1268,836),(1500,900),(1024,768),(1920,1000),(390,844)]:
       base=await op('off',w,h); A=await base.evaluate(LIST); ck(f'{w}: 예약이 실제로 그려짐',any('가온별' in a[0] for a in A) or await base.locator('text=가온별').count()>0,len(A))
-      for th in ['hanok','indigo'] if w<1900 else ['hanok']:
+      for th in ['hanok']:
         pg=await op(th,w,h); B=await pg.evaluate(LIST); na=sorted(a[0] for a in A); nb=sorted(x[0] for x in B)
         ck(f'{w} {th}: 버튼·입력칸 {len(na)}개 그대로',na==nb,([x for x in na if x not in nb],[x for x in nb if x not in na]))
         was={a[0] for a in A if a[1] is False}; bad=[x[0] for x in B if x[1] is False and x[0] not in was]; ck(f'{w} {th}: 가려져서 안 눌리는 버튼 없음',not bad,bad)
         g=await pg.evaluate("""()=>{const b=document.querySelector('.seol-band svg path:nth-of-type(1)')?document.querySelector('.seol-band').getBoundingClientRect():null;if(!b||!b.height)return 99;
           const tops=[...document.querySelectorAll('#quick,#main .panel>*')].filter(e=>e.getClientRects().length).map(e=>e.getBoundingClientRect().top);return Math.min(...tops)-(b.top+46)}"""); ck(f'{w} {th}: 처마가 판 내용을 안 가림',g>=0,g)
+        ov=await pg.evaluate("(()=>{const a=document.getElementById('nWait').getBoundingClientRect(),b=document.getElementById('seolBtn').getBoundingClientRect();return a.right>b.left&&a.left<b.right&&a.bottom>b.top&&a.top<b.bottom})()"); ck(f'{w} {th}: 새 예약 알림이 원래대로 버튼을 안 가림',not ov)
         ck(f'{w} {th}: 오류 없음',not pg.er,pg.er)
         if os.environ.get('SHOT'): await pg.screenshot(path=f"{os.environ['SHOT']}/b_{th}_{w}.png")
         if th=='hanok' and w==1268:   # 실제로 눌러 보기

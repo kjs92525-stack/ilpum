@@ -1,20 +1,17 @@
-// 설날 테마 — 예약관리 화면만 (2027-01-01 사용자: 기본은 한옥, 쪽빛·대추색·옥색도 남겨 두고 나중에 바꿀 수 있게, 2월 9일까지 자동)
-// 다음 해에 다시 쓰려면 SEASON 날짜만 바꾸면 됨. 기본 색은 DEFAULT. 고른 색은 그 기기에만 저장(ilpum-seol2 — 한옥으로 바꾸면서 새로 시작)
+// 설날 테마(한옥) — 예약관리 화면만 (2027-01-01 사용자: 2월 9일까지 자동, 색 고르기는 빼고 한옥만, 원래대로 하는 버튼 하나)
+// 다음 해에 다시 쓰려면 SEASON 날짜만 바꾸면 됨. '원래대로'를 누른 기기만 ilpum-seol2=off (쪽빛·대추색·옥색은 커밋 a41f725 에 있음)
 (() => {
-const SEASON=['2027-01-01','2027-02-09'], DEFAULT='hanok', KEY='ilpum-seol2';   // 한국 날짜, 끝날 포함
-const PICK=[['hanok','한옥','#37424A'],['indigo','쪽빛','#2C4A6E'],['jujube','대추색','#8A3A3A'],['jade','옥색','#3B7A73'],['off','원래 색','#EEF1EF']];
+const SEASON=['2027-01-01','2027-02-09'], KEY='ilpum-seol2';   // 한국 날짜, 끝날 포함
 const root=document.documentElement;
 const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
 const inSeason=()=>{ const t=today(); return t>=SEASON[0]&&t<=SEASON[1]; };
-const read=()=>{ let v=null; try{ v=localStorage.getItem(KEY); }catch(e){} return PICK.some(p=>p[0]===v)?v:DEFAULT; };
-let btn=null, menu=null, bandEl=null;
+const isOff=()=>{ try{ return localStorage.getItem(KEY)==='off'; }catch(e){ return false; } };
+let btn=null, bandEl=null;
 function apply(){
-  const s=inSeason(), v=read(), on=s&&v!=='off';
+  const s=inSeason(), on=s&&!isOff();
   root.classList.toggle('seol',on);
-  if(on) root.dataset.seol=v; else delete root.dataset.seol;
   if(bandEl) eaves();
-  if(btn) btn.hidden=!s;
-  if(menu){ if(!s) menu.hidden=true; menu.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v))); }
+  if(btn){ btn.hidden=!s; btn.textContent=on?'원래대로':'한옥으로'; btn.title=(on?'설날 테마를 끄고 원래 화면으로':'설날 한옥 테마 켜기')+' (이 기기에서만)'; }
 }
 apply();   // 그리기 전에 먼저 — 깜박임 없게
 
@@ -42,7 +39,7 @@ const sheepArt=()=>`<svg viewBox="6 -7 168 126">${sheep(62,106,1.12)}${sheep(133
 /* ---- 한옥 처마: 양 끝이 들린 곡선을 따라 연꽃 수막새·암막새·서까래·단청 띠를 그림 (창 폭이 바뀌면 다시) ---- */
 const PETAL=[0,45,90,135,180,225,270,315].map(a=>`<ellipse cx="6.1" rx="3.3" ry="2.1" transform="rotate(${a})" fill="#B4BEC2"/>`).join('');
 function eaves(){
-  if(root.dataset.seol!=='hanok'){ bandEl.textContent=''; return; }
+  if(!root.classList.contains('seol')){ bandEl.textContent=''; return; }
   const w=bandEl.clientWidth; if(!w) return; const U=60,A=17,c=w/2;
   const y=x=>{const t=Math.abs(x-c)/c;return A*(1-Math.pow(t,2.6))}, sl=x=>(y(x+1)-y(x-1))/2;
   const line=(o)=>{let s='';for(let x=-4;x<=w+16;x+=12)s+=(s?'L':'M')+x.toFixed(0)+','+(y(x)+o).toFixed(1);return s};
@@ -65,13 +62,8 @@ function build(){
   const tile=el('span','seol-art seol-ram',sheepArt()); tile.setAttribute('aria-hidden','true'); header.prepend(tile);
   const band=el('span','seol-art seol-band'); band.setAttribute('aria-hidden','true'); header.append(band); bandEl=band; if(window.ResizeObserver) new ResizeObserver(eaves).observe(band);
   const hi=el('span','seol-art seol-hi'); hi.textContent='새해 복 많이 받으세요'; wl.before(hi);
-  btn=el('button','btn seol-btn'); btn.type='button'; btn.id='seolBtn'; btn.textContent='테마 색'; btn.title='설날 테마 색 바꾸기 (이 기기에서만)'; btn.setAttribute('aria-haspopup','true'); wl.before(btn);
-  menu=el('div','seol-menu',PICK.map(p=>`<button type="button" data-v="${p[0]}"><i style="background:${p[2]}"></i>${p[1]}</button>`).join('')); menu.id='seolMenu'; menu.hidden=true; document.body.append(menu);
-  const close=()=>{ menu.hidden=true; btn.setAttribute('aria-expanded','false'); };
-  btn.onclick=()=>{ if(!menu.hidden) return close(); menu.hidden=false; btn.setAttribute('aria-expanded','true'); const r=btn.getBoundingClientRect(); menu.style.top=(r.bottom+6)+'px'; menu.style.left=Math.max(8,Math.min(r.left,innerWidth-menu.offsetWidth-8))+'px'; };
-  menu.onclick=e=>{ const b=e.target.closest('button'); if(!b) return; try{ localStorage.setItem(KEY,b.dataset.v); }catch(x){} apply(); close(); };
-  document.addEventListener('pointerdown',e=>{ if(!menu.hidden&&!menu.contains(e.target)&&e.target!==btn) close(); });
-  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!menu.hidden){ close(); btn.focus(); } });
+  btn=el('button','btn seol-btn'); btn.type='button'; btn.id='seolBtn'; wl.before(btn);
+  btn.onclick=()=>{ try{ localStorage.setItem(KEY,isOff()?'on':'off'); }catch(e){} apply(); };
   apply();
 }
 document.readyState==='loading'?addEventListener('DOMContentLoaded',build):build();

@@ -1,4 +1,4 @@
-# 설날 테마(2027-01-01 사용자): 예약관리만 · 기본 한옥 · 쪽빛·대추색·옥색·원래 색 고르기(기기 저장) · 2027-02-09 까지만 · 다른 화면엔 없음 · 머리줄 두 줄 유지
+# 설날 테마(2027-01-01 사용자): 예약관리만 · 한옥 하나 · 원래 화면으로/한옥 테마로 버튼(기기 저장) · 2027-02-09 까지만 · 다른 화면엔 없음 · 머리줄 두 줄 유지
 import asyncio, json, os, sys
 from playwright.async_api import async_playwright
 STORE=[{"id":"0134d989-757a-4b60-9cb3-93245de2cac8","name":"본점","is_hq":True,"role":"hq","can_pay":True}]
@@ -20,17 +20,15 @@ async def main():
       await pg.route('**/*',hd)
       if ses: await pg.add_init_script(f"if(!localStorage.getItem('ilpum-fr-conf')){{localStorage.setItem('ilpum-fr-conf',{json.dumps(json.dumps(S))});{pre}}}")
       await pg.goto('http://localhost:8765/'+f); await pg.clock.run_for(1500); await pg.wait_for_timeout(500); return pg
-    st="({on:document.documentElement.classList.contains('seol'),v:document.documentElement.dataset.seol||'',art:[...document.querySelectorAll('.seol-art')].filter(e=>e.getClientRects().length).length,btn:!!(document.querySelector('#seolBtn')||{getClientRects:()=>[]}).getClientRects().length,bg:getComputedStyle(document.body).backgroundColor,panel:(document.querySelector('.panel')?getComputedStyle(document.querySelector('.panel')).backgroundColor:''),h:(document.querySelector('header')||{}).offsetHeight})"
-    IND='rgb(44, 74, 110)'; HAN='rgb(233, 223, 203)'; eav="document.querySelectorAll('.seol-band svg').length"
+    st="({on:document.documentElement.classList.contains('seol'),art:[...document.querySelectorAll('.seol-art')].filter(e=>e.getClientRects().length).length,btn:!!(document.querySelector('#seolBtn')||{getClientRects:()=>[]}).getClientRects().length,bg:getComputedStyle(document.body).backgroundColor,panel:(document.querySelector('.panel')?getComputedStyle(document.querySelector('.panel')).backgroundColor:''),h:(document.querySelector('header')||{}).offsetHeight})"
+    HAN='rgb(233, 223, 203)'; eav="document.querySelectorAll('.seol-band svg').length"
     pg=await op('reserve.html','2027-01-01T20:00:00+09:00'); v=await pg.evaluate(st)
-    ck('오늘 기본 한옥(처마 그림)',v['on'] and v['v']=='hanok' and v['bg']==HAN and await pg.evaluate(eav)==1 and v['art']>=2 and v['btn'],v); ck('머리줄 두 줄(140 이하)',v['h']<=140,v)
+    ck('오늘 기본 한옥(처마 그림)',v['on'] and v['bg']==HAN and await pg.evaluate(eav)==1 and v['art']>=2 and v['btn'],v); ck('머리줄 두 줄(140 이하)',v['h']<=140,v)
     if SH: await pg.screenshot(path=SH+'/s_in.png')
-    for name,val,bg in [('대추색','jujube','rgb(138, 58, 58)'),('옥색','jade','rgb(59, 122, 115)'),('쪽빛','indigo',IND),('한옥','hanok',HAN)]:
-      await pg.click('#seolBtn'); 
-      if SH and val=='jujube': await pg.screenshot(path=SH+'/s_menu.png')
-      await pg.click(f'#seolMenu button:has-text("{name}")'); v=await pg.evaluate(st); ck(name+' 바꾸기',v['v']==val and v['bg']==bg and await pg.is_hidden('#seolMenu') and await pg.evaluate(eav)==(1 if val=='hanok' else 0),v)
-    await pg.click('#seolBtn'); await pg.click('#seolMenu button:has-text("원래 색")'); v=await pg.evaluate(st); ck('원래 색(장식 없음·단추는 남음)',not v['on'] and not v['art'] and v['btn'] and v['bg']=='rgb(238, 241, 239)',v)
-    await pg.reload(); await pg.clock.run_for(1500); await pg.wait_for_timeout(300); v=await pg.evaluate(st); ck('새로고침해도 고른 색 유지',not v['on'] and v['btn'],v)
+    ck('색 고르기 없음·버튼 하나',await pg.locator('#seolMenu').count()==0 and await pg.inner_text('#seolBtn')=='원래대로')
+    await pg.click('#seolBtn'); v=await pg.evaluate(st); ck('원래 화면으로(장식 없음·단추는 남음)',not v['on'] and not v['art'] and v['btn'] and v['bg']=='rgb(238, 241, 239)' and await pg.evaluate(eav)==0 and await pg.inner_text('#seolBtn')=='한옥으로',v)
+    await pg.click('#seolBtn'); v=await pg.evaluate(st); ck('다시 누르면 한옥',v['on'] and v['bg']==HAN and await pg.evaluate(eav)==1,v); await pg.click('#seolBtn')
+    await pg.reload(); await pg.clock.run_for(1500); await pg.wait_for_timeout(300); v=await pg.evaluate(st); ck('새로고침해도 원래 화면 유지',not v['on'] and v['btn'],v)
     ck('오류 없음',not pg.er,pg.er)
     pg=await op('reserve.html','2027-02-09T23:30:00+09:00'); v=await pg.evaluate(st); ck('2월 9일 밤까지 켜짐',v['on'],v)
     await pg.clock.run_for(41*60*1000); v=await pg.evaluate(st); ck('켜 둔 화면도 2월 10일 되면 저절로 꺼짐',not v['on'] and not v['art'] and not v['btn'],v)
