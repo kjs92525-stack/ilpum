@@ -1,4 +1,6 @@
 (() => {
+  // 크리스마스 테마 스위치 — 2027-01-01 사용자: "이제 숨겨줘". 12월에 다시 쓸 때 true 로만 바꾸면 됨(고른 값은 기기에 그대로 남아 있음)
+  const seasonOn = false;
   const root = document.documentElement;
   const modeKey = 'ilpum-theme-mode';
   const effectKey = 'ilpum-fx';
@@ -394,12 +396,13 @@
     if(!motion.matches && effectsOn && animatedScenes.some(c=>c._visible)) raf=requestAnimationFrame(animate);
   }
   function apply() {
-    const active=read(modeKey)!=='orig';
+    const active=seasonOn && read(modeKey)!=='orig';
     root.classList.toggle('winter',active);
     // Restore the selected original theme when the Christmas theme is turned off.
     if (active) root.classList.remove('th-navy');
     else window.themeApply?.();
     if(toggle) {
+      toggle.hidden=!seasonOn;
       toggle.textContent=active?'원래 테마':'크리스마스';
       effects.hidden=!active;
       effects.textContent=read(effectKey)==='off'?'반짝임 켜기':'반짝임 끄기';
