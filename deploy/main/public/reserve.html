@@ -256,7 +256,7 @@ body.resizing iframe{pointer-events:none}
 .cell .pctb{position:absolute;top:3px;left:4px;font-size:10.5px;font-weight:800;background:#E5484D;color:#fff;border-radius:4px;padding:0 4px;line-height:1.35;z-index:1}
 .cell.st-use .pctb{top:20px}.cell.st-dup .pctb{top:22px}
 .fpos .cell .pctb{top:auto;bottom:2px;left:50%;transform:translateX(-50%);font-size:clamp(9px,.62em,12px)}.fpos.round .cell .pctb{bottom:6%}
-.fst{display:flex;gap:8px;margin:2px 0 12px}.fst .btn{min-height:44px;min-width:96px}
+.fst{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 12px}.fst .btn{min-height:44px;min-width:96px}
 .btn.parr.on{background:var(--use);color:var(--panel);border-color:var(--use)}
 .cell[data-pick]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 /* 현황판에서 바로 도착 체크 + 꾹 눌러 자리 이동(2027-01-01) */
@@ -270,7 +270,7 @@ body.resizing iframe{pointer-events:none}
 .fpos .cell .ckb{width:clamp(14px,1.1em,19px);height:clamp(14px,1.1em,19px)}.fpos .cell .ckb.on{width:auto;height:auto;font-size:clamp(9px,.65em,12px)}
 .fpos.round .cell .ckb{top:auto;bottom:5%;right:50%;transform:translateX(50%)}.fpos.round .cell .ckb~.pctb{bottom:auto;top:5%}
 /* 누르는 동안 칸 아래에 얇은 줄이 차오름(짧게 누를 땐 안 보임) */
-.cell.mv-hold::before{content:"";position:absolute;left:0;bottom:0;height:4px;width:100%;background:var(--accent);border-radius:0 0 8px 8px;transform:scaleX(0);transform-origin:left;animation:mvfill var(--mvms,500ms) linear .3s forwards}
+.cell.mv-hold::before{content:"";position:absolute;left:0;bottom:0;height:4px;width:100%;background:var(--accent);border-radius:0 0 8px 8px;transform:scaleX(0);transform-origin:left;animation:mvfill var(--mvms,300ms) linear .2s forwards}
 @keyframes mvfill{to{transform:scaleX(1)}}
 body.mving,body.mving .cell{cursor:grabbing}
 body.mving .cell[data-cell]{opacity:.55}
@@ -638,7 +638,7 @@ html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
     <button class="btn" id="resUndo" disabled title="Ctrl+Z">↶ 실행 취소</button>
     <button class="btn" id="resRedo" disabled title="Ctrl+Y / Ctrl+Shift+Z">↷ 다시 실행</button>
     <button class="btn" id="trashBtn" title="지운 예약을 다시 볼 수 있어요">휴지통</button>
-    <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 0101-1449</small>
+    <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 0101-1453</small>
     <button class="btn wlbtn" id="wlBtn" type="button" aria-pressed="false" title="웨이팅 관리표 (번호·테이블·인원) · 단축키 Alt+W">웨이팅</button><button class="battg" id="battBtn" type="button"><span class="bbody"><span class="bfill"></span></span><span class="blbl">배터리</span></button>
   </div>
 
@@ -1427,6 +1427,8 @@ function goTight(t){
   setTimeout(()=>document.querySelectorAll(`.cell[data-cell="${t}"]`).forEach(c=>{ c.classList.add('flash'); c.scrollIntoView({block:'nearest'}); }),30);
   toast(`${tLabel(t)} 임박 — 2시간 간격으로 다음 팀이 있어요. ${fromMin(ui.t)}로 옮겼어요`);
 }
+// 칸 누르기(2027-01-01 사용자): 지금 보이는 예약이 그날 그 자리의 하나뿐이면 바로 수정 창, 여러 건·빈 칸이면 테이블 창
+function cellOpen(t,empty){ const L=active(ui.date).filter(x=>(x.tables||[]).includes(t)); if(!empty&&L.length===1) openForm({...L[0],origDate:ui.date,fromT:t}); else pickDialog(t); }
 function pickDialog(t){
   const list=active(ui.date).filter(x=>(x.tables||[]).includes(t)).sort((a,b)=>(toMin(a.time)??0)-(toMin(b.time)??0));
   const dupIds=CONF.table[t]? new Set(CONF.table[t].keys()) : new Set();
@@ -1444,7 +1446,8 @@ function pickDialog(t){
 }
 // 수정 창 위쪽 도착·확인(2027-01-01 사용자: 체크 대신 다른 곳을 눌러 창이 열려도 바로 되게): 누르면 바로 저장, 적던 글자는 그대로
 function formState(){ if(draft.isNew||!draft.origDate) return ''; const day=draft.origDate<=todayStr();
-  return day||draft.auto?`<div class="fst">${day?`<button type="button" class="btn parr${draft.done?' on':''}" data-farr="1" aria-pressed="${!!draft.done}">${draft.done?'✓ 도착':'도착'}</button>`:''}${draft.auto?`<button type="button" class="btn autook" data-fauto="1" title="네이버 ${autoL(draft)} 예약이에요. 내용을 봤으면 누르세요">확인</button>`:''}</div>`:''; }
+  const dn=depNeed(draft)&&!isCxlAny(draft), db=depBack(draft);
+  return day||draft.auto||dn||db||draft.fromT?`<div class="fst">${day?`<button type="button" class="btn parr${draft.done?' on':''}" data-farr="1" aria-pressed="${!!draft.done}">${draft.done?'✓ 도착':'도착'}</button>`:''}${draft.auto?`<button type="button" class="btn autook" data-fauto="1" title="네이버 ${autoL(draft)} 예약이에요. 내용을 봤으면 누르세요">확인</button>`:''}${dn?'<button type="button" class="btn depok" data-fdep="ok">입금확인</button>':''}${db?'<button type="button" class="btn depback" data-fdep="back">반환완료</button>':''}${draft.fromT?`<span class="spacer"></span><button type="button" class="btn" data-d="add" data-add-t="${esc(draft.fromT)}">＋ 이 자리에 예약 추가</button>`:''}</div>`:''; }
 function drawForm(){
   const busy=busyTables(draft.date,draft.time,draft.id);
   const clash=(draft.tables||[]).filter(t=>busy[t]).map(t=>`${tLabel(t)}(${busy[t].name} ${busy[t].time})`);
@@ -1487,7 +1490,11 @@ dlg.addEventListener('click',e=>{
     if(outside){ keepForm(); dlg.close(); }
     return; }
   const b=e.target.closest('button'); if(!b) return; const d=b.dataset;
-  if(d.farr||d.fauto){ const od=draft.origDate; if(d.farr){ arrSet(draft.id,!draft.done,od); draft.done=!draft.done; } else { autoOk(draft.id,od); delete draft.auto; } const s=dlgBody.querySelector('.fst'); if(s) s.outerHTML=formState(); return; }
+  if(d.fdep){ const od=draft.origDate, it=editableItem(od,draft.id), ta=document.getElementById('fReq'); if(!it) return; const f=d.fdep==='ok'?depDone:s=>String(s||'').replace(/\(\s*입완\s*\)/,'(입완)(반완)');
+    it.req=f(it.req); if(d.fdep==='back'){ delete it.sms; delete it.sms2; } saveItem(od,it); if(ta) ta.value=f(ta.value); draft.req=it.req; formBase.fReq=it.req; toast(d.fdep==='ok'?`${it.name} 입금 확인 · ${it.req}`:`${it.name} 예약금 반환 완료`);
+    const s=dlgBody.querySelector('.fst'); if(s) s.outerHTML=formState(); return; }
+  if(d.farr||d.fauto){ const od=draft.origDate; if(d.farr){ arrSet(draft.id,!draft.done,od); draft.done=!draft.done; if(draft.done&&!Object.entries(formFields()).some(([k,v])=>formBase[k]!==v)){ dlg.close(); return; } }   /* 고치던 게 없으면 도착 누르고 바로 닫힘 */
+    else { autoOk(draft.id,od); delete draft.auto; } const s=dlgBody.querySelector('.fst'); if(s) s.outerHTML=formState(); return; }
   if(d.pauto){ autoOk(d.pauto); pickDialog(d.pt); return; }
   if(d.parr){ arrSet(d.parr); pickDialog(d.pt); return; }
   if(d.mvpick){ dlg.close(); mvStart(d.mvt,d.mvpick); return; }
@@ -1504,7 +1511,7 @@ dlg.addEventListener('click',e=>{
   if(d.d==='smsset'){ smsSetup(d.id); return; }
   if(d.d==='smssave'){ smsSaveCfg(d.id); return; }
   if(d.d==='close'){ if(dlgBody.querySelector('#fName')) formDrafts.delete(formKey); dlg.close(); return; }
-  if(d.d==='add'){ const t=d.addT; dlg.close(); openForm(null,t); return; }
+  if(d.d==='add'){ const t=d.addT; keepForm(); dlg.close(); openForm(null,t); return; }
   if(d.d==='del'){ keepForm(); dlg.close(); confirmBox(`${draft.name||'이'} 예약을 삭제할까요?`,'삭제',()=>{
       const dt=draft.origDate||draft.date, x=editableItem(dt,draft.id);
       if(x){ formDrafts.delete(formKey); x.deleted=true; const action=saveItem(dt,x);
@@ -1521,6 +1528,7 @@ dlg.addEventListener('click',e=>{
     if(!normTime(draft.time)){ document.getElementById('fTime').focus(); toast('예약 시간을 확인해 주세요 (예: 1830)'); return; }
     const it={id:draft.id,c:draft.c||(draft.isNew?ds(new Date()):undefined),name:draft.name,phone:draft.phone,time:normTime(draft.time),pp:draft.pp,tables:draft.tables,tnote:draft.tnote||'',req:draft.req,done:!!draft.done};
     const orig=draft.origDate; let move;
+    if(orig===draft.date){ const o=editableItem(orig,draft.id); if(o) ['outT','sms','sms2'].forEach(k=>{ if(o[k]!=null) it[k]=o[k]; }); }   // 수정 창에서 저장해도 나감·문자 보낸 표시는 그대로
     if(orig && orig!==draft.date){ const old=editableItem(orig,draft.id); if(old){ old.deleted=true; move=saveItem(orig,old); } it.id=uid(); }
     if(draft.isNew){ const same=sameNameRes(draft.date,it); if(same){ keepForm(); const dd=draft.date; dupAsk(dd,it,same,()=>{ formDrafts.delete(formKey); if(dd!==ui.date){ ui.date=dd; loadDate(); } }); return; } }
     formDrafts.delete(formKey); saveItem(draft.date,it,move); dlg.close();
@@ -1707,16 +1715,16 @@ document.getElementById('boardPanel').addEventListener('click',e=>{
   if(b&&(b.dataset.act==='t-'||b.dataset.act==='t+')){ shiftT(b.dataset.act==='t+'?30:-30); return; }
   if(b&&b.dataset.act==='now'){ followNow=true; ui.t=Math.max(600,Math.min(1320,Math.round(nowMin()/10)*10)); renderBoard(); return; }
   const c=e.target.closest('.cell'); if(!c||c.classList.contains('blank')) return;
-  if(c.dataset.pick){ pickDialog(c.dataset.pick); return; }
+  if(c.dataset.pick){ cellOpen(c.dataset.pick,c.classList.contains('empty')); return; }
   else { openForm(null,c.dataset.cell,fromMin(Math.round(ui.t/30)*30)); }
 });
 function arrSet(id,v,d=ui.date){ const it=editableItem(d,id); if(!it) return; it.done=v==null?!it.done:v; const action=saveItem(d,it);
   toast(`${it.time} ${it.name} · ${it.done?'도착 처리':'도착 해제'}`,'되돌리기',()=>undoReservation(action)); }
 
 /* ---------- 꾹 눌러 자리 이동(2027-01-01 사용자) ----------
-   예약 칸을 0.8초(mvMs) 누르면 시작 → 그대로 끌어다 놓거나, 손을 뗀 뒤 옮길 자리를 누름. 층 단추 위로 끌면 층이 바뀜.
+   예약 칸을 0.5초(mvMs) 누르면 시작 → 그대로 끌어다 놓거나, 손을 뗀 뒤 옮길 자리를 누름. 층 단추 위로 끌면 층이 바뀜.
    그 칸 번호만 바꾸고(여러 자리 예약의 다른 자리는 그대로), 2시간 안에 다른 예약이 있으면 자리 바꾸기·그냥 옮기기를 물어봄. Esc·취소로 그만둠 */
-let mvMs=800;   // 꾹 누르는 시간(2027-01-01 사용자: 2초는 너무 길다, 실수로 안 눌릴 정도만)
+let mvMs=500;   // 꾹 누르는 시간(2027-01-01 사용자: 2초 → 0.8초도 길다, 실수로 안 눌릴 정도만)
 let MV=null, mvHold=null, mvEat=0, mvAsk=null, mvFl=null;
 const mvCell=(x,y)=>{ for(const el of document.elementsFromPoint(x,y)){ if(el.closest('#mvBar')) return null; const c=el.closest('#boardPanel .cell[data-cell]'); if(c) return c; } return null; }   /* 아래 알림 상자에 가려도 그 밑 칸을 찾음 */;
 function mvBusy(it,t){ const m=toMin(it.time); return active(ui.date).filter(x=>x.id!==it.id&&(x.tables||[]).map(String).includes(t)&&m!=null&&toMin(x.time)!=null&&Math.abs(toMin(x.time)-m)<WIN&&!leftBefore(x,it)); }
@@ -1749,7 +1757,7 @@ function mvDo(d,id,from,to,other){ const it=editableItem(d,id); if(!it||it.delet
   toast(o?`${it.name} ${tLabel(to)} · ${o.name} ${tLabel(from)} — 자리를 바꿨어요`:`${it.name} ${tLabel(from)} → ${tLabel(to)} 옮겼어요`,'되돌리기',()=>undoReservation(g)); }
 (()=>{ const bp=document.getElementById('boardPanel'), drop=()=>{ if(mvHold){ clearTimeout(mvHold.tm); mvHold=null; } document.querySelectorAll('.mv-hold').forEach(c=>c.classList.remove('mv-hold')); };
   bp.addEventListener('pointerdown',e=>{ drop(); if(layoutEdit||MV||e.button||!e.isPrimary) return; const c=e.target.closest('.cell[data-pick]:not(.empty)'); if(!c) return;
-    const h=mvHold={x:e.clientX,y:e.clientY,touch:e.pointerType!=='mouse'}; c.style.setProperty('--mvms',(mvMs-300)+'ms'); c.classList.add('mv-hold'); h.tm=setTimeout(()=>{ drop(); mvEat=Infinity; mvStart(c.dataset.cell,null,h.x,h.y); },mvMs); });
+    const h=mvHold={x:e.clientX,y:e.clientY,touch:e.pointerType!=='mouse'}; c.style.setProperty('--mvms',(mvMs-200)+'ms'); c.classList.add('mv-hold'); h.tm=setTimeout(()=>{ drop(); mvEat=Infinity; mvStart(c.dataset.cell,null,h.x,h.y); },mvMs); });
   document.addEventListener('pointermove',e=>{ if(mvHold&&Math.hypot(e.clientX-mvHold.x,e.clientY-mvHold.y)>12) drop(); if(!MV||!MV.drag) return;
     MV.cx=e.clientX; MV.cy=e.clientY; if(Math.hypot(e.clientX-MV.x,e.clientY-MV.y)>12) MV.far=true; const g=document.getElementById('mvGhost'); if(g){ g.style.left=e.clientX+'px'; g.style.top=e.clientY+'px'; }
     const c=mvCell(e.clientX,e.clientY); document.querySelectorAll('.mv-over').forEach(z=>z!==c&&z.classList.remove('mv-over')); if(c&&c.dataset.cell!==MV.t) c.classList.add('mv-over');
