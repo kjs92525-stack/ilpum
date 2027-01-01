@@ -1,0 +1,53 @@
+/* 설날 테마 — 예약관리 화면만 (seol.js 가 html.seol[data-seol=indigo|jujube|jade] 을 붙임). 칸 배치·상태 색은 그대로, 인쇄에는 안 나감 */
+.seol-art{display:none}
+.seol-menu{position:fixed;z-index:60;display:grid;gap:4px;padding:6px;background:#fff;color:#1E2622;border:1px solid #C9CFCC;border-radius:10px;box-shadow:0 10px 26px rgba(0,0,0,.22)}
+.seol-menu[hidden],.seol-btn[hidden]{display:none}
+.seol-menu button{display:flex;align-items:center;gap:9px;min-height:42px;min-width:132px;padding:6px 12px;border:0;border-radius:7px;background:none;font-weight:700;text-align:left}
+.seol-menu button:hover{background:#F1F3F2}.seol-menu button[aria-pressed="true"]{background:#E6ECF4}.seol-menu button[aria-pressed="true"]::after{content:"✓";margin-left:auto}
+.seol-menu i{width:20px;height:20px;border-radius:50%;border:1px solid #0003}
+.seol-btn{flex:none;margin-left:auto}.seol-btn:not([hidden])+.wlbtn{margin-left:0}
+@media screen{
+html.seol[data-seol=indigo]{--s-bg:#2C4A6E;--s-dk:#1B304B;--s-nv:#2C4A6E;--s-add:#A8433F}
+html.seol[data-seol=jujube]{--s-bg:#8A3A3A;--s-dk:#5C2323;--s-nv:#33456B;--s-add:#8A3A3A}
+html.seol[data-seol=jade]{--s-bg:#3B7A73;--s-dk:#24524D;--s-nv:#2E4A6B;--s-add:#A8433F}
+html:root.seol{ /* 어두운 화면 설정·남색 테마인 기기에서도 밝은 판 */
+  --s-pt:#EAD8B1;--s-cream:#FFF6E0;
+  --bg:var(--s-bg);--panel:#FFFEFA;--ink:#1E2622;--sub:#55625C;--line:#D9D5C8;--soft:#F4F4F1;
+  --accent:var(--s-add);--accent-ink:#fff;--warn:#B3261E;--warn-bg:#FBE3E0;--ok:#2F6B3F;--ok-bg:#E1F0E4;--tight:#B36B00;--tight-bg:#FFF1D6;
+  --res:#B3261E;--res-bg:#FFF1EF;--soon:#9A6A00;--soon-bg:#FFF8E6;--use:#2F6B3F;--use-bg:#E4F2E7;--past:#8A9690;
+  --field:#fff;--field-line:#A9A695;--dep:#C2410C;--dep-bg:#FFE0B8;--dep-ink:#6B2300;color-scheme:light}
+html.seol .res .nm.sameday{color:#7B3FC4}html.seol .sdb{background:#7B3FC4}
+html.seol body{background:var(--s-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='180' viewBox='0 0 600 360'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.14' stroke-width='7' stroke-linecap='round'%3E%3Cg transform='translate(150,110) scale(0.9,.9)'%3E%3Cpath d='M-90,20 H70 a24,24 0 0 0 4,-48 a34,34 0 0 0 -62,-14 a28,28 0 0 0 -50,12 a22,22 0 0 0 -10,42'/%3E%3Cpath d='M52,-4 a12,12 0 1 1 12,12 M-8,-16 a13,13 0 1 1 13,13'/%3E%3Cpath d='M-130,38 H20 M44,38 H96'/%3E%3C/g%3E%3Cg transform='translate(440,280) scale(-0.9,.9)'%3E%3Cpath d='M-90,20 H70 a24,24 0 0 0 4,-48 a34,34 0 0 0 -62,-14 a28,28 0 0 0 -50,12 a22,22 0 0 0 -10,42'/%3E%3Cpath d='M52,-4 a12,12 0 1 1 12,12 M-8,-16 a13,13 0 1 1 13,13'/%3E%3Cpath d='M-130,38 H20 M44,38 H96'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")}
+html.seol body>header{background:var(--s-bg);border-bottom:0}
+html.seol .seol-band{display:block;height:14px;background:repeating-linear-gradient(90deg,#A8433F 0px 18px,#E2B44A 18px 36px,#3F8576 36px 54px,#E3A0A6 54px 72px,#FBF4E2 72px 90px,#35588C 90px 108px,#C66E45 108px 126px,#8FAA62 126px 144px,#744363 144px 162px)}
+html.seol .bar :is(.brand,#storeBox,.buildv,#rtDot,.sync:not([data-kind="err"])){color:var(--s-cream)!important}
+html.seol .bar .sync[data-kind="err"]{background:#FFF1EF;color:#9F1D16;border-radius:6px;padding:2px 8px}
+html.seol .datenav{background:var(--s-cream);border-radius:10px}
+html.seol .bar .btn{background:#FFFDF6;color:#1D2430;border-color:transparent}html.seol .bar .btn:hover{background:#F3E7CB}
+html.seol .bar .btn:disabled{opacity:1;background:#E4E1D6;color:#6A6A62}
+html.seol .bar .btn.today{background:var(--s-pt);color:#2A1600}
+html.seol .bar .wlbtn[aria-pressed="true"]{background:#f6d860;color:#3b2f00}
+html.seol .battg:not(.due){background:#FFFDF6;color:#1D2430;border-color:transparent}
+html.seol header :focus-visible{outline-color:#FFD66B}
+html.seol .panel{border:0;box-shadow:0 3px 0 var(--s-dk)}
+html.seol #main>.card{background:var(--panel);border-radius:10px}
+html.seol .split::before{background:var(--s-pt)}html.seol .split::after{background:var(--s-cream);color:#1D2430}
+html.seol #quick{background:repeating-linear-gradient(90deg,#A8433F 0px 9px,#E2B44A 9px 18px,#3F8576 18px 27px,#E3A0A6 27px 36px,#FBF4E2 36px 45px,#35588C 45px 54px,#C66E45 54px 63px,#8FAA62 63px 72px,#744363 72px 81px) top/100% 10px no-repeat,#FBF4E4;border:2px solid var(--s-pt);padding-top:20px}
+html.seol :is(.seg,.ftabs) button[aria-pressed="true"]{background:var(--s-nv);border-color:var(--s-nv);color:#fff}
+html.seol .stats .stat:nth-child(-n+3){background:var(--s-nv);border-color:var(--s-nv)}html.seol .stats .stat:nth-child(-n+3) :is(.k,.v){color:var(--s-cream)}
+html.seol .stats .stat:first-child{background:var(--s-add);border-color:var(--s-add)}html.seol .stats .stat:nth-child(3){background:#35705F;border-color:#35705F}
+html.seol .grp h3{background:var(--s-nv);color:var(--s-cream);border-radius:7px;padding:4px 10px}
+html.seol .grp h3::before{content:"";display:inline-block;width:24px;height:9px;margin-right:8px;border-radius:2px;background:linear-gradient(90deg,#C66E45 0 25%,#E2B44A 25% 50%,#8FAA62 50% 75%,#E3A0A6 75%)}
+}
+@media screen and (min-width:701px){
+html.seol body>header{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center}
+html.seol body>header>.bar{width:100%;min-width:0;padding:9px 14px 7px 10px;gap:6px}html.seol .bar .btn{padding-left:10px;padding-right:10px}
+html.seol .seol-band{grid-column:1/-1}
+html.seol .seol-ram{display:block;width:171px;height:116px;margin:3px -6px 0 8px;align-self:end;pointer-events:none}.seol-ram svg{display:block;width:100%;height:100%}
+}
+@media screen and (min-width:1480px){
+html.seol .seol-hi{display:block;margin-left:auto;padding:0 10px;font-size:21px;font-weight:900;color:var(--s-pt);white-space:nowrap}html.seol .seol-hi+.seol-btn{margin-left:0}
+}
+@media screen and (min-width:701px) and (max-width:1240px){
+html.seol .seol-ram{width:136px;height:93px}html.seol body>header>.bar{gap:5px 4px}html.seol .bar .btn{padding-left:7px;padding-right:7px}html.seol .bar .gsearch input{width:220px}
+}

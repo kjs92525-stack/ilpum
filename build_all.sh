@@ -32,6 +32,7 @@ for src,dst in [('src/reserve/reserve.html','dist/reserve.html'),('src/order/ord
     open(dst,'w',encoding='utf-8').write(s)
 PY
 python3 src/payroll/build.py
+cp src/reserve/seol.css src/reserve/seol.js dist/   # 예약관리 설날 테마
 cp src/callin/callin.webmanifest src/callin/callin-sw.js src/callin/callin-192.png src/callin/callin-512.png dist/   # 전화 예약 앱 설치·공유받기용
 cp src/deposit/deposit.webmanifest src/deposit/deposit-192.png src/deposit/deposit-512.png dist/
 cp src/voice/voice.webmanifest src/voice/voice-192.png src/voice/voice-512.png dist/   # 가게 비서(말로 예약) 앱 설치용
@@ -50,7 +51,7 @@ mv dist/ilpum-migrate.html dist-tools/
 # 상권분석은 따로 배포: 저장소에도 올려 두어 GitHub 에서 바로 받을 수 있게 (이름 index.html)
 mkdir -p deploy/sangkwon out/sangkwon-upload && mkdir -p deploy/sangkwon/public && cp dist/sangkwon.html deploy/sangkwon/public/index.html && cp dist/sangkwon.html out/sangkwon-upload/index.html
 # 통합관리 테스트·자동 배포용 완성본 (공개 anon 키가 들어감 — service_role 키는 절대 아님). 상권분석은 따로 배포하므로 뺌
-rm -rf deploy/main/public && mkdir -p deploy/main/public && for f in dist/*.html dist/winter.css dist/winter.js dist/callin.webmanifest dist/callin-sw.js dist/callin-192.png dist/callin-512.png dist/deposit.webmanifest dist/deposit-192.png dist/deposit-512.png dist/noshow.webmanifest dist/noshow-192.png dist/noshow-512.png dist/voice.webmanifest dist/voice-192.png dist/voice-512.png dist/waitbar.webmanifest dist/waitbar-192.png dist/waitbar-512.png dist/ilpum-waitbar.exe; do [ "$(basename $f)" = "sangkwon.html" ] || cp "$f" deploy/main/public/; done
+rm -rf deploy/main/public && mkdir -p deploy/main/public && for f in dist/*.html dist/winter.css dist/winter.js dist/seol.css dist/seol.js dist/callin.webmanifest dist/callin-sw.js dist/callin-192.png dist/callin-512.png dist/deposit.webmanifest dist/deposit-192.png dist/deposit-512.png dist/noshow.webmanifest dist/noshow-192.png dist/noshow-512.png dist/voice.webmanifest dist/voice-192.png dist/voice-512.png dist/waitbar.webmanifest dist/waitbar-192.png dist/waitbar-512.png dist/ilpum-waitbar.exe; do [ "$(basename $f)" = "sangkwon.html" ] || cp "$f" deploy/main/public/; done
 rm -f out/ilpum-deploy.zip
-(cd deploy/main/public && zip -q ../../../out/ilpum-deploy.zip *.html winter.css winter.js callin.webmanifest callin-sw.js callin-*.png deposit.webmanifest deposit-*.png noshow.webmanifest noshow-*.png voice.webmanifest voice-*.png waitbar.webmanifest waitbar-*.png)   # 통합관리 화면들만 (상권분석 제외)
+(cd deploy/main/public && zip -q ../../../out/ilpum-deploy.zip *.html winter.css winter.js seol.css seol.js callin.webmanifest callin-sw.js callin-*.png deposit.webmanifest deposit-*.png noshow.webmanifest noshow-*.png voice.webmanifest voice-*.png waitbar.webmanifest waitbar-*.png)   # 통합관리 화면들만 (상권분석 제외)
 echo "완료: dist/ 의 파일(또는 out/ilpum-deploy.zip)을 배포하세요. dist-tools/ 는 올리지 마세요"

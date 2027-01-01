@@ -352,72 +352,74 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
 .badge.outb{background:var(--soft);color:var(--sub);border:1px solid var(--line)}
 .sdb{font-size:11px;font-weight:800;color:#fff;background:#7B3FC4;border-radius:4px;padding:0 5px}
 @media (prefers-color-scheme: dark){.res .nm.sameday{color:#C9A6FF}.sdb{background:#9A6BE0}}
-/* ===== 남색 테마 (2026-10-25 사용자: 고를 수 있게, html.th-navy:where(:not(.winter)) 일 때만) — 사용자가 보내 준 "앱 대시보드" 참고: 바탕 #22253d·판 #272b47·칸 #2e3354, 테두리 대신 밝기 차이, 글꼴 Noto Sans KR + 숫자 Poppins, 강조는 파랑·초록·코랄·주황만 ===== */
-html.th-navy:where(:not(.winter)){
+/* ===== 남색 테마 (2026-10-25 사용자: 고를 수 있게, html.th-navy:where(:not(.winter,.seol)) 일 때만) — 사용자가 보내 준 "앱 대시보드" 참고: 바탕 #22253d·판 #272b47·칸 #2e3354, 테두리 대신 밝기 차이, 글꼴 Noto Sans KR + 숫자 Poppins, 강조는 파랑·초록·코랄·주황만 ===== */
+html.th-navy:where(:not(.winter,.seol)){
   --bg:#22253d; --panel:#272b47; --soft:#2e3354; --card2:#353b61; --line:#3a4068; --ink:#eef0ff; --sub:#8f95bd;
   --accent:#4c7dff; --accent-ink:#FFFFFF; --warn:#ff5468; --warn-bg:rgba(255,84,104,.14); --ok:#2fd17c; --ok-bg:rgba(47,209,124,.14); --tight:#ffb547; --tight-bg:rgba(255,181,71,.14);
   --res:#ff6b7d; --res-bg:rgba(255,84,104,.12); --soon:#ffb547; --soon-bg:rgba(255,181,71,.13); --use:#2fd17c; --use-bg:rgba(47,209,124,.13); --past:#666c96;
   --field:#22253d; --field-line:#3a4068; --dep:#ff8a3d; --dep-bg:rgba(255,138,61,.2); --dep-ink:#ffe2c2; color-scheme:dark;
 }
-html.th-navy:where(:not(.winter)) body{background:var(--bg);font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
-html.th-navy:where(:not(.winter)) .datelabel,html.th-navy:where(:not(.winter)) .tnow,html.th-navy:where(:not(.winter)) .thead .t,html.th-navy:where(:not(.winter)) .rtime,html.th-navy:where(:not(.winter)) .tbl,html.th-navy:where(:not(.winter)) .thead .tgl,html.th-navy:where(:not(.winter)) .stat .v,html.th-navy:where(:not(.winter)) .cell .no,html.th-navy:where(:not(.winter)) .cell .ci,html.th-navy:where(:not(.winter)) .res .pp,html.th-navy:where(:not(.winter)) .res .ph,html.th-navy:where(:not(.winter)) .pk1 .t,html.th-navy:where(:not(.winter)) .gres .gd,html.th-navy:where(:not(.winter)) .gres .gt,html.th-navy:where(:not(.winter)) .seatline .sl b{font-family:"Poppins","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;font-weight:600}
-html.th-navy:where(:not(.winter)) header{background:var(--panel);border-bottom:1px solid var(--line)}
-html.th-navy:where(:not(.winter)) main{gap:0}
-html.th-navy:where(:not(.winter)) .panel{border:0;border-radius:22px;background:var(--panel);box-shadow:0 22px 40px -26px rgba(0,0,0,.7)}
-html.th-navy:where(:not(.winter)) .thead{background:var(--panel)}
-html.th-navy:where(:not(.winter)) .btn{background:var(--soft);border:1.5px solid var(--line);border-radius:12px;color:var(--ink)}
-html.th-navy:where(:not(.winter)) .btn:hover{border-color:var(--accent)}
-html.th-navy:where(:not(.winter)) .btn.primary,html.th-navy:where(:not(.winter)) .btn.today{background:var(--accent);border-color:var(--accent);color:#fff}
-html.th-navy:where(:not(.winter)) .seg{border:1.5px solid var(--line);border-radius:12px}
-html.th-navy:where(:not(.winter)) .seg button{background:transparent;color:var(--sub)}
-html.th-navy:where(:not(.winter)) .seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
-html.th-navy:where(:not(.winter)) .stat{background:var(--soft);border:0;border-radius:14px}
-html.th-navy:where(:not(.winter)) .quick{background:var(--soft);border:1.5px solid rgba(76,125,255,.6);border-radius:18px}
-html.th-navy:where(:not(.winter)) input:not([type=checkbox]):not([type=range]),html.th-navy:where(:not(.winter)) textarea,html.th-navy:where(:not(.winter)) select{background:var(--field);color:var(--ink);border:1.5px solid var(--line);border-radius:10px}
-html.th-navy:where(:not(.winter)) input:focus,html.th-navy:where(:not(.winter)) select:focus,html.th-navy:where(:not(.winter)) textarea:focus{border-color:var(--accent)}
-html.th-navy:where(:not(.winter)) .res{border-bottom:1px solid var(--line)}
-html.th-navy:where(:not(.winter)) .res .nm{font-weight:700;font-size:15px}
-html.th-navy:where(:not(.winter)) .res .rq{color:var(--ink);background:var(--soon-bg);border-left-color:var(--soon)}
-html.th-navy:where(:not(.winter)) .rtime{background:transparent;border-color:var(--accent);color:#86a7ff}
-html.th-navy:where(:not(.winter)) .rtime:hover{background:var(--accent);color:#fff}
-html.th-navy:where(:not(.winter)) .tbls .tbl:not(.dupt):not(.tightt):not(.none),html.th-navy:where(:not(.winter)) .thead .tgl{background:var(--accent);color:#fff;border:2px solid var(--accent)}
-html.th-navy:where(:not(.winter)) .tbl{background:var(--card2);color:var(--ink);border-color:var(--card2)}
-html.th-navy:where(:not(.winter)) .tnote{background:var(--soft);border-color:var(--line)}
-html.th-navy:where(:not(.winter)) .res .rq.depq{color:#fff}
-html.th-navy:where(:not(.winter)) .datelabel .dw.sat{color:#86a7ff}
-html.th-navy:where(:not(.winter)) .split::after{background:var(--bg)}
-html.th-navy:where(:not(.winter)) .ftabs button{background:var(--soft);border:1.5px solid var(--line);border-radius:12px;color:var(--sub)}
-html.th-navy:where(:not(.winter)) .ftabs button[aria-pressed="true"]{border-color:var(--accent);color:var(--ink)}
-html.th-navy:where(:not(.winter)) .timebox{background:var(--soft);border-radius:14px}
-html.th-navy:where(:not(.winter)) .grp h3::before{color:var(--accent)}
-html.th-navy:where(:not(.winter)) .seatline .sl,html.th-navy:where(:not(.winter)) .seatb{background:rgba(76,125,255,.18);color:#86a7ff}
-html.th-navy:where(:not(.winter)) .seatline .sl.zero{background:rgba(255,84,104,.16);color:var(--warn)}
-html.th-navy:where(:not(.winter)) .cell{background:var(--soft);border:1.5px solid transparent;border-radius:14px}
-html.th-navy:where(:not(.winter)) .cell .cn{color:var(--ink)!important;font-weight:700}
-html.th-navy:where(:not(.winter)) .cell.empty .no{color:var(--sub);font-weight:500}
-html.th-navy:where(:not(.winter)) .cell.st-use{border:2px solid var(--use);background:var(--use-bg)}
-html.th-navy:where(:not(.winter)) .cell.st-res{border:2px solid var(--res);background:var(--res-bg)}
-html.th-navy:where(:not(.winter)) .cell.st-soon{border:2px dashed var(--soon);background:var(--soon-bg)}
-html.th-navy:where(:not(.winter)) .cell.st-past{border-color:var(--line);background:var(--soft)}
-html.th-navy:where(:not(.winter)) .cell.st-past .cn{color:var(--sub)!important}
-html.th-navy:where(:not(.winter)) .cell .arr{color:#0f2a1b}
-html.th-navy:where(:not(.winter)) .cell .memo{color:var(--ink)}
-html.th-navy:where(:not(.winter)) .battg{background:var(--soft);border-color:var(--line);color:var(--ink)}
-html.th-navy:where(:not(.winter)) .battg .bbody{border-color:#8f95bd}html.th-navy:where(:not(.winter)) .battg .bbody::after{background:#8f95bd}
-html.th-navy:where(:not(.winter)) dialog,html.th-navy:where(:not(.winter)) .gres{background:var(--panel);border:1.5px solid var(--line);border-radius:18px}
-html.th-navy:where(:not(.winter)) .lbtn,html.th-navy:where(:not(.winter)) .seatset{background:var(--soft);border-color:var(--line);color:var(--ink)}
-html.th-navy:where(:not(.winter)) .nwait{background:rgba(3,199,90,.2);border-color:#03C75A;color:#9af0bf}
-html.th-navy:where(:not(.winter)) .res .nm.sameday{color:#ffcf70}html.th-navy:where(:not(.winter)) .sdb{background:#ffcf70;color:#2a1d00}
+html.th-navy:where(:not(.winter,.seol)) body{background:var(--bg);font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+html.th-navy:where(:not(.winter,.seol)) .datelabel,html.th-navy:where(:not(.winter,.seol)) .tnow,html.th-navy:where(:not(.winter,.seol)) .thead .t,html.th-navy:where(:not(.winter,.seol)) .rtime,html.th-navy:where(:not(.winter,.seol)) .tbl,html.th-navy:where(:not(.winter,.seol)) .thead .tgl,html.th-navy:where(:not(.winter,.seol)) .stat .v,html.th-navy:where(:not(.winter,.seol)) .cell .no,html.th-navy:where(:not(.winter,.seol)) .cell .ci,html.th-navy:where(:not(.winter,.seol)) .res .pp,html.th-navy:where(:not(.winter,.seol)) .res .ph,html.th-navy:where(:not(.winter,.seol)) .pk1 .t,html.th-navy:where(:not(.winter,.seol)) .gres .gd,html.th-navy:where(:not(.winter,.seol)) .gres .gt,html.th-navy:where(:not(.winter,.seol)) .seatline .sl b{font-family:"Poppins","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;font-weight:600}
+html.th-navy:where(:not(.winter,.seol)) header{background:var(--panel);border-bottom:1px solid var(--line)}
+html.th-navy:where(:not(.winter,.seol)) main{gap:0}
+html.th-navy:where(:not(.winter,.seol)) .panel{border:0;border-radius:22px;background:var(--panel);box-shadow:0 22px 40px -26px rgba(0,0,0,.7)}
+html.th-navy:where(:not(.winter,.seol)) .thead{background:var(--panel)}
+html.th-navy:where(:not(.winter,.seol)) .btn{background:var(--soft);border:1.5px solid var(--line);border-radius:12px;color:var(--ink)}
+html.th-navy:where(:not(.winter,.seol)) .btn:hover{border-color:var(--accent)}
+html.th-navy:where(:not(.winter,.seol)) .btn.primary,html.th-navy:where(:not(.winter,.seol)) .btn.today{background:var(--accent);border-color:var(--accent);color:#fff}
+html.th-navy:where(:not(.winter,.seol)) .seg{border:1.5px solid var(--line);border-radius:12px}
+html.th-navy:where(:not(.winter,.seol)) .seg button{background:transparent;color:var(--sub)}
+html.th-navy:where(:not(.winter,.seol)) .seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+html.th-navy:where(:not(.winter,.seol)) .stat{background:var(--soft);border:0;border-radius:14px}
+html.th-navy:where(:not(.winter,.seol)) .quick{background:var(--soft);border:1.5px solid rgba(76,125,255,.6);border-radius:18px}
+html.th-navy:where(:not(.winter,.seol)) input:not([type=checkbox]):not([type=range]),html.th-navy:where(:not(.winter,.seol)) textarea,html.th-navy:where(:not(.winter,.seol)) select{background:var(--field);color:var(--ink);border:1.5px solid var(--line);border-radius:10px}
+html.th-navy:where(:not(.winter,.seol)) input:focus,html.th-navy:where(:not(.winter,.seol)) select:focus,html.th-navy:where(:not(.winter,.seol)) textarea:focus{border-color:var(--accent)}
+html.th-navy:where(:not(.winter,.seol)) .res{border-bottom:1px solid var(--line)}
+html.th-navy:where(:not(.winter,.seol)) .res .nm{font-weight:700;font-size:15px}
+html.th-navy:where(:not(.winter,.seol)) .res .rq{color:var(--ink);background:var(--soon-bg);border-left-color:var(--soon)}
+html.th-navy:where(:not(.winter,.seol)) .rtime{background:transparent;border-color:var(--accent);color:#86a7ff}
+html.th-navy:where(:not(.winter,.seol)) .rtime:hover{background:var(--accent);color:#fff}
+html.th-navy:where(:not(.winter,.seol)) .tbls .tbl:not(.dupt):not(.tightt):not(.none),html.th-navy:where(:not(.winter,.seol)) .thead .tgl{background:var(--accent);color:#fff;border:2px solid var(--accent)}
+html.th-navy:where(:not(.winter,.seol)) .tbl{background:var(--card2);color:var(--ink);border-color:var(--card2)}
+html.th-navy:where(:not(.winter,.seol)) .tnote{background:var(--soft);border-color:var(--line)}
+html.th-navy:where(:not(.winter,.seol)) .res .rq.depq{color:#fff}
+html.th-navy:where(:not(.winter,.seol)) .datelabel .dw.sat{color:#86a7ff}
+html.th-navy:where(:not(.winter,.seol)) .split::after{background:var(--bg)}
+html.th-navy:where(:not(.winter,.seol)) .ftabs button{background:var(--soft);border:1.5px solid var(--line);border-radius:12px;color:var(--sub)}
+html.th-navy:where(:not(.winter,.seol)) .ftabs button[aria-pressed="true"]{border-color:var(--accent);color:var(--ink)}
+html.th-navy:where(:not(.winter,.seol)) .timebox{background:var(--soft);border-radius:14px}
+html.th-navy:where(:not(.winter,.seol)) .grp h3::before{color:var(--accent)}
+html.th-navy:where(:not(.winter,.seol)) .seatline .sl,html.th-navy:where(:not(.winter,.seol)) .seatb{background:rgba(76,125,255,.18);color:#86a7ff}
+html.th-navy:where(:not(.winter,.seol)) .seatline .sl.zero{background:rgba(255,84,104,.16);color:var(--warn)}
+html.th-navy:where(:not(.winter,.seol)) .cell{background:var(--soft);border:1.5px solid transparent;border-radius:14px}
+html.th-navy:where(:not(.winter,.seol)) .cell .cn{color:var(--ink)!important;font-weight:700}
+html.th-navy:where(:not(.winter,.seol)) .cell.empty .no{color:var(--sub);font-weight:500}
+html.th-navy:where(:not(.winter,.seol)) .cell.st-use{border:2px solid var(--use);background:var(--use-bg)}
+html.th-navy:where(:not(.winter,.seol)) .cell.st-res{border:2px solid var(--res);background:var(--res-bg)}
+html.th-navy:where(:not(.winter,.seol)) .cell.st-soon{border:2px dashed var(--soon);background:var(--soon-bg)}
+html.th-navy:where(:not(.winter,.seol)) .cell.st-past{border-color:var(--line);background:var(--soft)}
+html.th-navy:where(:not(.winter,.seol)) .cell.st-past .cn{color:var(--sub)!important}
+html.th-navy:where(:not(.winter,.seol)) .cell .arr{color:#0f2a1b}
+html.th-navy:where(:not(.winter,.seol)) .cell .memo{color:var(--ink)}
+html.th-navy:where(:not(.winter,.seol)) .battg{background:var(--soft);border-color:var(--line);color:var(--ink)}
+html.th-navy:where(:not(.winter,.seol)) .battg .bbody{border-color:#8f95bd}html.th-navy:where(:not(.winter,.seol)) .battg .bbody::after{background:#8f95bd}
+html.th-navy:where(:not(.winter,.seol)) dialog,html.th-navy:where(:not(.winter,.seol)) .gres{background:var(--panel);border:1.5px solid var(--line);border-radius:18px}
+html.th-navy:where(:not(.winter,.seol)) .lbtn,html.th-navy:where(:not(.winter,.seol)) .seatset{background:var(--soft);border-color:var(--line);color:var(--ink)}
+html.th-navy:where(:not(.winter,.seol)) .nwait{background:rgba(3,199,90,.2);border-color:#03C75A;color:#9af0bf}
+html.th-navy:where(:not(.winter,.seol)) .res .nm.sameday{color:#ffcf70}html.th-navy:where(:not(.winter,.seol)) .sdb{background:#ffcf70;color:#2a1d00}
 /* (2026-10-25 사용자: 칸 구분이 안 됨·보라 글씨 안 보임·흰색 눈부심) 글씨는 덜 하얗게, 현황판 칸은 테두리로 또렷하게, 당일 예약은 보라 → 금색 */
-html.th-navy:where(:not(.winter)){--ink:#d6d9ea;--sub:#9da3c8}
-html.th-navy:where(:not(.winter)) .cell{background:#323862;border:1.5px solid #4a5285}
-html.th-navy:where(:not(.winter)) .cell.empty{background:#2b3053;border:1.5px solid #3f4675}
-html.th-navy:where(:not(.winter)) .cell .cn{color:#e4e6f3!important}
-html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
+html.th-navy:where(:not(.winter,.seol)){--ink:#d6d9ea;--sub:#9da3c8}
+html.th-navy:where(:not(.winter,.seol)) .cell{background:#323862;border:1.5px solid #4a5285}
+html.th-navy:where(:not(.winter,.seol)) .cell.empty{background:#2b3053;border:1.5px solid #3f4675}
+html.th-navy:where(:not(.winter,.seol)) .cell .cn{color:#e4e6f3!important}
+html.th-navy:where(:not(.winter,.seol)) .grp{border-left-color:#3f4675}
 </style>
 
 <link rel="stylesheet" href="winter.css">
 <script defer src="winter.js"></script>
+<link rel="stylesheet" href="seol.css">
+<script src="seol.js"></script>
 <style>
 @media screen {
   /* 겨울 예약판은 밝은 종이 위에 상태별 글자와 배경을 함께 표시한다. */
@@ -638,7 +640,7 @@ html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
     <button class="btn" id="resUndo" disabled title="Ctrl+Z">↶ 실행 취소</button>
     <button class="btn" id="resRedo" disabled title="Ctrl+Y / Ctrl+Shift+Z">↷ 다시 실행</button>
     <button class="btn" id="trashBtn" title="지운 예약을 다시 볼 수 있어요">휴지통</button>
-    <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 0101-1517</small>
+    <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 0101-1527</small>
     <button class="btn wlbtn" id="wlBtn" type="button" aria-pressed="false" title="웨이팅 관리표 (번호·테이블·인원) · 단축키 Alt+W">웨이팅</button><button class="battg" id="battBtn" type="button"><span class="bbody"><span class="bfill"></span></span><span class="blbl">배터리</span></button>
   </div>
 
