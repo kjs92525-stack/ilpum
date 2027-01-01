@@ -270,7 +270,7 @@ body.resizing iframe{pointer-events:none}
 .fpos .cell .ckb{width:clamp(14px,1.1em,19px);height:clamp(14px,1.1em,19px)}.fpos .cell .ckb.on{width:auto;height:auto;font-size:clamp(9px,.65em,12px)}
 .fpos.round .cell .ckb{top:auto;bottom:5%;right:50%;transform:translateX(50%)}.fpos.round .cell .ckb~.pctb{bottom:auto;top:5%}
 /* 누르는 동안 칸 아래에 얇은 줄이 차오름(짧게 누를 땐 안 보임) */
-.cell.mv-hold::before{content:"";position:absolute;left:0;bottom:0;height:4px;width:100%;background:var(--accent);border-radius:0 0 8px 8px;transform:scaleX(0);transform-origin:left;animation:mvfill var(--mvms,300ms) linear .2s forwards}
+.cell.mv-hold::before{content:"";position:absolute;left:0;bottom:0;height:4px;width:100%;background:var(--accent);border-radius:0 0 8px 8px;transform:scaleX(0);transform-origin:left;animation:mvfill var(--mvms,600ms) linear .2s forwards}
 @keyframes mvfill{to{transform:scaleX(1)}}
 body.mving,body.mving .cell{cursor:grabbing}
 body.mving .cell[data-cell]{opacity:.55}
@@ -638,7 +638,7 @@ html.th-navy:where(:not(.winter)) .grp{border-left-color:#3f4675}
     <button class="btn" id="resUndo" disabled title="Ctrl+Z">↶ 실행 취소</button>
     <button class="btn" id="resRedo" disabled title="Ctrl+Y / Ctrl+Shift+Z">↷ 다시 실행</button>
     <button class="btn" id="trashBtn" title="지운 예약을 다시 볼 수 있어요">휴지통</button>
-    <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 0101-1453</small>
+    <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 0101-1455</small>
     <button class="btn wlbtn" id="wlBtn" type="button" aria-pressed="false" title="웨이팅 관리표 (번호·테이블·인원) · 단축키 Alt+W">웨이팅</button><button class="battg" id="battBtn" type="button"><span class="bbody"><span class="bfill"></span></span><span class="blbl">배터리</span></button>
   </div>
 
@@ -1722,9 +1722,9 @@ function arrSet(id,v,d=ui.date){ const it=editableItem(d,id); if(!it) return; it
   toast(`${it.time} ${it.name} · ${it.done?'도착 처리':'도착 해제'}`,'되돌리기',()=>undoReservation(action)); }
 
 /* ---------- 꾹 눌러 자리 이동(2027-01-01 사용자) ----------
-   예약 칸을 0.5초(mvMs) 누르면 시작 → 그대로 끌어다 놓거나, 손을 뗀 뒤 옮길 자리를 누름. 층 단추 위로 끌면 층이 바뀜.
+   예약 칸을 0.8초(mvMs) 누르면 시작 → 그대로 끌어다 놓거나, 손을 뗀 뒤 옮길 자리를 누름. 층 단추 위로 끌면 층이 바뀜.
    그 칸 번호만 바꾸고(여러 자리 예약의 다른 자리는 그대로), 2시간 안에 다른 예약이 있으면 자리 바꾸기·그냥 옮기기를 물어봄. Esc·취소로 그만둠 */
-let mvMs=500;   // 꾹 누르는 시간(2027-01-01 사용자: 2초 → 0.8초도 길다, 실수로 안 눌릴 정도만)
+let mvMs=800;   // 꾹 누르는 시간(2027-01-01 사용자: 2초는 길고 0.8초가 "딱 좋다, 이걸로 하자" — 바꾸지 말 것)
 let MV=null, mvHold=null, mvEat=0, mvAsk=null, mvFl=null;
 const mvCell=(x,y)=>{ for(const el of document.elementsFromPoint(x,y)){ if(el.closest('#mvBar')) return null; const c=el.closest('#boardPanel .cell[data-cell]'); if(c) return c; } return null; }   /* 아래 알림 상자에 가려도 그 밑 칸을 찾음 */;
 function mvBusy(it,t){ const m=toMin(it.time); return active(ui.date).filter(x=>x.id!==it.id&&(x.tables||[]).map(String).includes(t)&&m!=null&&toMin(x.time)!=null&&Math.abs(toMin(x.time)-m)<WIN&&!leftBefore(x,it)); }

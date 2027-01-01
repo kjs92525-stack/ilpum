@@ -26,7 +26,7 @@ async def main():
       c=await b.new_context(timezone_id='Asia/Seoul',**k); pg=await c.new_page(); pg.errs=[]; pg.on('pageerror',lambda e:pg.errs.append(str(e)))
       await pg.route('**/*',h); await pg.route_web_socket(f'wss://{NEW}/**',lambda ws: asyncio.ensure_future(ws.close()))
       await pg.add_init_script(f"localStorage.setItem('ilpum-fr-conf',{json.dumps(json.dumps(S))})")
-      await pg.goto('http://localhost:8765/reserve.html'); await pg.wait_for_timeout(1500); await pg.evaluate("followNow=false;ui.t=1080;ui.floor=FLOORS.find(f=>floorHas(f,'1')).key;renderBoard();mvMs=450"); return c,pg
+      await pg.goto('http://localhost:8765/reserve.html'); await pg.wait_for_timeout(1500); await pg.evaluate("followNow=false;ui.t=1080;ui.floor=FLOORS.find(f=>floorHas(f,'1')).key;renderBoard()"); global MS; MS=await pg.evaluate('mvMs'); await pg.evaluate('mvMs=450'); return c,pg
     c,pg=await opn(viewport={'width':1500,'height':900}); D=os.environ.get('SHOT')
     tb=lambda n: pg.evaluate("n=>(items(ui.date).find(x=>x.name===n).tables||[]).join()",n)
     done=lambda n: pg.evaluate("n=>!!items(ui.date).find(x=>x.name===n).done",n)
@@ -61,11 +61,11 @@ async def main():
     await pg.click('[data-fauto]'); await pg.wait_for_timeout(150); chk('수정 창 확인', await au('사손님')=='' and await pg.locator('[data-fauto]').count()==0)
     await pg.click('[data-farr]'); await pg.wait_for_timeout(100); await pg.click('#dlgBody [data-d="save"]'); await pg.wait_for_timeout(200); v=await pg.evaluate("(x=>[x.req,!!x.done])(items(ui.date).find(x=>x.id==='g'))"); chk('이어서 저장', v==['적던 글',False], v)
     chk('새 예약 창에는 없음', await pg.evaluate("(openForm(null,'9'),document.querySelectorAll('.fst').length)")==0); await pg.click('#dlgBody [data-d="close"]')
-    # 0.5초를 채워야 이동 (짧게·0.3초는 예전처럼 창)
-    await pg.evaluate("mvMs=500"); x,y=await mid('1'); await pg.mouse.move(x,y); await pg.mouse.down(); await pg.wait_for_timeout(300); v=[await pg.locator('#mvBar').count(),await pg.locator('.cell.mv-hold').count()]
+    # 0.8초를 채워야 이동 (짧게·0.5초는 예전처럼 창)
+    chk('누르는 시간 0.8초', MS==800, MS); await pg.evaluate("mvMs=800"); x,y=await mid('1'); await pg.mouse.move(x,y); await pg.mouse.down(); await pg.wait_for_timeout(500); v=[await pg.locator('#mvBar').count(),await pg.locator('.cell.mv-hold').count()]
     if D: await pg.screenshot(path=D+'/r6.png')
-    await pg.mouse.up(); await pg.wait_for_timeout(200); chk('0.3초는 이동 아님(줄만 차오름), 떼면 예약 창', v==[0,1] and await pg.evaluate("dlg.open") and await pg.locator('.mv-hold').count()==0, v); await pg.click('#dlgBody [data-d="close"]')
-    await pg.mouse.move(x,y); await pg.mouse.down(); await pg.wait_for_timeout(620); chk('0.5초면 이동 시작', await pg.locator('#mvBar').count()==1); await pg.mouse.up(); await pg.keyboard.press('Escape'); await pg.evaluate("mvMs=450")
+    await pg.mouse.up(); await pg.wait_for_timeout(200); chk('0.5초는 이동 아님(줄만 차오름), 떼면 예약 창', v==[0,1] and await pg.evaluate("dlg.open") and await pg.locator('.mv-hold').count()==0, v); await pg.click('#dlgBody [data-d="close"]')
+    await pg.mouse.move(x,y); await pg.mouse.down(); await pg.wait_for_timeout(950); chk('0.8초면 이동 시작', await pg.locator('#mvBar').count()==1); await pg.mouse.up(); await pg.keyboard.press('Escape'); await pg.evaluate("mvMs=450")
     # ② 끌어서 이동
     await hold('1'); chk('꾹 누르면 이동 시작(안내·빈자리 표시)', await pg.is_visible('#mvBar') and '가손님' in await pg.inner_text('#mvBar') and await pg.locator('.cell.mv-ok').count()>3 and 'mv-ok' not in (await cell('2').get_attribute('class')))
     await go(*await mid('7'));
