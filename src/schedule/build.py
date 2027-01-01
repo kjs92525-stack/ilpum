@@ -5,7 +5,7 @@ here=os.path.dirname(os.path.abspath(__file__)); dist=os.path.join(here,'..','..
 rd=lambda n: open(os.path.join(here,n),encoding='utf-8').read()
 js=rd('core.js')+'\n'+rd('app.js')+'\n'+rd('img.js')+'\n'+rd('daily.js')+'\n'+rd('dwcalc.js')+'\n'+rd('events.js')
 k=json.load(open(os.path.join(here,'..','..','keys.json')))     # 공개(anon) 키는 저장소에 안 올림 -> 빌드 때 채움
-out=rd('shell.html').replace('/*CSS*/',rd('app.css')).replace('/*JS*/',js).replace('/*OLDKEY*/',k['old']).replace('/*NEWKEY*/',k['new'])
+out=rd('shell.html').replace('/*CSS*/',rd('app.css')).replace('/*JS*/',js.replace("/*BACKUPGS*/''",json.dumps(rd('backup.gs'),ensure_ascii=False))).replace('/*OLDKEY*/',k['old']).replace('/*NEWKEY*/',k['new'])
 os.makedirs(dist,exist_ok=True)
 open(os.path.join(dist,'ilpum-schedule.html'),'w',encoding='utf-8').write(out)
 open(os.path.join(here,'_all.js'),'w',encoding='utf-8').write(js)     # 문법 검사용: node --check src/schedule/_all.js

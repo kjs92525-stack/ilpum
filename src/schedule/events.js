@@ -519,6 +519,16 @@ document.addEventListener('click',async e=>{
         const n=Object.values(o.tables).reduce((s,x)=>s+x.length,0); toast(`백업 완료: ${n.toLocaleString('ko-KR')}건 (${Math.round(txt.length/1024).toLocaleString('ko-KR')}KB)`); render(); }
       catch(err){ toast('백업하지 못했어요: '+err.message); }
       btn.disabled=false; btn.textContent=old; break; }
+    case 'gbkcopy': { if(APP.gbk&&APP.gbk.on&&APP.gbk.saved_at&&!confirm('이미 연결돼 있어요. 코드를 새로 복사하면 지금 연결은 끊기고, 새 코드를 구글에 다시 붙여넣어야 백업이 이어져요. 새로 만들까요?')) break;
+      const btn=e.target.closest('button'); btn.disabled=true;
+      try{ const k=await APP.be.rpcText('backup_key_new',{}); if(!/^[0-9a-f]{64}$/.test(k)) throw new Error('비밀 값을 못 받았어요');
+        const code=BACKUP_GS.replace('__URL__',Conf.url).replace('__ANON__',Conf.key).replace('__KEY__',k); let ok=false;
+        try{ await navigator.clipboard.writeText(code); ok=true; }catch(er){ const ta=document.createElement('textarea'); ta.value=code; document.body.appendChild(ta); ta.select(); try{ ok=document.execCommand('copy'); }catch(e2){} ta.remove(); }
+        toast(ok?'코드를 복사했어요 · 구글에 붙여넣으세요':'복사하지 못했어요. 한 번 더 눌러 주세요'); btn.textContent=ok?'✓ 복사했어요':'구글용 코드 복사'; if(APP.gbk&&!APP.gbk.on) APP.gbk={on:true}; else if(APP.gbk) APP.gbk.saved_at=null; }
+      catch(err){ toast('코드를 만들지 못했어요: '+err.message); }
+      btn.disabled=false; break; }
+    case 'gbkreload': APP.gbk=undefined; render(); break;
+    case 'gbkoff': { if(!confirm('자동 백업 연결을 끊을까요? 드라이브에 있는 백업 파일은 그대로 남아요.')) break; try{ await APP.be.rpcText('backup_off',{}); toast('연결을 끊었어요'); }catch(err){ toast(err.message); } APP.gbk=undefined; render(); break; }
     case 'bkpick': { const f=$('#bkFile'); if(f) f.click(); break; }
     case 'mkaccount': { const id=$('#mkId').value.trim().toLowerCase(), pw=$('#mkPw').value; if(!id||!pw) return toast('아이디와 비밀번호를 넣으세요'); if(pw.length<8) return toast('비밀번호는 8자 이상이에요');
       const btn=e.target.closest('button'); btn.disabled=true;
@@ -588,7 +598,7 @@ document.addEventListener('change',e=>{ const t=e.target, d=t.dataset, D=APP.D; 
       if(!o||o.app!=='ilpum'||!o.tables) return toast('일품집 백업 파일이 아니에요');
       const cnt=Object.entries(o.tables).map(([k,v])=>`${k} ${v.length}건`).join(', ');
       if(!confirm(`${String(o.createdAt||'').slice(0,10)} 백업으로 복원할까요?\n(${cnt})\n\n지금 서버의 같은 자료는 이 파일 내용으로 덮어써져요. 되돌릴 수 없어요.`)) return;
-      try{ const done=await APP.be.restoreAll(o,(tb,i,n)=>setSync('복원 중… '+tb+' '+i+'/'+n,'')); toast('복원했어요: '+Object.entries(done).map(([k,v])=>k+' '+v).join(', ')); setTimeout(()=>location.reload(),1500); }
+      try{ const done=await APP.be.restoreAll(o,(tb,i,n)=>setSync('복원 중… '+tb+' '+i+'/'+n,'')); toast('복원했어요: '+Object.entries(done).filter(([k])=>k!=='skipPay').map(([k,v])=>k+' '+v).join(', ')+(done.skipPay?` · 다른 매장 급여 ${done.skipPay}건은 그 매장 점주 계정으로만 넣을 수 있어 건너뛰었어요`:'')); setTimeout(()=>location.reload(),1500); }
       catch(err){ toast('복원하지 못했어요: '+err.message); } }); }
   if(id==='impFile'&&t.files[0]){ t.files[0].text().then(txt=>{ try{ const o=JSON.parse(txt); const n=importOld(o.data&&o.data.staff?o.data:o); render(); toast(`직원 ${n}명과 설정을 가져왔어요`); }catch(err){ toast(err.message||'파일을 읽지 못했어요'); } }); t.value=''; }
 });

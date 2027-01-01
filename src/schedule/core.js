@@ -188,8 +188,10 @@ const Remote={
   // 복원 = 덮어쓰기(upsert)만 해요. 파일에 없는 자료를 지우지는 않아요. 게시판 글은 서버 규칙상 다시 넣을 수 없어 건너뛰어요.
   async restoreAll(o,prog){
     if(!o||o.app!=='ilpum'||!o.tables) throw new Error('일품집 백업 파일이 아니에요');
-    const done={};
-    for(const [t,ord] of this.BK_TABLES){ if(t==='board_msgs') continue; const rows=o.tables[t]||[]; if(!rows.length){ done[t]=0; continue; }
+    const done={}; let can=null; try{ const ms=await this.fetchJ('/rest/v1/rpc/sch_my_stores',{method:'POST',body:'{}'}); can=new Set(ms.filter(s=>s.can_pay).map(s=>s.id)); }catch(e){}
+    for(const [t,ord] of this.BK_TABLES){ if(t==='board_msgs') continue; let rows=o.tables[t]||[];
+      // 드라이브 백업에는 직영점 급여도 들어 있음 — 이 계정이 급여를 못 쓰는 매장 줄은 빼고(서버가 묶음째 거절함) 건수만 알려 줌
+      if(t==='sch_items'){ const no=rows.filter(x=>x.kind==='pay'&&can&&!can.has(x.store_id)).length; if(no){ rows=rows.filter(x=>x.kind!=='pay'||can.has(x.store_id)); done.skipPay=no; } } if(!rows.length){ done[t]=0; continue; }
       for(let i=0;i<rows.length;i+=200){ if(prog) prog(t,Math.min(i+200,rows.length),rows.length);
         await this.fetchJ(`/rest/v1/${t}?on_conflict=${ord}`,{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(rows.slice(i,i+200))}); }
       done[t]=rows.length; }

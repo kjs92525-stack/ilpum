@@ -458,6 +458,24 @@ function acctCard(){
   const body=APP.acctErr?`<p class="help" style="color:#C0392B">${esc(APP.acctErr)}</p>`:!A?'<p class="help">불러오는 중…</p>':A.length?A.map(a=>`<div class="row" style="align-items:center;border-top:1px solid var(--line,#E5E8EB);padding:8px 0"><div class="grow"><b>${esc(a.id)}</b>${a.hq?' <span class="muted">· 본사</span>':''}${a.pwByHq?` <span class="muted">· ${esc(fmtAt(a.pwByHq))} 본사가 비밀번호 바꿈</span>`:''}${a.banned?' <span style="color:#C0392B">· 정지됨</span>':''}<br><span class="muted" style="font-size:12px">${a.links.length?a.links.map(l=>esc(l.store)+' '+esc(roleName(l.role).split(' ')[0])+(l.role==='manager'&&l.pay?' (급여 보기)':'')).join(', '):(a.hq?'모든 매장':'연결된 매장 없음')} · ${ago(a.last)}</span></div>${a.hq||a.me?'':`${payBtn(a)}<button class="btn" data-a="acctpw" data-id="${esc(a.id)}">비밀번호 바꾸기</button><button class="btn" data-a="acctban" data-id="${esc(a.id)}" data-on="${a.banned?0:1}">${a.banned?'정지 풀기':'정지'}</button><button class="btn bad" data-a="acctdel" data-id="${esc(a.id)}">삭제</button>`}</div>`).join(''):'<p class="help">계정이 없어요</p>';
   return `<div class="card"><h2>계정 목록 · 관리${isHQ()?' (본사만)':''}</h2><p class="help">만든 아이디를 보고, 비밀번호를 새로 정하거나 정지·삭제할 수 있어요. 지금 비밀번호는 누구도 볼 수 없어요.${isHQ()?' 본사 계정은 여기서 바꾸지 못해요.':''}</p>${body}<div class="row" style="margin-top:8px"><button class="btn" data-a="acctreload">새로고침</button></div></div>`;
 }
+// 구글 드라이브 자동 백업(2027-01-01 사용자: "구글 드라이브에 매일 자동 백업", "최신 파일 1개만", "급여도 다"). 코드 원본 backup.gs, 서버 함수 backup_*
+const BACKUP_GS=/*BACKUPGS*/'';
+async function gbkLoad(){ try{ APP.gbk=await APP.be.rpcText('backup_status',{}); }catch(e){ APP.gbk={err:e.message}; } if(APP.view==='set') render(); }
+function gbkCard(){ if(APP.gbk===undefined){ APP.gbk=null; gbkLoad(); } const B=APP.gbk, V=B&&B.saved||{}, h=B&&B.saved_at?(Date.now()-new Date(B.saved_at))/36e5:null, n=x=>(+x||0).toLocaleString('ko-KR');
+  const st=!B?'불러오는 중…':B.err?`<span style="color:#C0392B">상태를 못 읽었어요: ${esc(B.err)}</span>`:!B.on?'<b style="color:#C0392B">○ 아직 연결 안 됨</b>'
+    :h===null?'<b>○ 연결 기다리는 중</b> · 구글에서 실행하고 허용하면 켜져요':`<b style="color:${h>50?'#C0392B':'#2E7D4F'}">${h>50?'⚠ 백업이 멈췄어요':'● 켜짐'}</b> · 마지막 백업 ${esc(fmtAt(B.saved_at))} · 예약 ${n(V.res)}팀, 근무표 ${n(V.sch)}건, 급여 ${n(V.pay)}건`;
+  const on=!!(B&&B.on&&B.saved_at);
+  return `<div class="card" id="gbk"><h2>구글 드라이브 자동 백업 (본사만)</h2><p class="help">매일 새벽 모든 매장의 예약·근무표·급여·발주를 사장님 구글 드라이브에 저장해요. <b>최신 백업 1개</b>와 서버가 멈춘 날 폰으로 볼 <b>비상용 예약표</b>가 폴더 하나에 있어요. 실패하면 메일이 와요.</p>
+    <p class="help">${st}</p>${B&&B.on&&V.err?`<p class="help" style="color:#C0392B">${esc(V.err)}</p>`:''}
+    <details ${on?'':'open'}><summary style="cursor:pointer;font-weight:700">${on?'다시 연결하기':'처음 한 번만 연결하기 (컴퓨터에서)'}</summary>
+    <ol class="help" style="padding-left:20px;line-height:1.9;margin:8px 0">
+      <li style="margin:6px 0"><button class="btn pri" data-a="gbkcopy">구글용 코드 복사</button></li>
+      <li style="margin:10px 0 6px"><a class="btn" style="text-decoration:none;color:inherit;display:inline-block" href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">구글 열기</a> 백업을 둘 구글 계정으로 로그인해요</li>
+      <li>적혀 있던 글을 모두 지우고(Ctrl+A, Delete) 붙여넣기(Ctrl+V) → 저장(Ctrl+S)</li>
+      <li>위쪽 <b>실행</b> → <b>권한 검토</b> → 내 계정. "확인하지 않은 앱"이라고 나오면 <b>고급 → (프로젝트 이름)(으)로 이동</b> → <b>허용</b>. 직접 만든 코드라 나오는 안내예요</li>
+      <li>"자동 백업이 시작됐어요" 메일이 오면 끝이에요</li></ol>
+    <p class="help">복사한 코드에는 비밀 값이 들어 있어요. 다른 사람에게 보내지 마세요.</p></details>
+    <div class="row"><button class="btn" data-a="gbkreload">상태 다시 보기</button>${B&&B.on?'<button class="btn" data-a="gbkoff">연결 끊기</button>':''}</div></div>`; }
 async function syncLoad(){ try{ APP.syncSt=await APP.be.rpcText('sync_status',{}); }catch(e){ APP.syncSt={err:e.message,last:{error:e.message}}; } if(APP.view==='set') render(); }
 // 매장·계정이 바뀌었음을 통합 틀에 알림 → 예약·발주 같은 다른 화면이 다음에 열 때 매장 목록을 새로 불러옴
 function notifyStores(){ if(EMBED&&window.parent!==window){ try{ window.parent.postMessage({type:'fr-stores'},'*'); }catch(e){} } }
@@ -512,6 +530,7 @@ function vSet(){
       return `<div class="card"><h2>예전 서버 자동 연동 (본사만)</h2><p class="help">예전 사이트에서 입력한 예약·근무표가 새 시스템으로 <b>자동으로 따라와요</b>(5분마다, 바뀐 것만). 새 시스템에서 직접 고친 내용은 덮어쓰지 않아요. 새 시스템만 쓰게 되면 끄세요.</p>
       <p class="help"><b>${S?(S.auto?'● 자동 연동 켜짐':'○ 자동 연동 꺼짐'):''}</b> · ${msg}</p>
       <div class="row"><button class="btn pri" data-a="syncrun">지금 한 번 가져오기</button>${S&&S.auto?'<button class="btn" data-a="syncoff">자동 끄기</button>':'<button class="btn pri" data-a="syncon">자동 켜기</button>'}</div></div>`; })():''}
+    ${r==='hq'&&APP.be===Remote?gbkCard():''}
     ${r==='hq'&&APP.be===Remote?(()=>{ let last=''; try{ last=localStorage.getItem('ilpum-last-backup')||''; }catch(e){} const days=last?Math.floor((Date.now()-new Date(last))/864e5):null;
       return `<div class="card"><h2>백업 · 복원 (본사만)</h2><p class="help">모든 매장의 예약·근무표·발주·공지·게시판을 파일 하나로 PC에 받아요. <b>일주일에 한 번</b> 받아 두세요. 급여 금액이 들어 있으니 파일은 아무에게도 보내지 말고 안전한 곳에 보관하세요.</p>
       <p class="help" style="color:${days===null||days>7?'#C0392B':'inherit'}">${days===null?'아직 이 기기에서 백업한 적이 없어요':`마지막 백업: ${days===0?'오늘':days+'일 전'}`}</p>
