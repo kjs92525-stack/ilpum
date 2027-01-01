@@ -256,6 +256,33 @@ body.resizing iframe{pointer-events:none}
 .cell .pctb{position:absolute;top:3px;left:4px;font-size:10.5px;font-weight:800;background:#E5484D;color:#fff;border-radius:4px;padding:0 4px;line-height:1.35;z-index:1}
 .cell.st-use .pctb{top:20px}.cell.st-dup .pctb{top:22px}
 .fpos .cell .pctb{top:auto;bottom:2px;left:50%;transform:translateX(-50%);font-size:clamp(9px,.62em,12px)}.fpos.round .cell .pctb{bottom:6%}
+.fst{display:flex;gap:8px;margin:2px 0 12px}.fst .btn{min-height:44px;min-width:96px}
+.btn.parr.on{background:var(--use);color:var(--panel);border-color:var(--use)}
+.cell[data-pick]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+/* 현황판에서 바로 도착 체크 + 꾹 눌러 자리 이동(2027-01-01) */
+.cell .ckb{position:absolute;top:5px;right:5px;width:19px;height:19px;border:1.5px solid color-mix(in srgb,currentColor 38%,transparent);border-radius:5px;background:transparent;color:var(--ink);padding:0;cursor:pointer;z-index:2;font:inherit}
+.cell .ckb::after{content:"";position:absolute;inset:-6px -6px -11px -13px}
+.cell .ckb:hover{border-color:var(--use);background:var(--use-bg)}
+.cell .ckb.on{top:4px;right:4px;width:auto;height:auto;border:0;background:var(--use);color:var(--panel);font-size:11px;font-weight:700;line-height:1.5;border-radius:4px;padding:0 5px}
+.cell.st-use .pctb{top:3px}
+.cell[data-pick] .more{top:auto;bottom:3px}
+:is(.cols,.barrow) .cell:not(.st-dup) .depb{position:static;align-self:center;margin-top:2px;border-radius:4px;padding:0 6px}
+.fpos .cell .ckb{width:clamp(14px,1.1em,19px);height:clamp(14px,1.1em,19px)}.fpos .cell .ckb.on{width:auto;height:auto;font-size:clamp(9px,.65em,12px)}
+.fpos.round .cell .ckb{top:auto;bottom:5%;right:50%;transform:translateX(50%)}.fpos.round .cell .ckb~.pctb{bottom:auto;top:5%}
+body.mving,body.mving .cell{cursor:grabbing}
+body.mving .cell[data-cell]{opacity:.55}
+body.mving .cell.mv-ok{opacity:1;outline:1.5px dashed var(--use);outline-offset:-2px}
+body.mving .cell.mv-src{opacity:1;outline:3px solid var(--accent);outline-offset:-3px}
+body.mving .cell.mv-over{opacity:1;outline:4px solid var(--accent);outline-offset:-4px}
+#mvBar{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;max-width:94vw;background:var(--ink);color:var(--panel);border-radius:12px;padding:10px 12px 10px 16px;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#mvBar .btn{flex:none;min-height:40px;color:#fff!important;background:transparent!important;border:1.5px solid #fff!important;box-shadow:none}
+/* 아직 확인 안 한 네이버 자동 입력: 칸에서 바로 확인 */
+.cell .ckok{align-self:center;margin-top:3px;padding:1px 10px;border:1.5px solid #03A84C;border-radius:6px;background:var(--panel);color:#027A37;font:inherit;font-size:12px;font-weight:700;line-height:1.5;cursor:pointer;position:relative;z-index:2;white-space:nowrap}
+.cell .ckok:hover{background:#03A84C;color:#fff}
+.cell .ckok::after{content:"";position:absolute;inset:-4px -8px}
+.fpos .cell .ckok{margin-top:1px;min-height:0;padding:0 7px;font-size:clamp(10px,.75em,13px)}
+#mvBar .btn[aria-pressed=true]{background:#fff!important;color:#222!important}
+#mvGhost{position:fixed;z-index:61;pointer-events:none;transform:translate(-50%,-130%);background:var(--accent);color:#fff;font-weight:700;font-size:15px;border-radius:9px;padding:6px 12px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 .cell .more{position:absolute;top:3px;right:4px;font-size:10.5px;font-weight:700;background:var(--ink);color:var(--panel);border-radius:4px;padding:0 4px}
 .cell .clash{position:absolute;bottom:3px;right:4px;font-size:10.5px;font-weight:700;background:var(--warn);color:#fff;border-radius:4px;padding:0 4px}
 .bar29{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
@@ -1133,12 +1160,20 @@ function renderList(){
     ${html || `<div class="empty"><strong>${all.length?'조건에 맞는 예약이 없어요':'예약이 없어요'}</strong>${all.length?'':'위 입력 줄에 쓰고 Enter를 누르면 추가돼요.'}</div>`}`;
   paintSeatStat();
 }
+function cellDup(t,list){ return CONF.table[t]? [...CONF.table[t].values()].filter(x=>list.some(l=>l.it.id===x.id) || list.some(l=>Math.abs(toMin(l.it.time)-toMin(x.time))<WIN)) : []; }
+// 현황판 칸의 도착 체크(2027-01-01 사용자: 예약이 많으면 왼쪽 목록이 잘 안 보임). 앞날 예약은 잘못 누르지 않게 체크 칸을 안 보임
+function arrCk(it){ if(ui.date>todayStr()) return it.done?'<span class="arr">✓ 도착</span>':'';
+  return `<button type="button" class="ckb${it.done?' on':''}" data-arrck="${it.id}" aria-pressed="${!!it.done}" aria-label="${esc(it.name)} 도착" title="${it.done?'도착 해제':'도착 체크'}">${it.done?'✓ 도착':''}</button>`; }
+// 네이버에서 자동으로 들어와 아직 "확인"을 안 누른 예약(2027-01-01 사용자: 확정되지 않았는데 현황판에 보이는 예약은 확인 기능)
+const unck=x=>!!x.auto&&!isCxlAny(x);
+const autoL=x=>x.auto==='cxl'?'자동 취소':x.auto==='chg'?'자동 변경':'자동 입력';
+function autoOk(id,d=ui.date){ const it=editableItem(d,id); if(!it) return; delete it.auto; const g=saveItem(d,it); toast(`${it.name} ${it.time} 확인했어요`,'되돌리기',()=>undoReservation(g)); }
 function cellHtml(t,map){
   if(t==null) return '<div class="cell blank"></div>';
   t=String(t); if(!validTid(t)) return '<div class="cell blank"></div>'; const list=map[t]||[];
   if(!list.length) return `<div class="cell empty ${seatCls(t)}" data-cell="${t}" data-pick="${t}"><span class="no">${esc(tLabel(t))}</span>${seatBadge(t)}</div>`;
   const top=list[0]; const it=top.it;
-  const dup=CONF.table[t]? [...CONF.table[t].values()].filter(x=>list.some(l=>l.it.id===x.id) || list.some(l=>Math.abs(toMin(l.it.time)-toMin(x.time))<WIN)) : [];
+  const dup=cellDup(t,list);
   if(dup.length>1){
     dup.sort((a,b)=>toMin(a.time)-toMin(b.time));
     const depD=dup.some(hasDep);
@@ -1153,7 +1188,7 @@ function cellHtml(t,map){
   const pct=hasPct(it);
   return `<div class="cell st-${top.st} ${seatCls(t)}${dep?' dep':''}" data-cell="${t}" data-pick="${t}" title=""${esc(it.name)} ${esc(it.time)} ${esc(it.pp)}명${it.req?' · '+esc(it.req):''}${tight.length?' · 2시간 뒤 다음팀 있음':''}">
     ${list.length>1?`<span class="more">+${list.length-1}</span>`:''}
-    ${pct?'<span class="pctb" title="10% 할인 이벤트">10%</span>':''}${top.st==='use'?'<span class="arr">✓ 도착</span>':''}<span class="no">${esc(tLabel(t))}</span>${seatBadge(t)}<span class="cn">${esc(it.name)}</span><span class="ci">${esc(it.pp)}명·${esc(it.time)}</span>${dep?'<span class="depb">💰 예약금</span>':''}${it.req&&!dep?'<span class="memo">📝 메모</span>':''}${tightNote}</div>`;
+    ${arrCk(it)}${pct?'<span class="pctb" title="10% 할인 이벤트">10%</span>':''}<span class="no">${esc(tLabel(t))}</span>${seatBadge(t)}<span class="cn">${esc(it.name)}</span><span class="ci">${esc(it.pp)}명·${esc(it.time)}</span>${dep?'<span class="depb">💰 예약금</span>':''}${unck(it)?`<button type="button" class="ckok" data-ckok="${it.id}" title="네이버 ${autoL(it)} 예약이에요. 내용을 봤으면 누르세요">확인</button>`:''}${it.req&&!dep?'<span class="memo">📝 메모</span>':''}${tightNote}</div>`;
 }
 const BIG6={ '1층':['6','7','8','9','10'], '2층':['42','43','44','45','51','52','53'] };
 const BIG8=[['29','30'],['31','32'],['33','34']];
@@ -1199,7 +1234,7 @@ function renderBoard(){
       ${isToday?'<button class="btn sm" data-act="now">지금</button>':''}
       <span class="twin">${fromMin(Math.max(0,T-WIN))} ~ ${fromMin(Math.min(1439,T+WIN))} 예약 표시 · 키보드 ← → 30분</span></div>
     <div class="floor">${groups}</div>${bar}`;
-  paintSeatStat();
+  paintSeatStat(); mvPaint();
 }
 
 /* ---------- 현황판 배치 수정 (수정 버튼을 눌러야만 바뀜 · 저장해야 반영) ---------- */
@@ -1398,16 +1433,19 @@ function pickDialog(t){
     ${list.length? `<div class="hint" style="margin-bottom:8px">이 테이블의 오늘 예약 전체예요. 고칠 예약의 수정을 누르세요.</div>` : `<div class="hint" style="margin-bottom:8px">오늘 이 테이블에 잡힌 예약이 없어요.</div>`}
     <div class="pick">${list.map(x=>`<div class="pk1 ${dupIds.has(x.id)?'dupx':''}">
       <div><div class="l1"><span class="t">${esc(x.time)}</span><span class="n">${esc(x.name)}</span>${x.pp?`<b>${esc(x.pp)}명</b>`:''}
-        ${tablesText(x.tables).map(z=>`<span class="tbl">${esc(z)}</span>`).join('')}${x.done?'<span class="badge done">도착</span>':''}${x.outT?`<span class="badge outb">나감 ${esc(x.outT)}</span>`:''}${dupIds.has(x.id)?'<span class="badge warn">겹침</span>':tightIds.has(x.id)?'<span class="badge warn" style="background:var(--tight-bg);color:var(--tight)">임박</span>':''}</div>
+        ${tablesText(x.tables).map(z=>`<span class="tbl">${esc(z)}</span>`).join('')}${x.done?'<span class="badge done">도착</span>':''}${x.auto?`<span class="badge autob">N ${autoL(x)}</span>`:''}${x.outT?`<span class="badge outb">나감 ${esc(x.outT)}</span>`:''}${dupIds.has(x.id)?'<span class="badge warn">겹침</span>':tightIds.has(x.id)?'<span class="badge warn" style="background:var(--tight-bg);color:var(--tight)">임박</span>':''}</div>
         <div class="sub">${x.req?(hasDep(x)?'<span class="depchip">💰 예약금</span>':'📝 ')+esc(x.req)+' · ':''}${esc(x.phone||'')}</div></div>
-      <div style="display:flex;gap:6px">${x.outT?`<button class="btn" data-pin="${x.id}" data-pt="${esc(t)}" title="나감 표시 지우기">나감 취소</button>`:(x.done||dupIds.has(x.id))&&list.some(y=>y!==x&&(toMin(y.time)??0)>(toMin(x.time)??0))?`<button class="btn" data-pout="${x.id}" data-pt="${esc(t)}" title="이 손님이 나가서 테이블이 비었어요">나감</button>`:''}${(STORES.find(z=>z.id===SID)||{}).is_hq?`<button class="btn pctbtn${hasPct(x)?' on':''}" data-ppct="${x.id}" data-pt="${esc(t)}" title="10% 쿠폰 손님이면 누르세요 (요청사항에 10%를 넣고 빼요, 바로 저장)">10%</button>`:''}${depNeed(x)&&!isCxlAny(x)?`<button class="btn depok" data-pdepok="${x.id}" data-pt="${esc(t)}" title="입금 확인 → 메모 '예약금 ○만원 (입완)'">입금확인</button>`:''}${depBack(x)?`<button class="btn depback" data-pdepback="${x.id}" data-pt="${esc(t)}" title="예약금 돌려드렸으면 → (입완)(반완)">반환완료</button>`:''}<button class="btn primary" data-pe="${x.id}">수정</button></div></div>`).join('')}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${x.auto?`<button class="btn autook" data-pauto="${x.id}" data-pt="${esc(t)}" title="네이버 ${autoL(x)} 예약이에요. 내용을 봤으면 누르세요">확인</button>`:''}${ui.date<=todayStr()&&!x.outT?`<button class="btn parr${x.done?' on':''}" data-parr="${x.id}" data-pt="${esc(t)}" aria-pressed="${!!x.done}">${x.done?'✓ 도착':'도착'}</button>`:''}${x.outT?`<button class="btn" data-pin="${x.id}" data-pt="${esc(t)}" title="나감 표시 지우기">나감 취소</button>`:(x.done||dupIds.has(x.id))&&list.some(y=>y!==x&&(toMin(y.time)??0)>(toMin(x.time)??0))?`<button class="btn" data-pout="${x.id}" data-pt="${esc(t)}" title="이 손님이 나가서 테이블이 비었어요">나감</button>`:''}${(STORES.find(z=>z.id===SID)||{}).is_hq?`<button class="btn pctbtn${hasPct(x)?' on':''}" data-ppct="${x.id}" data-pt="${esc(t)}" title="10% 쿠폰 손님이면 누르세요 (요청사항에 10%를 넣고 빼요, 바로 저장)">10%</button>`:''}${depNeed(x)&&!isCxlAny(x)?`<button class="btn depok" data-pdepok="${x.id}" data-pt="${esc(t)}" title="입금 확인 → 메모 '예약금 ○만원 (입완)'">입금확인</button>`:''}${depBack(x)?`<button class="btn depback" data-pdepback="${x.id}" data-pt="${esc(t)}" title="예약금 돌려드렸으면 → (입완)(반완)">반환완료</button>`:''}<button class="btn primary" data-pe="${x.id}">수정</button></div></div>`).join('')}</div>
     <div class="dfoot"><span class="spacer"></span><button class="btn" data-d="add" data-add-t="${esc(t)}">＋ 이 테이블에 예약 추가</button><button class="btn" data-d="close">닫기</button></div>`;
   if(!dlg.open) dlg.showModal();
 }
+// 수정 창 위쪽 도착·확인(2027-01-01 사용자: 체크 대신 다른 곳을 눌러 창이 열려도 바로 되게): 누르면 바로 저장, 적던 글자는 그대로
+function formState(){ if(draft.isNew||!draft.origDate) return ''; const day=draft.origDate<=todayStr();
+  return day||draft.auto?`<div class="fst">${day?`<button type="button" class="btn parr${draft.done?' on':''}" data-farr="1" aria-pressed="${!!draft.done}">${draft.done?'✓ 도착':'도착'}</button>`:''}${draft.auto?`<button type="button" class="btn autook" data-fauto="1" title="네이버 ${autoL(draft)} 예약이에요. 내용을 봤으면 누르세요">확인</button>`:''}</div>`:''; }
 function drawForm(){
   const busy=busyTables(draft.date,draft.time,draft.id);
   const clash=(draft.tables||[]).filter(t=>busy[t]).map(t=>`${tLabel(t)}(${busy[t].name} ${busy[t].time})`);
-  dlgBody.innerHTML=`<h3>${draft.isNew?'예약 추가':'예약 수정'}</h3>
+  dlgBody.innerHTML=`<h3>${draft.isNew?'예약 추가':'예약 수정'}</h3>${formState()}
     <div class="fgrid">
       <label>이름<input type="text" id="fName" value="${esc(draft.name)}" autocomplete="off"></label>
       <label>연락처<input type="text" id="fPhone" value="${esc(draft.phone)}" placeholder="숫자만 입력" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false"></label>
@@ -1446,6 +1484,11 @@ dlg.addEventListener('click',e=>{
     if(outside){ keepForm(); dlg.close(); }
     return; }
   const b=e.target.closest('button'); if(!b) return; const d=b.dataset;
+  if(d.farr||d.fauto){ const od=draft.origDate; if(d.farr){ arrSet(draft.id,!draft.done,od); draft.done=!draft.done; } else { autoOk(draft.id,od); delete draft.auto; } const s=dlgBody.querySelector('.fst'); if(s) s.outerHTML=formState(); return; }
+  if(d.pauto){ autoOk(d.pauto); pickDialog(d.pt); return; }
+  if(d.parr){ arrSet(d.parr); pickDialog(d.pt); return; }
+  if(d.mvpick){ dlg.close(); mvStart(d.mvt,d.mvpick); return; }
+  if(d.d==='mvgo'||d.d==='mvswap'){ const m=mvAsk; mvAsk=null; dlg.close(); if(m) mvDo(m.d,m.id,m.from,m.to,d.d==='mvswap'?m.other:null); return; }
   if(d.pout||d.pin){ const it=editableItem(ui.date,(d.pout||d.pin)); if(it){ if(d.pout){ it.outT=nowHM(); it.done=true; toast(`${it.name} 나감 ${it.outT} — 중복 표시를 뺐어요`); } else { delete it.outT; toast('나감 표시를 지웠어요'); } saveItem(ui.date,it); pickDialog(d.pt); } return; }
   // 테이블 창 10% 버튼(2026-11-07 사용자: 수정 창 말고 테이블 눌렀을 때 뜨는 창에) — 목록의 10% 버튼과 같게 바로 저장
   // 현황판 테이블 창 입금확인·반환완료(2026-12-21 사용자: 예약 목록과 똑같이)
@@ -1607,7 +1650,7 @@ document.getElementById('listPanel').addEventListener('click',e=>{
   if(b&&b.dataset.sms){ smsDialog(b.dataset.sms); return; }
   if(b&&b.dataset.depback){ const it=editableItem(ui.date,b.dataset.depback); if(it){ it.req=String(it.req||'').replace(/\(\s*입완\s*\)/,'(입완)(반완)'); delete it.sms; delete it.sms2; saveItem(ui.date,it);   /* 반환완료면 문자 배지도 지움(2026-12-21) */ toast(`${it.name} 예약금 반환 완료`); } return; }
   if(b&&b.dataset.depok){ const it=editableItem(ui.date,b.dataset.depok); if(it){ it.req=depDone(it.req); saveItem(ui.date,it); toast(`${it.name} 입금 확인 · ${it.req}`); } return; }
-  if(b&&b.dataset.autook){ const it=editableItem(ui.date,b.dataset.autook); if(it){ delete it.auto; saveItem(ui.date,it); toast('확인했어요'); } return; }
+  if(b&&b.dataset.autook){ autoOk(b.dataset.autook); return; }
   if(b&&b.dataset.nundo){ noticeUndoDo(); return; }
   if(b&&b.dataset.ncand!=null){ const k=noticeCands[+b.dataset.ncand]; if(!k) return; const h=k.kind==='cancel'?noticeCancel(k.c):noticeChange(k.c,k.r); noticeCands=[]; noticeGo(k.kind==='cancel'?k.c.d:(k.r.date||k.c.d)); quickPasteMsg=h+' <button class="sugchip" data-nundo="1">되돌리기</button>'; const bx=document.getElementById('qPasteRes'); if(bx) bx.innerHTML=quickPasteMsg; return; }
   if(b&&b.dataset.sug){ const ts=b.dataset.sug.split(' '); quick.tables=tablesInput(ts); const qt=document.getElementById('qTables'); if(qt){ qt.value=quick.tables; qt.dispatchEvent(new Event('input',{bubbles:true})); }
@@ -1633,8 +1676,7 @@ document.getElementById('listPanel').addEventListener('focusout',e=>{
   if(e.target.id==='qTime'&&normTime(e.target.value)) e.target.value=normTime(e.target.value);
 });
 document.getElementById('listPanel').addEventListener('change',e=>{
-  if(e.target.dataset.done){ const it=editableItem(ui.date,e.target.dataset.done); if(it){ it.done=e.target.checked; const action=saveItem(ui.date,it);
-    toast(`${it.time} ${it.name} · ${it.done?'도착 처리':'도착 해제'}`,'되돌리기',()=>undoReservation(action)); } }
+  if(e.target.dataset.done) arrSet(e.target.dataset.done,e.target.checked);
 });
 document.getElementById('listPanel').addEventListener('input',e=>{
   if(e.target.id==='qName') lastQuickAdd=null;
@@ -1644,6 +1686,8 @@ document.getElementById('listPanel').addEventListener('input',e=>{
 });
 document.getElementById('boardPanel').addEventListener('click',e=>{
   const b=e.target.closest('button');
+  if(b&&b.dataset.ckok){ autoOk(b.dataset.ckok); return; }
+  if(b&&b.dataset.arrck){ arrSet(b.dataset.arrck); return; }
   if(b&&b.dataset.floor){ ui.floor=b.dataset.floor; renderBoard(); return; }
   if(b&&b.dataset.pick){ pickDialog(b.dataset.pick); return; }
   if(b&&b.dataset.cxllist){ cxlDialog(); return; }
@@ -1661,6 +1705,61 @@ document.getElementById('boardPanel').addEventListener('click',e=>{
   if(c.dataset.pick){ pickDialog(c.dataset.pick); return; }
   else { openForm(null,c.dataset.cell,fromMin(Math.round(ui.t/30)*30)); }
 });
+function arrSet(id,v,d=ui.date){ const it=editableItem(d,id); if(!it) return; it.done=v==null?!it.done:v; const action=saveItem(d,it);
+  toast(`${it.time} ${it.name} · ${it.done?'도착 처리':'도착 해제'}`,'되돌리기',()=>undoReservation(action)); }
+
+/* ---------- 꾹 눌러 자리 이동(2027-01-01 사용자) ----------
+   예약 칸을 0.45초 누르면 시작 → 그대로 끌어다 놓거나, 손을 뗀 뒤 옮길 자리를 누름. 층 단추 위로 끌면 층이 바뀜.
+   그 칸 번호만 바꾸고(여러 자리 예약의 다른 자리는 그대로), 2시간 안에 다른 예약이 있으면 자리 바꾸기·그냥 옮기기를 물어봄. Esc·취소로 그만둠 */
+let MV=null, mvHold=null, mvEat=0, mvAsk=null, mvFl=null;
+const mvCell=(x,y)=>{ for(const el of document.elementsFromPoint(x,y)){ if(el.closest('#mvBar')) return null; const c=el.closest('#boardPanel .cell[data-cell]'); if(c) return c; } return null; }   /* 아래 알림 상자에 가려도 그 밑 칸을 찾음 */;
+function mvBusy(it,t){ const m=toMin(it.time); return active(ui.date).filter(x=>x.id!==it.id&&(x.tables||[]).map(String).includes(t)&&m!=null&&toMin(x.time)!=null&&Math.abs(toMin(x.time)-m)<WIN&&!leftBefore(x,it)); }
+function mvEnd(){ MV=null; clearTimeout(mvFl&&mvFl.tm); mvFl=null; document.body.classList.remove('mving'); ['mvBar','mvGhost'].forEach(k=>document.getElementById(k)?.remove()); document.querySelectorAll('.mv-ok,.mv-src,.mv-over').forEach(c=>c.classList.remove('mv-ok','mv-src','mv-over')); }
+function mvPaint(){ if(!MV) return; const it=items(MV.d).find(x=>x.id===MV.id); if(MV.d!==ui.date||layoutEdit||!it||!(it.tables||[]).map(String).includes(MV.t)) return mvEnd();
+  document.querySelectorAll('#mvBar [data-floor]').forEach(f=>f.setAttribute('aria-pressed',String(f.dataset.floor===ui.floor)));
+  document.querySelectorAll('#boardPanel .cell[data-cell]').forEach(c=>{ const t=c.dataset.cell; c.classList.toggle('mv-src',t===MV.t); c.classList.toggle('mv-ok',t!==MV.t&&!(it.tables||[]).map(String).includes(t)&&!mvBusy(it,t).length); }); }
+function mvStart(t,id,x,y){
+  const list=boardMap(ui.t)[t]||[], dup=cellDup(t,list);
+  if(!id&&dup.length>1){ dlgBody.innerHTML=`<h3>${esc(tLabel(t))} · 누구를 옮길까요?</h3><div class="pick">${dup.sort((a,b)=>toMin(a.time)-toMin(b.time)).map(z=>`<button class="btn" style="min-height:48px;text-align:left" data-mvpick="${z.id}" data-mvt="${esc(t)}"><b>${esc(z.name)}</b> ${esc(z.time)} · ${esc(z.pp)}명</button>`).join('')}</div><div class="dfoot"><span class="spacer"></span><button class="btn" data-d="close">취소</button></div>`; if(!dlg.open) dlg.showModal(); return; }
+  const it=id?items(ui.date).find(z=>z.id===id):(list[0]||{}).it; if(!it) return;
+  MV={d:ui.date,t,id:it.id,drag:x!=null,x,y,far:false}; document.body.classList.add('mving');
+  const bar=document.createElement('div'); bar.id='mvBar'; bar.setAttribute('role','status'); bar.innerHTML=`<span><b>${esc(tLabel(t))} ${esc(it.name)}</b> ${esc(it.time)} · ${esc(it.pp)}명 — 옮길 자리에 놓거나 누르세요</span>${FLOORS.length>1?FLOORS.map(f=>`<button type="button" class="btn sm" data-floor="${esc(f.key)}">${esc(f.name)}</button>`).join(''):''}<button type="button" class="btn sm" data-mvx="1">취소</button>`; document.body.append(bar);
+  bar.onclick=e=>{ const f=e.target.closest('[data-floor]'); if(f){ ui.floor=f.dataset.floor; renderBoard(); } else if(e.target.closest('[data-mvx]')) mvEnd(); };
+  if(MV.drag){ const g=document.createElement('div'); g.id='mvGhost'; g.textContent=`${it.name} ${it.pp}명`; g.style.left=x+'px'; g.style.top=y+'px'; document.body.append(g); }
+  if(MV.drag){ const m=MV; let sc=document.getElementById('boardPanel'); while(sc&&!(sc.scrollHeight>sc.clientHeight+4&&/auto|scroll/.test(getComputedStyle(sc).overflowY))) sc=sc.parentElement; sc=sc||document.scrollingElement;
+    const tick=()=>{ if(MV!==m||!m.drag) return; if(m.far){ const q=sc.getBoundingClientRect(), a=Math.max(0,q.top), b=Math.min(innerHeight,q.bottom); if(m.cx>q.left&&m.cx<q.right){ if(m.cy>b-50) sc.scrollTop+=9; else if(m.cy<a+40&&!document.elementFromPoint(m.cx,m.cy)?.closest('#mvBar')) sc.scrollTop-=9; } } requestAnimationFrame(tick); }; tick(); }   // 위·아래 끝으로 끌면 스크롤
+  mvPaint(); if(navigator.vibrate) try{ navigator.vibrate(30); }catch(e){}
+}
+function mvDrop(to){ const {d,id,t:from}=MV; mvEnd(); const it=items(d).find(x=>x.id===id); if(!it||to===from) return;
+  if((it.tables||[]).map(String).includes(to)) return toast(`${tLabel(to)}번은 이미 이 예약 자리예요`);
+  const busy=mvBusy(it,to); if(!busy.length) return mvDo(d,id,from,to);
+  const o=busy.length===1&&!(busy[0].tables||[]).map(String).includes(from)?busy[0]:null; mvAsk={d,id,from,to,other:o&&o.id};
+  dlgBody.innerHTML=`<h3>${esc(tLabel(to))}에 다른 예약이 있어요</h3><div class="hint" style="margin:6px 0 12px">${busy.map(x=>`<b>${esc(x.name)}</b> ${esc(x.time)} · ${esc(x.pp)}명`).join('<br>')}</div><div class="dfoot"><button class="btn" data-d="close">취소</button><span class="spacer"></span><button class="btn" data-d="mvgo">겹쳐도 옮기기</button>${o?'<button class="btn primary" data-d="mvswap">서로 자리 바꾸기</button>':''}</div>`; dlg.showModal(); }
+function mvDo(d,id,from,to,other){ const it=editableItem(d,id); if(!it||it.deleted||!(it.tables||[]).map(String).includes(from)) return toast('그 사이 예약이 바뀌었어요. 다시 해주세요');
+  const sw=(x,a,b)=>{ x.tables=x.tables.map(z=>String(z)===a?b:z); return x; }, o=other?editableItem(d,other):null;
+  if(other&&(!o||o.deleted||!(o.tables||[]).map(String).includes(to))) return toast('그 사이 예약이 바뀌었어요. 다시 해주세요');
+  const g=saveItem(d,sw(it,from,to)); if(o) saveItem(d,sw(o,to,from),g);
+  document.querySelectorAll(`.cell[data-cell="${to}"]`).forEach(c=>c.classList.add('flash'));
+  toast(o?`${it.name} ${tLabel(to)} · ${o.name} ${tLabel(from)} — 자리를 바꿨어요`:`${it.name} ${tLabel(from)} → ${tLabel(to)} 옮겼어요`,'되돌리기',()=>undoReservation(g)); }
+(()=>{ const bp=document.getElementById('boardPanel'), drop=()=>{ if(mvHold){ clearTimeout(mvHold.tm); mvHold=null; } };
+  bp.addEventListener('pointerdown',e=>{ drop(); if(layoutEdit||MV||e.button||!e.isPrimary||e.target.closest('button')) return; const c=e.target.closest('.cell[data-pick]:not(.empty)'); if(!c) return;
+    const h=mvHold={x:e.clientX,y:e.clientY,touch:e.pointerType!=='mouse'}; h.tm=setTimeout(()=>{ mvHold=null; mvEat=Infinity; mvStart(c.dataset.cell,null,h.x,h.y); },450); });
+  document.addEventListener('pointermove',e=>{ if(mvHold&&Math.hypot(e.clientX-mvHold.x,e.clientY-mvHold.y)>8) drop(); if(!MV||!MV.drag) return;
+    MV.cx=e.clientX; MV.cy=e.clientY; if(Math.hypot(e.clientX-MV.x,e.clientY-MV.y)>12) MV.far=true; const g=document.getElementById('mvGhost'); if(g){ g.style.left=e.clientX+'px'; g.style.top=e.clientY+'px'; }
+    const c=mvCell(e.clientX,e.clientY); document.querySelectorAll('.mv-over').forEach(z=>z!==c&&z.classList.remove('mv-over')); if(c&&c.dataset.cell!==MV.t) c.classList.add('mv-over');
+    const f=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-floor]'), k=f&&f.dataset.floor!==ui.floor?f.dataset.floor:null;
+    if(!k){ clearTimeout(mvFl&&mvFl.tm); mvFl=null; } else if(!mvFl||mvFl.k!==k){ clearTimeout(mvFl&&mvFl.tm); mvFl={k,tm:setTimeout(()=>{ mvFl=null; if(MV){ ui.floor=k; renderBoard(); } },350)}; } });
+  document.addEventListener('pointerup',e=>{ drop(); mvEat=mvEat===Infinity?Date.now()+80:0;   // 꾹 누른 뒤 손 뗄 때 생기는 클릭은 무시
+    if(!MV||!MV.drag) return; MV.drag=false; document.getElementById('mvGhost')?.remove(); const c=mvCell(e.clientX,e.clientY);
+    if(c&&c.dataset.cell!==MV.t) mvDrop(c.dataset.cell); else if(MV.far) mvEnd(); });
+  document.addEventListener('pointercancel',()=>{ drop(); mvEat=0; if(MV&&MV.drag) mvEnd(); });
+  document.addEventListener('click',e=>{ const eat=mvEat; mvEat=0; if(eat&&Date.now()<eat&&!e.target.closest('#mvBar')){ e.preventDefault(); e.stopPropagation(); return; }
+    if(!MV||dlg.open) return; const c=e.target.closest('#boardPanel .cell[data-cell]');
+    if(c){ e.preventDefault(); e.stopPropagation(); c.dataset.cell===MV.t?mvEnd():mvDrop(c.dataset.cell); } else if(!e.target.closest('#boardPanel,#mvBar')) mvEnd(); },true);
+  document.addEventListener('keydown',e=>{ if(MV&&e.key==='Escape'){ e.preventDefault(); mvEnd(); } });
+  bp.addEventListener('touchmove',e=>{ if(MV&&MV.drag&&e.cancelable) e.preventDefault(); },{passive:false});
+  bp.addEventListener('contextmenu',e=>{ if((mvHold&&mvHold.touch)||(MV&&MV.drag)) e.preventDefault(); });
+})();
 function shiftT(d){ followNow=false; ui.t=Math.max(600,Math.min(1320, Math.round((ui.t+d)/30)*30)); renderBoard(); document.getElementById('tRange')?.focus(); }
 document.getElementById('boardPanel').addEventListener('input',e=>{ if(e.target.id==='tRange'){ followNow=false; ui.t=+e.target.value; renderBoard(); const r=document.getElementById('tRange'); r.focus(); } });
 document.getElementById('boardPanel').addEventListener('keydown',e=>{
