@@ -55,11 +55,11 @@ async def main():
     await pg.click('[data-fauto]'); await pg.wait_for_timeout(150); chk('수정 창 확인', await au('사손님')=='' and await pg.locator('[data-fauto]').count()==0)
     await pg.click('[data-farr]'); await pg.wait_for_timeout(100); await pg.click('#dlgBody [data-d="save"]'); await pg.wait_for_timeout(200); v=await pg.evaluate("(x=>[x.req,!!x.done])(items(ui.date).find(x=>x.id==='g'))"); chk('이어서 저장', v==['적던 글',False], v)
     chk('새 예약 창에는 없음', await pg.evaluate("(openForm(null,'9'),document.querySelectorAll('.fst').length)")==0); await pg.click('#dlgBody [data-d="close"]')
-    # 2초를 채워야 이동 (짧게·1.5초는 예전처럼 창)
-    await pg.evaluate("mvMs=2000"); x,y=await mid('1'); await pg.mouse.move(x,y); await pg.mouse.down(); await pg.wait_for_timeout(1400); v=[await pg.locator('#mvBar').count(),await pg.locator('.cell.mv-hold').count()]
+    # 0.8초를 채워야 이동 (짧게·0.5초는 예전처럼 창)
+    await pg.evaluate("mvMs=800"); x,y=await mid('1'); await pg.mouse.move(x,y); await pg.mouse.down(); await pg.wait_for_timeout(500); v=[await pg.locator('#mvBar').count(),await pg.locator('.cell.mv-hold').count()]
     if D: await pg.screenshot(path=D+'/r6.png')
-    await pg.mouse.up(); await pg.wait_for_timeout(200); chk('1.5초는 이동 아님(줄만 차오름), 떼면 예약 창', v==[0,1] and await pg.evaluate("dlg.open") and await pg.locator('.mv-hold').count()==0, v); await pg.click('#dlgBody [data-d="close"]')
-    await pg.mouse.move(x,y); await pg.mouse.down(); await pg.wait_for_timeout(2150); chk('2초면 이동 시작', await pg.locator('#mvBar').count()==1); await pg.mouse.up(); await pg.keyboard.press('Escape'); await pg.evaluate("mvMs=450")
+    await pg.mouse.up(); await pg.wait_for_timeout(200); chk('0.5초는 이동 아님(줄만 차오름), 떼면 예약 창', v==[0,1] and await pg.evaluate("dlg.open") and await pg.locator('.mv-hold').count()==0, v); await pg.click('#dlgBody [data-d="close"]')
+    await pg.mouse.move(x,y); await pg.mouse.down(); await pg.wait_for_timeout(950); chk('0.8초면 이동 시작', await pg.locator('#mvBar').count()==1); await pg.mouse.up(); await pg.keyboard.press('Escape'); await pg.evaluate("mvMs=450")
     # ② 끌어서 이동
     await hold('1'); chk('꾹 누르면 이동 시작(안내·빈자리 표시)', await pg.is_visible('#mvBar') and '가손님' in await pg.inner_text('#mvBar') and await pg.locator('.cell.mv-ok').count()>3 and 'mv-ok' not in (await cell('2').get_attribute('class')))
     await go(*await mid('7'));
