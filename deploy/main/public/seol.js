@@ -1,49 +1,69 @@
-// 설날 테마 — 예약관리 화면만 (2027-01-01 사용자: 쪽빛으로, 세 가지 색 다 남겨 두고 나중에 바꿀 수 있게, 2월 9일까지 자동)
-// 다음 해에 다시 쓰려면 SEASON 날짜만 바꾸면 됨. 기본 색은 DEFAULT. 고른 색은 그 기기에만 저장(ilpum-seol)
+// 설날 테마 — 예약관리 화면만 (2027-01-01 사용자: 기본은 한옥, 쪽빛·대추색·옥색도 남겨 두고 나중에 바꿀 수 있게, 2월 9일까지 자동)
+// 다음 해에 다시 쓰려면 SEASON 날짜만 바꾸면 됨. 기본 색은 DEFAULT. 고른 색은 그 기기에만 저장(ilpum-seol2 — 한옥으로 바꾸면서 새로 시작)
 (() => {
-const SEASON=['2027-01-01','2027-02-09'], DEFAULT='indigo', KEY='ilpum-seol';   // 한국 날짜, 끝날 포함
-const PICK=[['indigo','쪽빛','#2C4A6E'],['jujube','대추색','#8A3A3A'],['jade','옥색','#3B7A73'],['off','원래 색','#EEF1EF']];
+const SEASON=['2027-01-01','2027-02-09'], DEFAULT='hanok', KEY='ilpum-seol2';   // 한국 날짜, 끝날 포함
+const PICK=[['hanok','한옥','#37424A'],['indigo','쪽빛','#2C4A6E'],['jujube','대추색','#8A3A3A'],['jade','옥색','#3B7A73'],['off','원래 색','#EEF1EF']];
 const root=document.documentElement;
 const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
 const inSeason=()=>{ const t=today(); return t>=SEASON[0]&&t<=SEASON[1]; };
 const read=()=>{ let v=null; try{ v=localStorage.getItem(KEY); }catch(e){} return PICK.some(p=>p[0]===v)?v:DEFAULT; };
-let btn=null, menu=null;
+let btn=null, menu=null, bandEl=null;
 function apply(){
   const s=inSeason(), v=read(), on=s&&v!=='off';
   root.classList.toggle('seol',on);
   if(on) root.dataset.seol=v; else delete root.dataset.seol;
+  if(bandEl) eaves();
   if(btn) btn.hidden=!s;
   if(menu){ if(!s) menu.hidden=true; menu.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v))); }
 }
 apply();   // 그리기 전에 먼저 — 깜박임 없게
 
-/* ---- 색동 뿔 양 그림 ---- */
-const INK='#17202E', RED='#A8433F', NAVY='#2C4A6E';
-const C=['#E2B44A','#3F8576','#E3A0A6','#FBF4E2','#35588C','#C66E45','#8FAA62','#744363'];
-function horn(f){ // 색동 뿔: 소용돌이를 조각내어 색을 번갈아
-  const cx=128,cy=-6,N=26,A0=-158,A1=430;let s='';
-  const P=(u,o)=>{const a=(A0+(A1-A0)*u)*Math.PI/180,r=112*(1-u*.8),w=(78*Math.pow(1-u,.85)+5)*o;return [cx+(r+w/2)*Math.cos(a),cy+(r+w/2)*Math.sin(a)]};
-  const seg=(a,b,o)=>{const k=8,p=[];for(let i=0;i<=k;i++)p.push(P(a+(b-a)*i/k,o));for(let i=k;i>=0;i--)p.push(P(a+(b-a)*i/k,-o));return 'M'+p.map(q=>q.map(v=>v.toFixed(1)).join(',')).join('L')+'Z'};
-  s+=`<path d="${seg(0,.5,1.14)}${seg(.5,1,1.2)}" fill="${INK}"/>`;
-  for(let i=0;i<N;i++){const a=1-Math.pow(1-i/N,1.25),b=1-Math.pow(1-(i+1)/N,1.25);s+=`<path d="${seg(a,b,1)}" fill="${C[i%C.length]}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`}
-  return `<g transform="scale(${f},1)">${s}</g>`}
-function wool(rows){let s='';rows.forEach(([y,n,r,w],k)=>{for(let i=0;i<n;i++){const x=n>1?-w+2*w*i/(n-1):0;s+=`<g transform="translate(${x.toFixed(1)},${y+Math.abs(x)*.16})"><circle r="${r}" fill="#FFF9EC" stroke="${INK}" stroke-width="3"/><path d="M${-r*.5},${r*.05} a${r*.5},${r*.5} 0 1 1 ${r*.72},${r*.42} a${r*.28},${r*.28} 0 1 1 ${-r*.3},${-r*.4}" fill="none" stroke="#D9A441" stroke-width="3.2" stroke-linecap="round"/></g>`}});return s}
-function ram(){return `<g>${wool([[330,9,44,300],[275,8,44,250],[222,7,42,196],[172,5,40,128]])}
- <g fill="#2B2230" stroke="${INK}" stroke-width="3"><path d="M52,34 C92,40 128,62 140,92 C108,98 70,84 48,60Z"/><path d="M-52,34 C-92,40 -128,62 -140,92 C-108,98 -70,84 -48,60Z"/></g><path d="M66,48 C92,54 112,68 122,84 C98,84 76,74 62,60Z M-66,48 C-92,54 -112,68 -122,84 C-98,84 -76,74 -62,60Z" fill="#F08CA0"/>
- <path d="M-66,-34 C-74,20 -62,70 -46,124 C-38,158 -24,176 0,176 C24,176 38,158 46,124 C62,70 74,20 66,-34 C40,-64 -40,-64 -66,-34Z" fill="#2B2230" stroke="${INK}" stroke-width="4"/>
- <path d="M0,-30 C10,20 12,70 0,128 C-12,70 -10,20 0,-30Z" fill="#40334A"/>
- <g><path d="M-58,30 Q-38,8 -17,32 Q-38,48 -58,30Z M58,30 Q38,8 17,32 Q38,48 58,30Z" fill="#EAD8B1"/><rect x="-48" y="25" width="21" height="9" rx="4.5" fill="${INK}"/><rect x="27" y="25" width="21" height="9" rx="4.5" fill="${INK}"/><circle cx="-43" cy="26" r="2.6" fill="#fff"/><circle cx="32" cy="26" r="2.6" fill="#fff"/></g>
- <path d="M-22,136 Q0,122 22,136 Q14,152 0,152 Q-14,152 -22,136Z" fill="#F08CA0"/><path d="M0,152 V161 M-20,164 Q-8,172 0,161 Q8,172 20,164" stroke="#F08CA0" stroke-width="3.4" fill="none" stroke-linecap="round"/><circle cx="-38" cy="100" r="9" fill="${RED}"/><circle cx="38" cy="100" r="9" fill="${RED}"/>
- ${horn(1)}${horn(-1)}
- <g stroke="${INK}" stroke-width="3" fill="#FFF9EC">${[[-46,-34,23],[46,-34,23],[-24,-52,26],[24,-52,26],[0,-36,28],[0,-66,24]].map(c=>`<circle cx="${c[0]}" cy="${c[1]}" r="${c[2]}"/>`).join('')}</g><g fill="none" stroke="#D9A441" stroke-width="3.2" stroke-linecap="round"><path d="M-10,-34 a10,10 0 1 1 14,8 a6,6 0 1 1 -6,-8"/><path d="M-36,-52 a8,8 0 1 1 11,7"/><path d="M16,-54 a8,8 0 1 1 11,7"/></g>
- <path d="M-92,196 Q0,262 92,196" stroke="${INK}" stroke-width="25" fill="none"/><path d="M-92,196 Q0,262 92,196" stroke="${RED}" stroke-width="18" fill="none"/>
- <g transform="translate(0,262)"><path d="M-18,-30 h36 l-7,15 C44,2 48,54 0,58 C-48,54 -44,2 -11,-15Z" fill="${NAVY}" stroke="${INK}" stroke-width="4"/><path d="M-20,-13 h40" stroke="#EAD8B1" stroke-width="7" stroke-linecap="round"/><text y="39" text-anchor="middle" font-size="36" font-weight="900" fill="#EAD8B1" font-family="'Noto Sans KR','Noto Sans CJK KR','Malgun Gothic',sans-serif">복</text></g></g>`}
+/* ---- 순한 양 두 마리(엄마·아기) — 까만 얼굴 양은 '징그럽다'고 해서 바꿈 ---- */
+const SD=['#C8574B','#E9BE5B','#5FA08F','#F0B3B5','#4E74A6'];
+function sheep(x,y,s,o={}){
+  const W='#FFFDF7',SH='#EFE4D0',F='#F9E2CB',HN='#D8A862';
+  const body=[[-34,-30,17],[-18,-43,18],[4,-47,18],[24,-41,17],[37,-27,16],[30,-12,16],[-32,-13,16],[0,-16,26],[14,-14,18],[-14,-12,18]];
+  const fluff=[[-17,-77,9.5],[-8,-84,10.5],[4,-85,10.5],[15,-79,9.5],[-1,-75,11]];
+  const horn=f=>`<g transform="translate(${f*22},-72) scale(${f},1)"><path d="M-3,3 C2,-9 17,-9 18,3 C18.5,12 8,14 7,6.5" fill="none" stroke="${HN}" stroke-width="6.4" stroke-linecap="round"/><path d="M5,-7 l1,4.5 M12.5,-5 l-1.8,4 M17.5,1 l-4.2,1.2" stroke="#BC8A45" stroke-width="1.3" stroke-linecap="round"/></g>`;
+  const eye=f=>`<path d="M${f*10-4},-60 q4,-5 8,0" fill="none" stroke="#5B4036" stroke-width="2.5" stroke-linecap="round"/>`;
+  return `<g transform="translate(${x},${y}) scale(${s})">
+  <g fill="#B98E6E"><rect x="-22" y="-8" width="9" height="15" rx="4"/><rect x="13" y="-8" width="9" height="15" rx="4"/></g>
+  <g fill="${SH}">${body.map(c=>`<circle cx="${c[0]}" cy="${c[1]+3}" r="${c[2]}"/>`).join('')}</g><g fill="${W}">${body.map(c=>`<circle cx="${c[0]}" cy="${c[1]-1}" r="${c[2]-1}"/>`).join('')}</g>
+  <path d="M-27,-20 q5,5 10,0 M17,-20 q5,5 10,0 M-4,-12 q5,5 10,0" fill="none" stroke="#E3D4B8" stroke-width="2.2" stroke-linecap="round"/>
+  <g transform="translate(0,-37)">${SD.map((c,i)=>`<path d="M${-21+i*8.4},${[0,4,5.5,4,0][i]} h8.6 v8 h-8.6z" fill="${c}"/>`).join('')}</g>
+  <g fill="#F3CFAF"><ellipse cx="-27" cy="-60" rx="10" ry="5.5" transform="rotate(-20 -27 -60)"/><ellipse cx="27" cy="-60" rx="10" ry="5.5" transform="rotate(20 27 -60)"/></g>
+  ${o.baby?'':horn(1)+horn(-1)}
+  <ellipse cy="-56" rx="22.5" ry="21" fill="${F}"/>
+  <g fill="${SH}">${fluff.map(c=>`<circle cx="${c[0]}" cy="${c[1]+2}" r="${c[2]}"/>`).join('')}</g><g fill="${W}">${fluff.map(c=>`<circle cx="${c[0]}" cy="${c[1]}" r="${c[2]}"/>`).join('')}</g>
+  ${eye(-1)}${eye(1)}<g fill="#F2A59C" opacity=".75"><ellipse cx="-14.5" cy="-51" rx="4.6" ry="3"/><ellipse cx="14.5" cy="-51" rx="4.6" ry="3"/></g>
+  <path d="M-2.6,-53 h5.2 l-2.6,3z" fill="#B0705F" stroke="#B0705F" stroke-width="1.6" stroke-linejoin="round"/><path d="M-4.5,-46.5 q2.250,3 4.5,0 q2.250,3 4.5,0" fill="none" stroke="#8A5A4A" stroke-width="1.8" stroke-linecap="round"/></g>`}
+const sheepArt=()=>`<svg viewBox="6 -7 168 126">${sheep(62,106,1.12)}${sheep(133,108,.7,{baby:1})}</svg>`;
+
+/* ---- 한옥 처마: 양 끝이 들린 곡선을 따라 연꽃 수막새·암막새·서까래·단청 띠를 그림 (창 폭이 바뀌면 다시) ---- */
+const PETAL=[0,45,90,135,180,225,270,315].map(a=>`<ellipse cx="6.1" rx="3.3" ry="2.1" transform="rotate(${a})" fill="#B4BEC2"/>`).join('');
+function eaves(){
+  if(root.dataset.seol!=='hanok'){ bandEl.textContent=''; return; }
+  const w=bandEl.clientWidth; if(!w) return; const U=60,A=17,c=w/2;
+  const y=x=>{const t=Math.abs(x-c)/c;return A*(1-Math.pow(t,2.6))}, sl=x=>(y(x+1)-y(x-1))/2;
+  const line=(o)=>{let s='';for(let x=-4;x<=w+16;x+=12)s+=(s?'L':'M')+x.toFixed(0)+','+(y(x)+o).toFixed(1);return s};
+  const at=(x,o,h)=>`<g transform="translate(${x.toFixed(1)},${(y(x)+o).toFixed(1)}) rotate(${(Math.atan(sl(x))*57.3).toFixed(1)})">${h}</g>`;
+  const DY=38,DS='<path d="M-5,0 H5" stroke="#A5D3C0" stroke-width="1.7"/>';let roof='',dan='',raf='',cres='',disc='';const n=Math.ceil(c/U)+1;
+  // 기왓골을 처마 곡선까지 이어 줌
+  for(let i=-n;i<=n;i++){const x=c+i*U;if(x<-U||x>w+U)continue;
+    roof+=`<path d="M${x-11},-1 V${y(x)+8} H${x+11} V-1Z" fill="#3C4850"/><path d="M${x-6},-1 V${y(x)+8} H${x+1} V-1Z" fill="#43505A"/>`;
+    cres+=at(x+U/2,9,`<path d="M-20,-7 C-17,10 17,10 20,-7Z" fill="#55636D" stroke="#2A333A" stroke-width="1.5"/><path d="M-13,-1.5 C-8,5 8,5 13,-1.5" fill="none" stroke="#8796A0" stroke-width="1.5" stroke-linecap="round"/>`);
+    disc+=at(x,10,`<circle r="13.6" fill="#5B6871" stroke="#232B31" stroke-width="1.8"/><circle r="10.6" fill="#4B5861" stroke="#96A3A9" stroke-width="1.3"/>${PETAL}<circle r="2.5" fill="#E3E8E6"/>`);
+    for(const d of [-U/4,U/4])raf+=at(x+d,24,`<circle r="5" fill="#8C5A36" stroke="#26180F" stroke-width="1.3"/><circle r="2.1" fill="#DDA66D"/>`);
+    const dia=c=>`<path d="M-7.5,0 L0,-3.7 L7.5,0 L0,3.7Z" fill="${c}"/>`;
+    dan+=at(x,DY,dia('#C4553A')+'<circle r="1.6" fill="#F3E3BB"/>')+at(x+U/2,DY,dia('#E2B44A'))+at(x+U/4,DY,DS)+at(x-U/4,DY,DS)}
+  bandEl.innerHTML=`<svg aria-hidden="true"><path d="${line(0)} V-2 H-4Z" fill="#37424A"/><path d="${line(18)}" stroke="#2B1C13" stroke-width="30" fill="none"/>${raf}<path d="${line(DY)}" stroke="#F3E3BB" stroke-width="13.6" fill="none"/><path d="${line(DY)}" stroke="#2F7A66" stroke-width="10.6" fill="none"/>${dan}<path d="${line(4)}" stroke="#37424A" stroke-width="10" fill="none"/>${roof}${cres}${disc}</svg>`;
+}
 
 function build(){
   const header=document.querySelector('#reserveBrand')?.closest('header'), wl=document.getElementById('wlBtn'); if(!header||!wl) return;
   const el=(tag,cls,html)=>{ const e=document.createElement(tag); e.className=cls; if(html) e.innerHTML=html; return e; };
-  const tile=el('span','seol-art seol-ram',`<svg viewBox="-286 -170 572 388" preserveAspectRatio="xMidYMin slice">${ram()}</svg>`); tile.setAttribute('aria-hidden','true'); header.prepend(tile);
-  const band=el('span','seol-art seol-band'); band.setAttribute('aria-hidden','true'); header.append(band);
+  const tile=el('span','seol-art seol-ram',sheepArt()); tile.setAttribute('aria-hidden','true'); header.prepend(tile);
+  const band=el('span','seol-art seol-band'); band.setAttribute('aria-hidden','true'); header.append(band); bandEl=band; if(window.ResizeObserver) new ResizeObserver(eaves).observe(band);
   const hi=el('span','seol-art seol-hi'); hi.textContent='새해 복 많이 받으세요'; wl.before(hi);
   btn=el('button','btn seol-btn'); btn.type='button'; btn.id='seolBtn'; btn.textContent='테마 색'; btn.title='설날 테마 색 바꾸기 (이 기기에서만)'; btn.setAttribute('aria-haspopup','true'); wl.before(btn);
   menu=el('div','seol-menu',PICK.map(p=>`<button type="button" data-v="${p[0]}"><i style="background:${p[2]}"></i>${p[1]}</button>`).join('')); menu.id='seolMenu'; menu.hidden=true; document.body.append(menu);

@@ -1,4 +1,4 @@
-/* 설날 테마 — 예약관리 화면만 (seol.js 가 html.seol[data-seol=indigo|jujube|jade] 을 붙임). 칸 배치·상태 색은 그대로, 인쇄에는 안 나감 */
+/* 설날 테마 — 예약관리 화면만 (seol.js 가 html.seol[data-seol=hanok|indigo|jujube|jade] 을 붙임). 칸 배치·상태 색은 그대로, 인쇄에는 안 나감 */
 .seol-art{display:none}
 .seol-menu{position:fixed;z-index:60;display:grid;gap:4px;padding:6px;background:#fff;color:#1E2622;border:1px solid #C9CFCC;border-radius:10px;box-shadow:0 10px 26px rgba(0,0,0,.22)}
 .seol-menu[hidden],.seol-btn[hidden]{display:none}
@@ -50,4 +50,23 @@ html.seol .seol-hi{display:block;margin-left:auto;padding:0 10px;font-size:21px;
 }
 @media screen and (min-width:701px) and (max-width:1240px){
 html.seol .seol-ram{width:136px;height:93px}html.seol body>header>.bar{gap:5px 4px}html.seol .bar .btn{padding-left:7px;padding-right:7px}html.seol .bar .gsearch input{width:220px}
+}
+/* 한옥(기본): 기와지붕 머리줄 + 처마(seol.js eaves) + 나무 문틀 판 + 현판 번호줄 */
+@media screen{
+html.seol[data-seol=hanok]{--s-bg:#E9DFCB;--s-dk:#3F2716;--s-nv:#2C4A6E;--s-add:#A8433F}
+html.seol[data-seol=hanok] body{background:#E9DFCB}
+html.seol[data-seol=hanok] body>header{border-top:5px solid #55626B;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='400'%3E%3Crect width='60' height='400' fill='%2337424A'/%3E%3Crect x='19' width='22' height='400' fill='%233C4850'/%3E%3Crect x='24' width='7' height='400' fill='%2343505A'/%3E%3C/svg%3E") 50% 0/60px 400px}
+html.seol[data-seol=hanok] .seol-band{height:64px;background:none;position:absolute;left:0;right:0;top:100%;z-index:1;pointer-events:none}
+html.seol[data-seol=hanok] .seol-band svg{display:block;width:100%;height:64px;overflow:visible;filter:drop-shadow(0 5px 5px #4a321d44)}
+html.seol[data-seol=hanok] body>#main{padding-top:49px}
+html.seol[data-seol=hanok] .panel{border:5px solid #6B4630;border-radius:7px;box-shadow:0 3px 8px #5a3d2240}
+html.seol[data-seol=hanok] #quick{background:#FBF4E4;border:2px solid #B08D68;border-radius:8px;padding-top:12px}
+html.seol[data-seol=hanok] #quick input{border:1px solid #B9A184;border-radius:7px}
+html.seol[data-seol=hanok] .grp h3{background:#3A2A20;border-radius:5px;color:#F6E9CB;text-align:center;box-shadow:inset 0 0 0 1.5px #3A2A20,inset 0 0 0 2.5px #A98358;padding:6px 10px}
+html.seol[data-seol=hanok] .grp h3::before{display:none}
+html.seol[data-seol=hanok] .timebox{background:#F5EEDF}html.seol[data-seol=hanok] .split::before{background:#6B4630}
+html.seol[data-seol=hanok] .cell.empty{border-color:#DCCFB8}
+}
+@media screen and (min-width:701px){
+html.seol[data-seol=hanok] body>header>.bar{padding:9px 14px 8px 10px}html.seol[data-seol=hanok] .seol-ram{position:relative;z-index:2;margin-bottom:-7px}
 }
