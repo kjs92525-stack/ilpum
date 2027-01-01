@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>새 예약판 시험판</title>
-<meta name="claude:search" content="식당 예약판 시험 화면. 한 줄로 예약을 적으면 앉을 수 있는 자리가 켜지고, 자리 배치도와 올 손님 명단에서 도착·나감·자리 옮기기를 한 번에 누른다. 흰 바탕에 상태만 색으로 보여 주는 태블릿용 좌석표. 예시 이름만 들어 있다.">
+<meta name="claude:search" content="식당 예약판 시험 화면. 한 줄로 예약을 적으면 앉을 수 있는 자리가 켜지고, 자리 배치도와 올 손님 명단에서 도착·나감·자리 옮기기를 한 번에 누른다. 연보라 바탕에 둥근 흰 카드와 은은한 상태 색을 쓴 태블릿용 좌석표. 예시 이름만 들어 있다.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /* 시험판(2027-01-02) — 지금 쓰는 예약 프로그램과 연결 없음. 서버 안 씀, 예시 이름만 */
-:root{color-scheme:light;--ink:#1d1b19;--sub:#67615b;--line:#d9d4cd;--floor:#ece8e2;--paper:#fff;--seat:#1f6a49;--seat2:#e3f0e8;--fire:#c93a12;--fire2:#fdeae3;--soon:#f3b61f;--soon2:#fff6dc;--pick:#1b4fa0;--pick2:#e6eefb}
+:root{color-scheme:light;--ink:#2b2544;--sub:#6b6584;--line:#e5e1f3;--floor:#f3f1fb;--paper:#fff;--seat:#0f6b4c;--seat2:#d9f4e8;--fire:#c4234c;--fire2:#ffe7ec;--soon:#ffcf7d;--soon2:#fff4de;--pick:#6246ea;--pick2:#ece8ff;--sh:0 1px 2px rgba(70,50,150,.06),0 6px 18px rgba(70,50,150,.08)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--floor);color:var(--ink);font:16px/1.4 'Pretendard Variable',Pretendard,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;overflow:hidden;word-break:keep-all}
@@ -103,7 +103,6 @@ label{font-size:14px;color:var(--sub);font-weight:600;display:block}label input{
 .t.dup{background:var(--fire);color:#fff}.t.dup b{font-size:14px}
 .t.dim{opacity:.32}.t.ok{opacity:1;background:#fff;border:2px dashed var(--pick);color:var(--pick)}.t.best{border-style:solid;background:var(--pick2)}
 .t.sel{background:var(--pick);color:#fff;border:2px solid var(--pick);opacity:1}.t.hit{outline:3px solid var(--pick);outline-offset:1px;z-index:2}
-@media(min-width:1600px){.t b{font-size:23px}.t span,.t .p,.t .w{font-size:17px!important}.t .k{font-size:17px}.t .n{font-size:22px}.t .n small{font-size:15px}.t .o{font-size:18px}.t .u{font-size:16px}.t.h .m{padding-top:27px}}
 /* 손님 카드 */
 #card{position:fixed;z-index:20;width:330px;background:var(--paper);border-radius:16px;box-shadow:0 12px 44px rgba(40,30,20,.34);padding:16px;display:none}
 #card.on{display:block}
@@ -115,17 +114,58 @@ label{font-size:14px;color:var(--sub);font-weight:600;display:block}label input{
 #toast{position:fixed;right:14px;top:160px;background:var(--ink);color:#fff;border-radius:12px;padding:4px 6px 4px 16px;min-height:46px;display:none;align-items:center;gap:14px;z-index:30;font-weight:600;max-width:calc(100vw - 24px)}
 #toast.on{display:flex}#toast button{min-height:38px;background:#fff;color:var(--ink);border:0;flex:none}
 #note{font-size:13px;color:var(--sub);background:var(--paper);text-align:center;padding:0 14px 4px}
+
+/* ---- 옷: 밝은 바탕 + 둥근 흰 카드 + 은은한 색 (2027-01-02 사용자: "우리는 너무 투박해보여") ---- */
+body{background:linear-gradient(160deg,#f6f3ff,#eef3ff 60%,#f3f1fb)}
+button{border-radius:14px;border-color:transparent;box-shadow:var(--sh)}
+input{border-color:var(--line);border-radius:14px}
+.go,#form .foot .go{background:var(--pick);border-color:var(--pick);color:#fff}
+.green{background:var(--seat2);border-color:transparent;color:var(--seat)}#card .big.green{background:#16835f;color:#fff}
+header{background:none;padding:12px 18px 10px;gap:12px}.day b{letter-spacing:-.03em}
+#line{border:1px solid var(--line);border-radius:999px;padding:0 20px 0 48px;box-shadow:var(--sh);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' fill='none' stroke='%236246ea' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='9.5' cy='9.5' r='6'/%3E%3Cpath d='m14.5 14.5 4.5 4.5'/%3E%3C/svg%3E") no-repeat 17px 50%}
+#flow{background:#fff;margin:0 18px;border:0;border-radius:18px;box-shadow:var(--sh);padding:3px 10px 0}
+#flow button{box-shadow:none;border-radius:12px;min-height:54px}#flow i{background:#cfc5fb;border-radius:6px 6px 2px 2px;margin:0 22%}#flow i u{background:#56c79b}#flow span{border:0}#flow em{color:var(--ink)}#now{background:var(--pick);border-radius:2px;width:3px;bottom:20px}
+main,body[data-p=open] main{padding:10px 18px 14px;gap:16px}
+#left{border-radius:20px;box-shadow:var(--sh)}.tabs button,.tabs .x{box-shadow:none}.tabs [aria-pressed=true]{color:var(--pick);border-bottom-color:var(--pick)}
+.row{border-top-color:#f0edf9}.row>button,.chips button,.g3 button{box-shadow:none;border-color:var(--line)}.row>.green{border-color:transparent}.no{border-radius:12px;background:var(--pick2);color:#4a31c4}
+.chips [aria-pressed=true]{background:var(--pick);border-color:var(--pick)}.chips .full{background:#f6f5fa;color:#827c98}
+.bar{margin-bottom:6px}.bar button{border-radius:999px;padding:0 17px}.bar [aria-pressed=true]{background:var(--pick);border-color:var(--pick)}
+.bar .c{color:#a81b40;box-shadow:none}.bar .c.b{color:#4a31c4}.bar .c[aria-pressed=true]{background:var(--fire)}
+#say.m{border-radius:999px;padding-left:20px}#say.m button{box-shadow:none}
+.floor h2{font-size:17px}.grp,.barrow,.floor{gap:7px}.groups{gap:16px}#board{gap:30px}
+.t{border-radius:16px;background:rgba(255,255,255,.45);border:1px solid #e2def2;color:#7a7494}
+.t>button{box-shadow:none}.t .m{padding-inline:3px;line-height:1.17}.t.h .m{padding-top:22px}.t.dup b{font-size:13px;letter-spacing:-.05em}.t.dup .m{padding-inline:2px}
+.t .n{font-size:17px;color:#6b6584}.t .n small{color:#7a7494}
+.t .k{opacity:1;color:#6b6584;font-size:13px;left:9px;top:6px}
+.t.r,.t.soon,.t.late,.t.in,.t.dup{border-color:transparent;box-shadow:var(--sh)}
+.t.r{background:#fff}.t.soon{background:var(--soon2);border-color:#ffe3ae}.t.soon .k{color:#8a5a00}
+.t.late{background:var(--fire2);border-color:#ffc9d4}.t.late .k{color:#a81b40}
+.t.in{background:var(--seat2);color:#123f30}.t.in .k,.t.in .p{color:var(--seat)}.t.in b{color:#0b3527}
+.t.in::after{left:10px;width:calc(var(--p)*.8);height:4px;border-radius:0 0 4px 4px;background:#3fbf8d}.t.in.over::after{background:#ff9d3d}
+.t .o{inset:auto 5px 5px;width:auto;height:max(23px,25%);border-radius:9px;background:#fff;color:var(--seat);font-size:14px;box-shadow:0 1px 3px rgba(15,107,76,.18)}
+.t .o::before{content:'';position:absolute;inset:-4px -6px -6px}
+.t .u{inset:auto 5px 5px;width:auto;height:max(23px,25%);border:0;border-radius:10px;background:var(--pick2);color:#4a31c4}
+.t .a::before{border:2px solid #b9adf5;right:5px;top:4px;width:20px;height:20px}.t .a::after{border-color:var(--pick);right:12px;top:7px;width:5px;height:9px;opacity:.8}
+.t .nx{inset:auto 6px 6px;border-radius:10px;background:#f1eefc;color:#524b70}
+.t.dup{background:#d92f55}.t.dim{opacity:.4;box-shadow:none}
+.t.ok{background:#fff;border:2px dashed #a594f7;color:#4a31c4;box-shadow:none}.t.ok .n,.t.ok small{color:#4a31c4}.t.best{background:var(--pick2);border:2px solid var(--pick)}
+.t.sel{background:var(--pick);border-color:var(--pick);color:#fff;box-shadow:0 8px 20px rgba(98,70,234,.35)}.t.sel .n,.t.sel small,.t.sel .k{color:#fff}
+.t.hit{outline-offset:2px}
+#card{border-radius:22px;padding:20px;box-shadow:0 18px 60px rgba(60,40,140,.28)}#card .x{box-shadow:none}#card .big{border-radius:16px}
+#toast{border-radius:999px;padding-left:20px;box-shadow:0 10px 30px rgba(43,37,68,.3)}#toast button{border-radius:999px;box-shadow:none}
+.know{border-radius:14px}
 @media(max-width:960px){
  header{flex-wrap:wrap}header .day{flex:1}#line{order:5;flex:1 0 100%}
- main,body[data-p=open] main{display:block;padding:10px}#left,#right{height:100%}body[data-p=open] #right{display:none}
+ main,body[data-p=open] main{display:block;padding:10px 12px}#flow{margin:0 12px}#left,#right{height:100%}body[data-p=open] #right{display:none}
 }
 @media(max-width:600px){
  header{padding:8px 10px;gap:6px}.day{gap:0}.day b{font-size:15px;padding:0;flex:1;text-align:center}.day button{width:36px;border-color:transparent}header>button{padding:0 9px;font-size:15px}
- #flow{padding:0 4px}#flow button{letter-spacing:-.05em;min-height:54px}#flow button:nth-of-type(even) span{color:transparent}#flow i{margin:0 1px}
+ #flow{padding:0 4px;margin:0 8px}#line{padding-left:44px;background-position:14px 50%}#flow button{letter-spacing:-.05em;min-height:54px}#flow button:nth-of-type(even) span{color:transparent}#flow i{margin:0 1px}
  .bar{flex-wrap:nowrap;overflow-x:auto}.bar button{flex:none;padding:0 11px}#say{flex:none;text-align:left}#say:empty{display:none}#say.m{position:sticky;left:0;order:-1}
  #board{overflow:auto}.floor{flex:0 0 640px;height:max(100%,520px)}
  #card{left:0!important;right:0;top:auto!important;bottom:0;width:auto;border-radius:18px 18px 0 0}
 }
+@media(min-width:1600px){.t b{font-size:23px}.t span,.t .p,.t .w{font-size:17px!important}.t .k{font-size:17px}.t .n{font-size:22px}.t .n small{font-size:15px}.t .o{font-size:18px}.t .u{font-size:16px}.t.h .m{padding-top:27px}.t.dup b{font-size:17px}}
 @media(prefers-reduced-motion:no-preference){.t{transition:background-color .15s,opacity .15s}}
 </style></head>
 <body>
@@ -134,7 +174,6 @@ label{font-size:14px;color:var(--sub);font-weight:600;display:block}label input{
  <input id="line" autocomplete="off" aria-label="예약 찾기, 새 예약 적기" placeholder="이름·번호로 찾기, 또는 새 예약 적기 (가온별 7시 6명 창가)">
  <button id="undo">되돌리기</button><button id="more">더보기</button>
 </header>
-<div id="note">시험판이에요. 손님은 모두 지어낸 이름이고, 실제 예약과 연결돼 있지 않아요.</div>
 <div id="flow" aria-label="시간별 손님 수"></div>
 <main>
  <section id="left"></section>
@@ -225,7 +264,7 @@ function cell(t,l,dup){const E=UI.E||UI.M,at=E?E.at:UI.T,mine=l.filter(r=>live(r
  return `<div class="${c}" data-c="${t}" ${r&&r.st==='in'?`style="--p:${Math.min(100,(now()-r.in)/LEN*100)}%"`:''}><button class="m" data-t="${t}">${h}</button>${ex}</div>`}
 const wide=()=>innerWidth-(UI.E||UI.P?400:0)>=1100;
 function board(){const l=L(),dup=clash(l),at=UI.T??n0(),free=x=>x.all.filter(t=>!l.some(r=>live(r)&&r.t.includes(t)&&span(r)[0]<=at&&span(r)[1]>at)).length,both=wide();
- const E=UI.E,M=UI.M,msg=M?`<span><b>${esc(M.name)} ${M.pp}명</b>, ${M.seat?'앉힐':'옮길'} 자리를 누르세요</span><button id="mstop">그만</button>`:E?(E.at==null||!E.pp?'시간과 인원을 고르면 앉을 자리가 켜져요':`${hm(E.at)}에 앉을 수 있는 자리`):UI.T!=null?`${hm(UI.T)} 기준으로 보는 중`:'';
+ const E=UI.E,M=UI.M,msg=M?`<span><b>${esc(M.name)} ${M.pp}명</b>, ${M.seat?'앉힐':'옮길'} 자리를 누르세요</span><button id="mstop">그만</button>`:E?(E.at==null||!E.pp?'시간과 인원을 고르면 앉을 자리가 켜져요':`${hm(E.at)}에 앉을 수 있는 자리`):UI.T!=null?`${hm(UI.T)} 기준으로 보는 중`:'<span style="font-weight:500;font-size:14px">시험판이라 이름은 모두 지어낸 거예요</span>';
  const W=l.filter(r=>r.st==='wait').length;
  $('#bar').innerHTML=(both?'':FL.map(x=>`<button data-fl="${x.k}" aria-pressed="${x.k===UI.floor}">${x.name} <small>빈 ${free(x)}</small></button>`).join(''))+(E||M?'':`<button data-p="list" aria-pressed="${UI.P==='list'}">명단 <small>올 손님 ${W}</small></button>`+(isToday()?`<button data-p="q" aria-pressed="${UI.P==='q'}">웨이팅 ${S.wait.length}</button>`:'')+cares().map(c=>`<button class="c ${c[3]||''}" data-f="${c[0]}" aria-pressed="${UI.P==='care'&&UI.f===c[0]}">${c[1]} ${c[2].length}</button>`).join(''))+(UI.T!=null&&!E&&!M?'<button id="tnow">지금으로</button>':'')+`<div id="say" class="${M?'m':''}">${msg}</div>`;
  $('#board').innerHTML=FL.filter(x=>both||x.k===UI.floor).map(f=>`<div class="floor ${f.bar.length?'':'two'}">${both?`<h2>${f.name}<small>빈자리 ${free(f)}</small></h2>`:''}<div class="groups">${f.g.map(g=>`<div class="grp" style="grid-template-rows:repeat(${f.rows},minmax(0,1fr));grid-template-columns:repeat(2,minmax(0,1fr))">${g.map((c,ci)=>c.map((t,i)=>t?cell(t,l,dup).replace('<div ',`<div data-g="${ci+1}/${i+1}" `):'').join('')).join('')}</div>`).join('')}</div>${f.bar.length?`<div class="barrow">${f.bar.map(t=>cell(t,l,dup)).join('')}</div>`:''}</div>`).join('');
