@@ -640,7 +640,7 @@ html.th-navy:where(:not(.winter,.seol)) .grp{border-left-color:#3f4675}
     <button class="btn" id="resUndo" disabled title="Ctrl+Z">↶ 실행 취소</button>
     <button class="btn" id="resRedo" disabled title="Ctrl+Y / Ctrl+Shift+Z">↷ 다시 실행</button>
     <button class="btn" id="trashBtn" title="지운 예약을 다시 볼 수 있어요">휴지통</button>
-    <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 0101-1605</small>
+    <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 0101-1630</small>
     <button class="btn wlbtn" id="wlBtn" type="button" aria-pressed="false" title="웨이팅 관리표 (번호·테이블·인원) · 단축키 Alt+W">웨이팅</button><button class="battg" id="battBtn" type="button"><span class="bbody"><span class="bfill"></span></span><span class="blbl">배터리</span></button>
   </div>
 
@@ -1446,10 +1446,10 @@ function pickDialog(t){
     <div class="dfoot"><span class="spacer"></span><button class="btn" data-d="add" data-add-t="${esc(t)}">＋ 이 테이블에 예약 추가</button><button class="btn" data-d="close">닫기</button></div>`;
   if(!dlg.open) dlg.showModal();
 }
-// 수정 창 위쪽 도착·확인(2027-01-01 사용자: 체크 대신 다른 곳을 눌러 창이 열려도 바로 되게): 누르면 바로 저장, 적던 글자는 그대로
+// 수정 창 위쪽 도착(2027-01-01 사용자: 체크 대신 다른 곳을 눌러 창이 열려도 바로 되게. '확인'은 뺌 — 저장하면 네이버 확인도 같이 됨): 누르면 바로 저장, 적던 글자는 그대로
 function formState(){ if(draft.isNew||!draft.origDate) return ''; const day=draft.origDate<=todayStr();
   const dn=depNeed(draft)&&!isCxlAny(draft), db=depBack(draft);
-  return day||draft.auto||dn||db||draft.fromT?`<div class="fst">${day?`<button type="button" class="btn parr${draft.done?' on':''}" data-farr="1" aria-pressed="${!!draft.done}">${draft.done?'✓ 도착':'도착'}</button>`:''}${draft.auto?`<button type="button" class="btn autook" data-fauto="1" title="네이버 ${autoL(draft)} 예약이에요. 내용을 봤으면 누르세요">확인</button>`:''}${dn?'<button type="button" class="btn depok" data-fdep="ok">입금확인</button>':''}${db?'<button type="button" class="btn depback" data-fdep="back">반환완료</button>':''}${draft.fromT?`<span class="spacer"></span><button type="button" class="btn" data-d="add" data-add-t="${esc(draft.fromT)}">＋ 이 자리에 예약 추가</button>`:''}</div>`:''; }
+  return day||dn||db||draft.fromT?`<div class="fst">${day?`<button type="button" class="btn parr${draft.done?' on':''}" data-farr="1" aria-pressed="${!!draft.done}">${draft.done?'✓ 도착':'도착'}</button>`:''}${dn?'<button type="button" class="btn depok" data-fdep="ok">입금확인</button>':''}${db?'<button type="button" class="btn depback" data-fdep="back">반환완료</button>':''}${draft.fromT?`<span class="spacer"></span><button type="button" class="btn" data-d="add" data-add-t="${esc(draft.fromT)}">＋ 이 자리에 예약 추가</button>`:''}</div>`:''; }
 function drawForm(){
   const busy=busyTables(draft.date,draft.time,draft.id);
   const clash=(draft.tables||[]).filter(t=>busy[t]).map(t=>`${tLabel(t)}(${busy[t].name} ${busy[t].time})`);
@@ -1495,8 +1495,8 @@ dlg.addEventListener('click',e=>{
   if(d.fdep){ const od=draft.origDate, it=editableItem(od,draft.id), ta=document.getElementById('fReq'); if(!it) return; const f=d.fdep==='ok'?depDone:s=>String(s||'').replace(/\(\s*입완\s*\)/,'(입완)(반완)');
     it.req=f(it.req); if(d.fdep==='back'){ delete it.sms; delete it.sms2; } saveItem(od,it); if(ta) ta.value=f(ta.value); draft.req=it.req; formBase.fReq=it.req; toast(d.fdep==='ok'?`${it.name} 입금 확인 · ${it.req}`:`${it.name} 예약금 반환 완료`);
     const s=dlgBody.querySelector('.fst'); if(s) s.outerHTML=formState(); return; }
-  if(d.farr||d.fauto){ const od=draft.origDate; if(d.farr){ arrSet(draft.id,!draft.done,od); draft.done=!draft.done; if(draft.done&&!Object.entries(formFields()).some(([k,v])=>formBase[k]!==v)){ dlg.close(); return; } }   /* 고치던 게 없으면 도착 누르고 바로 닫힘 */
-    else { autoOk(draft.id,od); delete draft.auto; } const s=dlgBody.querySelector('.fst'); if(s) s.outerHTML=formState(); return; }
+  if(d.farr){ const od=draft.origDate; arrSet(draft.id,!draft.done,od); draft.done=!draft.done; if(draft.done&&!Object.entries(formFields()).some(([k,v])=>formBase[k]!==v)){ dlg.close(); return; }   /* 고치던 게 없으면 도착 누르고 바로 닫힘 */
+    const s=dlgBody.querySelector('.fst'); if(s) s.outerHTML=formState(); return; }
   if(d.pauto){ autoOk(d.pauto); pickDialog(d.pt); return; }
   if(d.parr){ arrSet(d.parr); pickDialog(d.pt); return; }
   if(d.mvpick){ dlg.close(); mvStart(d.mvt,d.mvpick); return; }
@@ -1535,7 +1535,7 @@ dlg.addEventListener('click',e=>{
     if(draft.isNew){ const same=sameNameRes(draft.date,it); if(same){ keepForm(); const dd=draft.date; dupAsk(dd,it,same,()=>{ formDrafts.delete(formKey); if(dd!==ui.date){ ui.date=dd; loadDate(); } }); return; } }
     formDrafts.delete(formKey); saveItem(draft.date,it,move); dlg.close();
     if(draft.date!==ui.date){ ui.date=draft.date; loadDate(); }
-    toast(draft.isNew?'예약을 추가했어요':'저장했어요'); }
+    toast(draft.isNew?'예약을 추가했어요':draft.auto?'저장하고 확인 표시도 했어요':'저장했어요'); }
 });
 dlg.addEventListener('input',e=>{
   if(e.target.id==='fTime'||e.target.id==='fTables'){ syncBoardFromInput(document.getElementById('fTime')?.value, document.getElementById('fTables')?.value); }

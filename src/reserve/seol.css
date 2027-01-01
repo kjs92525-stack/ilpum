@@ -57,3 +57,19 @@ html.seol .cell.empty{border-color:#DCCFB8}
 @media screen and (min-width:701px){
 html.seol body>header>.bar{padding:9px 14px 8px 10px}html.seol .seol-ram{position:relative;z-index:2;margin-bottom:-7px}
 }
+/* 통합관리 왼쪽 메뉴(html.seol-nav): 기와지붕+처마, 나무 기둥과 밝은 벽, 고른 메뉴는 현판. 본문 화면은 안 건드림 */
+.seol-eave,.seol-navart,.seol-pouch{display:none}
+html.seol-nav #nav{--nav-ink:#3A2A20;--nav-sub:#6B5646;--nav-h:#E0D3BA;background:linear-gradient(90deg,#6B4630 0 5px,#0000 5px calc(100% - 5px),#57371F calc(100% - 5px)),#F1E9D9;padding-left:16px;padding-right:16px}
+html.seol-nav #nav .brand{margin:-18px -16px 0;padding:20px 18px 14px;border-top:5px solid #55626B;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44.4' height='300'%3E%3Crect width='44.4' height='300' fill='%2337424A'/%3E%3Crect x='14' width='16.3' height='300' fill='%233C4850'/%3E%3Crect x='17.7' width='5.2' height='300' fill='%2343505A'/%3E%3C/svg%3E") 50% 0/44.4px 300px}
+html.seol-nav #nav .brand small{color:#EAD8B1}html.seol-nav #nav .mk{background:#A8433F;color:#FFF3D6;box-shadow:inset 0 0 0 2px #A8433F,inset 0 0 0 3px #EAD8B1}
+html.seol-nav #nav .seol-eave{display:block;flex:none;height:44px;margin:0 -16px 8px;pointer-events:none}html.seol-nav .seol-eave svg{display:block;width:100%;height:44px;overflow:visible;filter:drop-shadow(0 4px 4px #4a321d44)}
+html.seol-nav #nav .mi[aria-current=page]{background:#3A2A20;color:#F6E9CB;border-radius:6px;box-shadow:inset 0 0 0 2px #3A2A20,inset 0 0 0 3px #A98358}
+html.seol-nav #nav .si{opacity:1}html.seol-nav #nav .si[aria-current=page]{background:#DCCCAE;color:#3A2A20;box-shadow:inset 3px 0 0 #A8433F}
+html.seol-nav #nav .subm{border-left-color:#B99D7C}html.seol-nav #nav .bdg{background:#B3382F;color:#fff}
+html.seol-nav #nav .nfoot{border-top:2px solid #B08D68;margin-top:0}html.seol-nav #nav .nfoot b{color:#3A2A20}html.seol-nav #nav .ver{background:#DCCCAE;color:#3A2A20}
+html.seol-nav #nav .hidebtn{border-color:#B08D68}html.seol-nav #nav :focus-visible{outline-color:#A8433F}
+html.seol-nav #nav .grow{min-height:0;container-type:size;display:flex;align-items:flex-end}
+html.seol-nav #nav .seol-navart{display:block;width:100%;padding:0 4px 10px}html.seol-nav .seol-navart svg{display:block;width:100%;height:auto}.seol-navart p{margin:6px 0 0;text-align:center;font-size:13.5px;font-weight:700;color:#8A3A3A}
+@container (max-height:175px){html.seol-nav .seol-navart svg{display:none}}
+@container (max-height:44px){html.seol-nav #nav .seol-navart{display:none}}
+html.seol-nav #nav .nfoot{position:relative}html.seol-nav #nav .seol-pouch{display:block;position:absolute;right:4px;top:5px;width:42px;height:55px;pointer-events:none}.seol-pouch svg{display:block;width:100%;height:100%}
