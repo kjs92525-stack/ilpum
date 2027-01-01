@@ -4,12 +4,16 @@
 <meta name="claude:search" content="식당 예약판 시험 화면. 한 줄로 예약을 적으면 앉을 수 있는 자리가 켜지고, 자리 배치도와 올 손님 명단에서 도착·나감·자리 옮기기를 한 번에 누른다. 연보라 바탕에 둥근 흰 카드와 은은한 상태 색을 쓴 태블릿용 좌석표. 예시 이름만 들어 있다.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <style>
+@font-face{font-family:NSR;font-weight:400;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundR.woff2) format('woff2')}
+@font-face{font-family:NSR;font-weight:500 700;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundB.woff2) format('woff2')}
+@font-face{font-family:NSR;font-weight:800;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundEB.woff2) format('woff2')}
 /* 시험판(2027-01-02) — 지금 쓰는 예약 프로그램과 연결 없음. 서버 안 씀, 예시 이름만 */
 :root{color-scheme:light;--ink:#2b2544;--sub:#6b6584;--line:#e5e1f3;--floor:#f3f1fb;--paper:#fff;--seat:#0f6b4c;--seat2:#d9f4e8;--fire:#c4234c;--fire2:#ffe7ec;--soon:#ffcf7d;--soon2:#fff4de;--pick:#6246ea;--pick2:#ece8ff;--sh:0 1px 2px rgba(70,50,150,.06),0 6px 18px rgba(70,50,150,.08)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--floor);color:var(--ink);font:16px/1.4 'Pretendard Variable',Pretendard,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;overflow:hidden;word-break:keep-all}
+body{margin:0;background:var(--floor);color:var(--ink);font:16px/1.4 var(--f);--f:NSR,'Pretendard Variable',Pretendard,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;overflow:hidden;word-break:keep-all}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--line);background:var(--paper);border-radius:10px;min-height:44px;padding:0 14px;font-weight:600;touch-action:manipulation}
 button:focus-visible,input:focus-visible{outline:3px solid var(--pick);outline-offset:1px}
@@ -154,6 +158,8 @@ main,body[data-p=open] main{padding:10px 18px 14px;gap:16px}
 #card{border-radius:22px;padding:20px;box-shadow:0 18px 60px rgba(60,40,140,.28)}#card .x{box-shadow:none}#card .big{border-radius:16px}
 #toast{border-radius:999px;padding-left:20px;box-shadow:0 10px 30px rgba(43,37,68,.3)}#toast button{border-radius:999px;box-shadow:none}
 .know{border-radius:14px}
+body[data-font=jua]{--f:Jua,NSR,sans-serif;font-synthesis:none}body[data-font=old]{--f:'Pretendard Variable',Pretendard,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+.t b{font-weight:800}.fonts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 18px}.fonts button{padding:0 2px;box-shadow:none;border-color:var(--line)}.fonts [aria-pressed=true]{background:var(--pick);color:#fff}
 @media(max-width:960px){
  header{flex-wrap:wrap}header .day{flex:1}#line{order:5;flex:1 0 100%}
  main,body[data-p=open] main{display:block;padding:10px 12px}#flow{margin:0 12px}#left,#right{height:100%}body[data-p=open] #right{display:none}
@@ -311,8 +317,8 @@ const day2=n=>{UI.date=add(UI.date,n);UI.T=null;UI.f='';UI.M=null;if(UI.E)calc()
 /* 누르기 */
 document.addEventListener('click',e=>{const b=e.target.closest('button,[data-r]'),c=$('#card');if(!b){if(!c.contains(e.target)&&c.classList.contains('on')){close();draw()}return}const d=b.dataset,i=b.id,E=UI.E;
  if(i==='prev')return day2(-1);if(i==='next')return day2(1);if(i==='undo'||i==='tundo'){$('#toast').classList.remove('on');return undo()}
- if(i==='more'){c.className='on';c.innerHTML=`<button class="x" id="cx" aria-label="닫기">×</button><h2>그대로 옮겨 올 기능</h2><ul id="menu"><li>인쇄, 엑셀, 시트 가져오기</li><li>전체 검색, 휴지통, 중복 정리</li><li>네이버 예약 자동 입력</li><li>전화 오면 창 띄우기</li><li>예약금·미도착 문자</li><li>배치 수정, 가맹점별 배치</li><li>손님용 현황판, 웨이팅 바</li></ul><p style="font-size:14px;color:var(--sub);margin-top:8px">시험판에는 아직 없고, 쓰기로 하시면 붙일 것들이에요.</p>`;c.style.left=Math.max(8,innerWidth-346)+'px';c.style.top='66px';return}
- if(i==='cx'){close();return draw()}if(d.z){const r=get(+d.z);return card(r,{dataset:{t:r.t[0]}})}if(d.p){UI.P=UI.P===d.p?null:d.p;UI.f='';return draw()}if(i==='px'){UI.P=null;$('#line').value='';return draw()}if(i==='asnew')return start(read($('#line').value));if(d.o&&E){E.t=d.o.split(',');E.hand=1;UI.floor=floorOf(E.t[0]).k;form();return board()}
+ if(i==='more'){c.className='on';c.innerHTML=`<button class="x" id="cx" aria-label="닫기">×</button><h2>글씨체</h2><div class="fonts">${[["","둥근"],["jua","통통한"],["old","원래"]].map(f=>`<button data-font="${f[0]}" aria-pressed="${(document.body.dataset.font||"")===f[0]}">${f[1]}</button>`).join("")}</div><h2 style="font-size:18px">그대로 옮겨 올 기능</h2><ul id="menu"><li>인쇄, 엑셀, 시트 가져오기</li><li>전체 검색, 휴지통, 중복 정리</li><li>네이버 예약 자동 입력</li><li>전화 오면 창 띄우기</li><li>예약금·미도착 문자</li><li>배치 수정, 가맹점별 배치</li><li>손님용 현황판, 웨이팅 바</li></ul><p style="font-size:14px;color:var(--sub);margin-top:8px">시험판에는 아직 없고, 쓰기로 하시면 붙일 것들이에요.</p>`;c.style.left=Math.max(8,innerWidth-346)+'px';c.style.top='66px';return}
+ if(d.font!=null){document.body.dataset.font=d.font;try{localStorage.setItem('nx-font',d.font)}catch(_){}b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));return}if(i==='cx'){close();return draw()}if(d.z){const r=get(+d.z);return card(r,{dataset:{t:r.t[0]}})}if(d.p){UI.P=UI.P===d.p?null:d.p;UI.f='';return draw()}if(i==='px'){UI.P=null;$('#line').value='';return draw()}if(i==='asnew')return start(read($('#line').value));if(d.o&&E){E.t=d.o.split(',');E.hand=1;UI.floor=floorOf(E.t[0]).k;form();return board()}
  if(d.tm){const m=+d.tm;if(E){E.at=m;return sync()}UI.T=UI.T===m?null:m;close();draw();if(!$('#list'))return;const h=[...document.querySelectorAll('.hh')].find(x=>x.textContent.slice(0,5)>=hm(m));if(h)$('#list').scrollTop=h.offsetTop-$('#list').offsetTop;return}
  if(i==='tnow'){UI.T=null;return draw()}if(d.tab){UI.tab=d.tab;UI.f='';close();draw();$('#list').scrollTop=0;return}if(d.f){const on=UI.P==='care'&&UI.f===d.f;UI.f=on?'':d.f;UI.P=on?null:'care';close();return draw()}if(d.fl){UI.floor=+d.fl;close();return draw()}
  if(i==='mstop'){UI.M=null;return draw()}if(i==='fx'){UI.E=null;$('#line').value='';return draw()}if(i==='fs')return commit();if(i==='fw')return commit(1);
@@ -331,6 +337,7 @@ $('#line').addEventListener('input',e=>{const v=e.target.value;if(!v.trim()){if(
 document.addEventListener('input',e=>{const E=UI.E;if(!E)return;const k={fn:'name',ft:'tel',fm:'memo'}[e.target.id];if(k){E[k]=e.target.value;if(k==='memo')sync();else form()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&UI.E&&/^(line|fn|ft|fm)$/.test(e.target.id)&&!e.isComposing){e.preventDefault();commit()}if(e.key==='Escape'){if(UI.M)UI.M=null;else if(UI.E){UI.E=null;$('#line').value=''}else if(UI.P){UI.P=null;$('#line').value=''}close();draw()}if(e.key==='/'&&!/INPUT/.test(e.target.tagName)){e.preventDefault();$('#line').focus()}});
 S.wait=[{id:seq++,name:'여울',pp:4,from:1068,memo:''},{id:seq++,name:'단비',pp:2,from:1079,memo:'유모차'},{id:seq++,name:'초롱',pp:6,from:1086,memo:''}];
+try{document.body.dataset.font=localStorage.getItem('nx-font')||''}catch(_){}
 L();draw();
 setInterval(()=>{if(!UI.E&&!UI.M&&UI.P!=='find'&&!$('#card').classList.contains('on'))draw()},30000);addEventListener('resize',()=>{if(!UI.E)draw();else{flow();board()}});
 window.__T={S:()=>S,UI,read,clash,L};
