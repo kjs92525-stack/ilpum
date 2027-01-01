@@ -269,6 +269,9 @@ body.resizing iframe{pointer-events:none}
 :is(.cols,.barrow) .cell:not(.st-dup) .depb{position:static;align-self:center;margin-top:2px;border-radius:4px;padding:0 6px}
 .fpos .cell .ckb{width:clamp(14px,1.1em,19px);height:clamp(14px,1.1em,19px)}.fpos .cell .ckb.on{width:auto;height:auto;font-size:clamp(9px,.65em,12px)}
 .fpos.round .cell .ckb{top:auto;bottom:5%;right:50%;transform:translateX(50%)}.fpos.round .cell .ckb~.pctb{bottom:auto;top:5%}
+/* 누르는 동안 칸 아래에 얇은 줄이 차오름(짧게 누를 땐 안 보임) */
+.cell.mv-hold::before{content:"";position:absolute;left:0;bottom:0;height:4px;width:100%;background:var(--accent);border-radius:0 0 8px 8px;transform:scaleX(0);transform-origin:left;animation:mvfill var(--mvms,1700ms) linear .3s forwards}
+@keyframes mvfill{to{transform:scaleX(1)}}
 body.mving,body.mving .cell{cursor:grabbing}
 body.mving .cell[data-cell]{opacity:.55}
 body.mving .cell.mv-ok{opacity:1;outline:1.5px dashed var(--use);outline-offset:-2px}
@@ -1576,12 +1579,14 @@ function noticeFind(r,src){
   return out.sort((a,b)=>a.d.localeCompare(b.d)||(toMin(a.x.time)||0)-(toMin(b.x.time)||0));
 }
 function noticeLbl(c){ return `${mdLbl(c.d)} ${c.x.time} ${c.x.name} ${c.x.pp||''}명${(c.x.tables||[]).length?' · '+tablesText(c.x.tables).join(','):''}`; }
-function noticeCancel(c){
+// 아직 안 열어 본 날짜면 원래 예약을 먼저 넣어 둠 — 안 그러면 '되돌리기'가 예약을 지워 버림(2027-01-01)
+function noticeSeed(c){ const a=dayDoc(c.d).items; if(!a.some(x=>x.id===c.x.id)) a.push({...c.x}); }
+function noticeCancel(c){ noticeSeed(c);
   const it=editableItem(c.d,c.x.id)||{...c.x};
   it.tnote=((it.tnote||'').replace(/(네이버)?취소/g,'').trim()+' 네이버취소').trim(); it.auto='cxl'; saveItem(c.d,it);
   noticeUndo={label:'취소',group:resHistory.at(-1)}; return `<b>취소 처리했어요:</b> ${esc(noticeLbl(c))}`;
 }
-function noticeChange(c,r){
+function noticeChange(c,r){ noticeSeed(c);
   const it=editableItem(c.d,c.x.id)||{...c.x};
   const nd=r.date||c.d, nt=r.time||it.time; const nx=Object.assign({},it,{time:nt,auto:'chg'}); if(r.pp) nx.pp=r.pp; if(r.req) nx.req=r.req; if(r.phone) nx.phone=r.phone;
   const busy=busyTables(nd,nt,it.id); const lost=(it.tables||[]).filter(t=>busy[t]);
@@ -1709,8 +1714,9 @@ function arrSet(id,v,d=ui.date){ const it=editableItem(d,id); if(!it) return; it
   toast(`${it.time} ${it.name} · ${it.done?'도착 처리':'도착 해제'}`,'되돌리기',()=>undoReservation(action)); }
 
 /* ---------- 꾹 눌러 자리 이동(2027-01-01 사용자) ----------
-   예약 칸을 0.45초 누르면 시작 → 그대로 끌어다 놓거나, 손을 뗀 뒤 옮길 자리를 누름. 층 단추 위로 끌면 층이 바뀜.
+   예약 칸을 2초(mvMs) 누르면 시작 → 그대로 끌어다 놓거나, 손을 뗀 뒤 옮길 자리를 누름. 층 단추 위로 끌면 층이 바뀜.
    그 칸 번호만 바꾸고(여러 자리 예약의 다른 자리는 그대로), 2시간 안에 다른 예약이 있으면 자리 바꾸기·그냥 옮기기를 물어봄. Esc·취소로 그만둠 */
+let mvMs=2000;   // 꾹 누르는 시간(2027-01-01 사용자: 실수 안 하게 2초)
 let MV=null, mvHold=null, mvEat=0, mvAsk=null, mvFl=null;
 const mvCell=(x,y)=>{ for(const el of document.elementsFromPoint(x,y)){ if(el.closest('#mvBar')) return null; const c=el.closest('#boardPanel .cell[data-cell]'); if(c) return c; } return null; }   /* 아래 알림 상자에 가려도 그 밑 칸을 찾음 */;
 function mvBusy(it,t){ const m=toMin(it.time); return active(ui.date).filter(x=>x.id!==it.id&&(x.tables||[]).map(String).includes(t)&&m!=null&&toMin(x.time)!=null&&Math.abs(toMin(x.time)-m)<WIN&&!leftBefore(x,it)); }
@@ -1741,10 +1747,10 @@ function mvDo(d,id,from,to,other){ const it=editableItem(d,id); if(!it||it.delet
   const g=saveItem(d,sw(it,from,to)); if(o) saveItem(d,sw(o,to,from),g);
   document.querySelectorAll(`.cell[data-cell="${to}"]`).forEach(c=>c.classList.add('flash'));
   toast(o?`${it.name} ${tLabel(to)} · ${o.name} ${tLabel(from)} — 자리를 바꿨어요`:`${it.name} ${tLabel(from)} → ${tLabel(to)} 옮겼어요`,'되돌리기',()=>undoReservation(g)); }
-(()=>{ const bp=document.getElementById('boardPanel'), drop=()=>{ if(mvHold){ clearTimeout(mvHold.tm); mvHold=null; } };
-  bp.addEventListener('pointerdown',e=>{ drop(); if(layoutEdit||MV||e.button||!e.isPrimary||e.target.closest('button')) return; const c=e.target.closest('.cell[data-pick]:not(.empty)'); if(!c) return;
-    const h=mvHold={x:e.clientX,y:e.clientY,touch:e.pointerType!=='mouse'}; h.tm=setTimeout(()=>{ mvHold=null; mvEat=Infinity; mvStart(c.dataset.cell,null,h.x,h.y); },450); });
-  document.addEventListener('pointermove',e=>{ if(mvHold&&Math.hypot(e.clientX-mvHold.x,e.clientY-mvHold.y)>8) drop(); if(!MV||!MV.drag) return;
+(()=>{ const bp=document.getElementById('boardPanel'), drop=()=>{ if(mvHold){ clearTimeout(mvHold.tm); mvHold=null; } document.querySelectorAll('.mv-hold').forEach(c=>c.classList.remove('mv-hold')); };
+  bp.addEventListener('pointerdown',e=>{ drop(); if(layoutEdit||MV||e.button||!e.isPrimary) return; const c=e.target.closest('.cell[data-pick]:not(.empty)'); if(!c) return;
+    const h=mvHold={x:e.clientX,y:e.clientY,touch:e.pointerType!=='mouse'}; c.style.setProperty('--mvms',(mvMs-300)+'ms'); c.classList.add('mv-hold'); h.tm=setTimeout(()=>{ drop(); mvEat=Infinity; mvStart(c.dataset.cell,null,h.x,h.y); },mvMs); });
+  document.addEventListener('pointermove',e=>{ if(mvHold&&Math.hypot(e.clientX-mvHold.x,e.clientY-mvHold.y)>12) drop(); if(!MV||!MV.drag) return;
     MV.cx=e.clientX; MV.cy=e.clientY; if(Math.hypot(e.clientX-MV.x,e.clientY-MV.y)>12) MV.far=true; const g=document.getElementById('mvGhost'); if(g){ g.style.left=e.clientX+'px'; g.style.top=e.clientY+'px'; }
     const c=mvCell(e.clientX,e.clientY); document.querySelectorAll('.mv-over').forEach(z=>z!==c&&z.classList.remove('mv-over')); if(c&&c.dataset.cell!==MV.t) c.classList.add('mv-over');
     const f=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-floor]'), k=f&&f.dataset.floor!==ui.floor?f.dataset.floor:null;
