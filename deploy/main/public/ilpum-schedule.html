@@ -1115,7 +1115,7 @@ function rtStart(sid){
   ws.onmessage=e=>{
     let m; try{ m=JSON.parse(e.data); }catch(x){ return; }
     if(m.event==='phx_reply'&&m.topic===topic){ rtSet(m.payload&&m.payload.status==='ok'); if(rtOk){ rtWait=1000; pollSoon(100); } return; }     // 연결되면 한 번 맞춰 봄
-    if(m.event==='postgres_changes'){ pollSoon(400); return; }
+    if(m.event==='postgres_changes'){ const q=m.payload&&m.payload.data&&m.payload.data.record; if(q&&q.kind==='cfg'&&q.id!=='store'&&q.id!=='positions') return; pollSoon(400); return; }      // 포스 자리·배터리 같은 설정은 근무표와 상관없으니 안 받음(전송량)
     if(m.event==='phx_error'||m.event==='phx_close'||(m.event==='system'&&m.payload&&m.payload.status==='error')) rtSet(false); };
   ws.onclose=()=>{ rtSet(false); if(rtWs===ws){ rtWs=null; clearInterval(rtBeat); clearInterval(rtTokT); rtTimer=setTimeout(()=>rtStart(rtSid),rtWait); rtWait=Math.min(rtWait*2,300000); } };
   ws.onerror=()=>{ try{ ws.close(); }catch(e){} };

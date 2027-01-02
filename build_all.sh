@@ -52,6 +52,11 @@ cp src/deposit/deposit.webmanifest src/deposit/deposit-192.png src/deposit/depos
 cp src/voice/voice.webmanifest src/voice/voice-192.png src/voice/voice-512.png dist/   # 가게 비서(말로 예약) 앱 설치용
 cp src/noshow/noshow.webmanifest src/noshow/noshow-192.png src/noshow/noshow-512.png dist/   # 미도착 손님 앱 설치용
 cp src/postest/ilpum-postest.exe dist/   # 포스 화면 읽기 시험(만들기: sh tools/build_postest_exe.sh)
+cp src/poslink/ilpum-pos.exe dist/   # 포스 연결 프로그램(만들기: sh tools/build_poslink_exe.sh)
+python3 - <<'P'
+import json
+k=json.load(open('keys.json')); s=open('src/poslink/pos-layout.json',encoding='utf-8').read().replace('/*NEWKEY*/',k['new']); json.loads(s); open('dist/pos-layout.json','w',encoding='utf-8').write(s)      # 포스 자리 좌표·서버 주소(프로그램이 받아 감)
+P
 cp src/waitbar/ilpum-waitbar.exe dist/   # 웨이팅 줄 윈도우 프로그램(만들기: sh tools/build_waitbar_exe.sh)
 cp src/waitbar/waitbar.webmanifest src/waitbar/waitbar-192.png src/waitbar/waitbar-512.png dist/   # 웨이팅 줄 앱 설치용(제목 줄 숨기기)   # 예약금 앱 설치용(이 페이지만 담당 — 사이트 전체로 설치되면 전화예약이 따로 안 깔림)
 python3 tools/gen_notify_parse.py
@@ -66,7 +71,7 @@ mv dist/ilpum-migrate.html dist-tools/
 # 상권분석은 따로 배포: 저장소에도 올려 두어 GitHub 에서 바로 받을 수 있게 (이름 index.html)
 mkdir -p deploy/sangkwon out/sangkwon-upload && mkdir -p deploy/sangkwon/public && cp dist/sangkwon.html deploy/sangkwon/public/index.html && cp dist/sangkwon.html out/sangkwon-upload/index.html
 # 통합관리 테스트·자동 배포용 완성본 (공개 anon 키가 들어감 — service_role 키는 절대 아님). 상권분석은 따로 배포하므로 뺌
-rm -rf deploy/main/public && mkdir -p deploy/main/public && for f in dist/*.html dist/winter.css dist/winter.js dist/seol.css dist/seol.js dist/callin.webmanifest dist/callin-sw.js dist/callin-192.png dist/callin-512.png dist/deposit.webmanifest dist/deposit-192.png dist/deposit-512.png dist/noshow.webmanifest dist/noshow-192.png dist/noshow-512.png dist/voice.webmanifest dist/voice-192.png dist/voice-512.png dist/waitbar.webmanifest dist/waitbar-192.png dist/waitbar-512.png dist/ilpum-waitbar.exe dist/ilpum-postest.exe; do [ "$(basename $f)" = "sangkwon.html" ] || cp "$f" deploy/main/public/; done
+rm -rf deploy/main/public && mkdir -p deploy/main/public && for f in dist/*.html dist/winter.css dist/winter.js dist/seol.css dist/seol.js dist/callin.webmanifest dist/callin-sw.js dist/callin-192.png dist/callin-512.png dist/deposit.webmanifest dist/deposit-192.png dist/deposit-512.png dist/noshow.webmanifest dist/noshow-192.png dist/noshow-512.png dist/voice.webmanifest dist/voice-192.png dist/voice-512.png dist/waitbar.webmanifest dist/waitbar-192.png dist/waitbar-512.png dist/ilpum-waitbar.exe dist/ilpum-postest.exe dist/ilpum-pos.exe dist/pos-layout.json; do [ "$(basename $f)" = "sangkwon.html" ] || cp "$f" deploy/main/public/; done
 rm -f out/ilpum-deploy.zip
 (cd deploy/main/public && zip -q ../../../out/ilpum-deploy.zip *.html winter.css winter.js seol.css seol.js callin.webmanifest callin-sw.js callin-*.png deposit.webmanifest deposit-*.png noshow.webmanifest noshow-*.png voice.webmanifest voice-*.png waitbar.webmanifest waitbar-*.png)   # 통합관리 화면들만 (상권분석 제외)
 echo "완료: dist/ 의 파일(또는 out/ilpum-deploy.zip)을 배포하세요. dist-tools/ 는 올리지 마세요"

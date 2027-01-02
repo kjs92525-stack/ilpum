@@ -106,3 +106,12 @@ html.rv #boardPanel .cell .ckb.on{width:20px;height:18px;overflow:hidden;white-s
 @media screen and (min-width:760px) and (max-width:1400px) and (max-height:700px){
 html.rv #boardPanel :is(.cols,.barrow) .cell:not(.empty):not(.st-dup){padding-top:3px;line-height:1.1}html.rv #boardPanel :is(.cols,.barrow) .cell .cn{font-size:14.5px;line-height:1.1}html.rv #boardPanel :is(.cols,.barrow) .cell .ci{font-size:12px;line-height:1.1}html.rv #boardPanel .cell :is(.memo,.depb,.ckok,.tightb){line-height:1.1;font-size:10px}html.rv #boardPanel .cell.st-dup{padding-top:15px}html.rv #boardPanel .cell.st-dup .dn{line-height:1.1}
 }
+/* 상단바 조금 키움(2027-01-02 사용자 "기존버전 상단바가 너무 줄었다 조금만 키워줘") — 단추 29→36px */
+@media screen and (min-width:760px) and (max-width:1199px),screen and (min-width:1200px) and (max-width:1400px) and (max-height:760px){
+html.rv body>header>.bar{padding:6px 8px 5px;gap:5px}html.rv .bar .btn,html.rv .battg{min-height:36px;font-size:14.5px;padding:3px 9px}html.rv .bar .wlbtn{padding:3px 11px}html.rv .datelabel{font-size:18px;min-width:122px}html.rv .bar .gsearch input{min-height:36px;font-size:14.5px}html.rv #storeSel{font-size:14px!important;min-height:34px}
+html.seol.rv .seol-ram{width:70px;height:47px;margin:1px -3px -6px 4px}
+html.rv .ftabs button{padding:5px 14px;font-size:15.5px}html.rv .legend{font-size:12px}
+}
+@media screen and (min-width:760px) and (max-width:1060px){html.rv .bar .btn,html.rv .battg{padding-inline:7px;font-size:14px}html.rv .datelabel{font-size:17px;min-width:112px}}
+@media screen and (min-width:760px) and (max-width:900px){html.rv .battg .blbl{font-size:12px}html.rv .bar .btn,html.rv .battg{padding-inline:5px;font-size:13px}}
+@media screen and (min-width:760px) and (max-width:1199px) and (max-height:600px){html.rv body>header>.bar{padding:4px 8px 3px}html.rv .ftabs button{padding:2px 12px}}

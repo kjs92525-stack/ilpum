@@ -646,7 +646,7 @@ html.th-navy:where(:not(.winter,.seol)) .grp{border-left-color:#3f4675}
     <button class="btn" id="dedupeBtn" title="저장된 모든 날짜에서 같은 예약이 중복돼 있으면 정리해요">중복 정리</button>
     <button class="btn" id="resRedo" disabled title="Ctrl+Y / Ctrl+Shift+Z">↷ 다시 실행</button>
     <button class="btn" id="trashBtn" title="지운 예약을 다시 볼 수 있어요">휴지통</button>
-    <small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 0102-1007</small>
+    <small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 0102-1408</small>
     </div>
   </div>
 
@@ -2352,8 +2352,8 @@ function rtConnect(){
     clearInterval(rtTok); rtTok=setInterval(async()=>{ const t=await freshToken(false); if(t) send('access_token',{access_token:t}); },40*60*1000); };
   ws.onmessage=e=>{
     let m; try{ m=JSON.parse(e.data); }catch(x){ return; }
-    if(m.event==='phx_reply'&&m.topic===topic){ rtSet(m.payload&&m.payload.status==='ok'); if(rtOk){ rtWait=1000; pullDay(ui.date); battPull(); waitPull(); wlPull(); } return; }     // 연결되면 한 번 맞춰 봄
-    if(m.event==='postgres_changes'){ const dd=m.payload&&m.payload.data; const rec=dd&&(dd.record||dd.old_record); if(dd&&dd.table==='sch_items'){ if(rec&&rec.kind==='cfg'&&rec.id==='battery'&&dd.record&&dd.record.data) battApply(dd.record.data.at,dd.record.data.hist); if(rec&&rec.kind==='cfg'&&rec.id==='naver_wait'&&dd.record) waitApply(dd.record.data); if(rec&&rec.kind==='cfg'&&rec.id==='naver_wait_ok'&&dd.record) waitOkApply(dd.record.data); if(rec&&rec.kind==='cfg'&&rec.id==='waitlist'&&dd.record) wlApply(dd.record.data); return; } const d=rec&&rec.id; if(d&&(d===ui.date||days[d])) pullDay(d); return; }
+    if(m.event==='phx_reply'&&m.topic===topic){ rtSet(m.payload&&m.payload.status==='ok'); if(rtOk){ rtWait=1000; pullDay(ui.date); battPull(); waitPull(); wlPull(); if(window.cfgPull) cfgPull(); } return; }     // 연결되면 한 번 맞춰 봄
+    if(m.event==='postgres_changes'){ const dd=m.payload&&m.payload.data; const rec=dd&&(dd.record||dd.old_record); if(dd&&dd.table==='sch_items'){ if(rec&&rec.kind==='cfg'&&rec.id==='battery'&&dd.record&&dd.record.data) battApply(dd.record.data.at,dd.record.data.hist); if(rec&&rec.kind==='cfg'&&rec.id==='naver_wait'&&dd.record) waitApply(dd.record.data); if(rec&&rec.kind==='cfg'&&rec.id==='naver_wait_ok'&&dd.record) waitOkApply(dd.record.data); if(rec&&rec.kind==='cfg'&&rec.id==='waitlist'&&dd.record) wlApply(dd.record.data); if(window.cfgHook&&rec&&rec.kind==='cfg'&&dd.record) cfgHook(rec.id,dd.record.data); return; } const d=rec&&rec.id; if(d&&(d===ui.date||days[d])) pullDay(d); return; }
     if(m.event==='phx_error'||m.event==='phx_close'||(m.event==='system'&&m.payload&&m.payload.status==='error')) rtSet(false); };
   ws.onclose=()=>{ rtSet(false); rtWs=null; clearInterval(rtBeat); clearInterval(rtTok); setTimeout(rtConnect,rtWait); rtWait=Math.min(rtWait*2,300000); };
   ws.onerror=()=>{ try{ ws.close(); }catch(e){} };
@@ -2366,10 +2366,10 @@ let lastPollAt=0;
   window.pullNow=async()=>{ if(!REST) return; pullDay(ui.date);
     try{ const r=await fx('/rest/v1/rpc/sch_my_stores',{method:'POST',body:'{}'}); if(!r.ok) return; const ids=(await r.json()).filter(x=>x.role).map(x=>x.id).sort().join(); if(ids!==STORES.map(x=>x.id).sort().join()) location.reload(); }catch(e){} };
   document.getElementById('sync').onclick=()=>{ if(document.getElementById('sync').dataset.kind!=='err') return; pullNextAt=0; Object.keys(needRetry).forEach(d=>{ if(needRetry[d]){ fails[d]=0; pushDay(d); } }); pullDay(ui.date); };
-  wlRender(); if(REST){ pullDay(ui.date); battPull(); waitPull(); wlPull(); lastPollAt=Date.now(); rtSet(false); rtConnect();
+  wlRender(); if(REST){ pullDay(ui.date); battPull(); waitPull(); wlPull(); if(window.cfgPull) cfgPull(); lastPollAt=Date.now(); rtSet(false); rtConnect();
     // 실시간 연결이 되어 있으면 5분마다 안전 확인만 / 안 되면 30초마다 확인 (30분 동안 아무도 안 만졌으면 쉼)
     setInterval(()=>{ const every=rtOk?300000:30000; if(Date.now()-lastPollAt<every-1000||Date.now()<pullNextAt) return; if(!rtOk&&(!onScreen()||Date.now()-lastActive>30*60*1000)) return; lastPollAt=Date.now(); pullDay(ui.date); },15000);
-    document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ lastActive=Date.now(); battPull(); waitPull(); wlPull(); if(Date.now()>=pullNextAt) pullDay(ui.date); } }); }
+    document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ lastActive=Date.now(); battPull(); waitPull(); wlPull(); if(window.cfgPull) cfgPull(); if(Date.now()>=pullNextAt) pullDay(ui.date); } }); }
 })();
 // 오늘 화면이면 1분마다 현황판 기준 시간을 지금으로 따라가기 (슬라이더를 직접 옮기면 멈춤)
 document.getElementById('boardPanel').addEventListener('pointerdown',e=>{ if(e.target.id==='tRange') followNow=false; });
