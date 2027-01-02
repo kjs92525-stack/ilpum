@@ -14,7 +14,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("일품집 웨이팅 줄")]
 [assembly: AssemblyProduct("일품집 웨이팅 줄")]
-[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
 
 namespace IlpumWaitbar
 {
@@ -34,7 +34,7 @@ namespace IlpumWaitbar
             bool first;
             using (var mx = new Mutex(true, "IlpumWaitbar-one", out first))
             {
-                if (!first) return;   // 이미 켜져 있으면 또 안 켬
+                if (!first) { using (var ev = new EventWaitHandle(false, EventResetMode.AutoReset, "IlpumWaitbar-show")) ev.Set(); return; }   // 이미 켜져 있으면 또 안 켜고, 숨겨 둔 줄을 다시 보이게
                 try { SetProcessDPIAware(); } catch { }
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
@@ -73,7 +73,8 @@ namespace IlpumWaitbar
         Panel grip;
         System.Windows.Forms.Timer tick, retry;
         int retryMs;
-        ToolStripMenuItem miTop;
+        ToolStripMenuItem miTop, miShow;
+        NotifyIcon tray;
         bool loginMode, ready, topOn = true;
         double zoom = 1.0;   // 글씨 크기(메뉴에서 크게·작게, 이 PC 에 기억)
         Rectangle barBounds;
@@ -82,12 +83,14 @@ namespace IlpumWaitbar
         float K { get { return DeviceDpi / 96f; } }
         int S(int v) { return (int)Math.Round(v * K); }
 
+        protected override CreateParams CreateParams { get { var p = base.CreateParams; p.ExStyle |= 0x80; p.ExStyle &= ~0x40000; return p; } }   // 도구 창 = 알트탭 목록에서 빠짐
+
         public Bar()
         {
             Text = "일품집 웨이팅";
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.Manual;
-            ShowInTaskbar = true;
+            ShowInTaskbar = false;   // 알트탭·작업 표시줄에 안 뜸(2027-01-02 사용자) → 오른쪽 아래 아이콘으로 여닫기
             BackColor = Color.FromArgb(0xe3, 0xcf, 0x6a);
             Padding = new Padding(0, 0, EDGE, EDGE);
             MinimumSize = new Size(S(260), S(40));
@@ -100,6 +103,10 @@ namespace IlpumWaitbar
             TopMost = topOn;
 
             var menu = new ContextMenuStrip();
+            miShow = new ToolStripMenuItem("숨기기");
+            miShow.Click += (s, e) => ShowHide(!Visible);
+            menu.Items.Add(miShow);
+            menu.Opening += (s, e) => miShow.Text = Visible ? "숨기기" : "보이기";
             miTop = new ToolStripMenuItem("항상 위에 띄우기") { Checked = topOn };
             miTop.Click += (s, e) => ToggleTop();
             menu.Items.Add(miTop);
@@ -141,6 +148,10 @@ namespace IlpumWaitbar
             };
             new ToolTip().SetToolTip(grip, "끌어서 옮기기 · 두 번 누르기: 항상 위 켜고 끄기 · 오른쪽 클릭: 메뉴");
 
+            tray = new NotifyIcon { Icon = Icon ?? SystemIcons.Application, Text = "일품집 웨이팅 줄 (누르면 보이기/숨기기)", ContextMenuStrip = menu, Visible = true };
+            tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) ShowHide(!Visible || (!topOn && !loginMode)); };   // 항상 위를 껐으면 뒤에 가려져 있을 수 있어 앞으로 꺼냄
+            FormClosed += (s, e) => { tray.Visible = false; tray.Dispose(); };
+
             web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(0xff, 0xf8, 0xc9) };
             Controls.Add(web);
             Controls.Add(grip);
@@ -148,7 +159,8 @@ namespace IlpumWaitbar
             tick = new System.Windows.Forms.Timer { Interval = 1500 };
             tick.Tick += async (s, e) =>
             {
-                if (topOn && !loginMode && WindowState == FormWindowState.Normal)
+                if (again.WaitOne(0)) ShowHide(true);
+                if (topOn && !loginMode && Visible && WindowState == FormWindowState.Normal)
                     SetWindowPos(Handle, HWND_TOPMOST, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);   // 포스 프로그램 뒤로 안 가게(크기·위치·포커스는 그대로)
                 if (loginMode && ready && await Logged()) LeaveLogin();
             };
@@ -214,6 +226,14 @@ namespace IlpumWaitbar
             ready = true;
             web.CoreWebView2.Navigate(BAR_URL);
             tick.Start();
+        }
+
+        readonly EventWaitHandle again = new EventWaitHandle(false, EventResetMode.AutoReset, "IlpumWaitbar-show");
+
+        void ShowHide(bool on)
+        {
+            if (!on) { Hide(); return; }
+            Show(); BringToFront(); if (loginMode) Activate();
         }
 
         void ToggleTop()
