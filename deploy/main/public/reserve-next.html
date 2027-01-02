@@ -679,11 +679,13 @@ body:has(.nb.two) #mvBar [data-floor]{display:none}.nb .cell.hit{box-shadow:0 0 
 .nb{--rh:72px}.nf,.nc,.nbar{gap:5px}.nf h2{font-size:15px;line-height:1.2}.nb .cell{line-height:1.1}.nb .cell.h{padding-top:20px}.nb .cell .k,.nb .cell .p{top:3px}.nb .cell .cn{font-size:16px}.nb .cell :is(.ci,.mm,.lt){font-size:13px}.nb .o{height:20px;inset:auto 4px 3px;font-size:13px}.nb .cell.h:has(.o){padding-top:15px}.nb .cell.h:has(.o) .mm{display:none}.nb .n-dup:has(.o){padding-top:2px}.nb .n-dup :is(.ci,.dn){font-size:12px;line-height:1.15}}
 @media screen and (max-width:900px){
 .nx header .bar{flex-wrap:wrap;padding:8px 10px}.nx .datenav{flex:1}.nx .datelabel{flex:1;font-size:17px;padding:0}.nx .gsearch{order:5;flex:1 0 100%}#nxTop{padding:0 10px}#nxMenu{right:10px}
+.nx header .bar>:is(.btn,.battg):not(#todayBtn){padding-inline:10px}
 .nx main{padding:8px 10px}.nx body[data-p=open] main{grid-template-columns:minmax(0,1fr)!important}.nx body[data-p=open] #boardPanel{display:none}
 #nxBar{flex-wrap:nowrap;overflow-x:auto}#nxBar>*{flex:none!important}#nxA,#nxC{flex-wrap:nowrap}#nxFlow button:nth-of-type(even) span{color:transparent}#nxFlow i{margin:0 2px}#nxFlow em{font-size:12px;letter-spacing:-.05em}
 .nb{min-width:620px;--rh:90px}
 }
 @media (prefers-reduced-motion:no-preference){.nb .cell{transition:background-color .15s}}
+@media screen and (max-width:480px){.nx header .bar{gap:6px}.nx header .bar>:is(.btn,.battg):not(#todayBtn){padding-inline:6px;flex:1 1 auto;justify-content:center}.nx header .battg{gap:4px}}
 </style>
 </head>
 <body>
@@ -708,7 +710,7 @@ body:has(.nb.two) #mvBar [data-floor]{display:none}.nb .cell.hit{box-shadow:0 0 
     <button class="btn" id="resUndo" disabled title="Ctrl+Z">↶ 실행 취소</button>
     <button class="btn" id="resRedo" disabled title="Ctrl+Y / Ctrl+Shift+Z">↷ 다시 실행</button>
     <button class="btn" id="trashBtn" title="지운 예약을 다시 볼 수 있어요">휴지통</button>
-    <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 0102-0914</small>
+    <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 0102-0916</small>
     <button class="btn wlbtn" id="wlBtn" type="button" aria-pressed="false" title="웨이팅 관리표 (번호·테이블·인원) · 단축키 Alt+W">웨이팅</button><button class="battg" id="battBtn" type="button"><span class="bbody"><span class="bfill"></span></span><span class="blbl">배터리</span></button>
   </div>
 
@@ -2484,8 +2486,8 @@ const NX=window.__NX={care:'',open:false,eat:0};
 const bar=$('body>header .bar'), mk=(tag,id,cls,html)=>{ const e=document.createElement(tag); if(id) e.id=id; if(cls) e.className=cls; if(html!=null) e.innerHTML=html; if(tag==='button') e.type='button'; return e; };
 const more=mk('button','nxMore','btn','더보기'), add=mk('button','nxAdd','btn primary','+ 새 예약'), menu=mk('div','nxMenu'); menu.hidden=true;
 const top=mk('div','nxTop','','<div id="nxFlow"></div><div id="nxBar"><div id="nxA"></div><div id="nxC"></div><span class="spacer"></span><div id="nxSeat" class="seatline"></div><div id="nxSt"></div></div>');
-bar.append(menu); $('.gsearch').after(add,$('#resUndo'),$('#battBtn'),more); $('body>header').after(top);
-['printBtn','xlsxBtn'].forEach(i=>menu.append(document.getElementById(i))); menu.append($('#importIn').closest('label'),$('#resRedo'),$('#trashBtn'),$('#dedupeBtn'));
+bar.append(menu); $('.gsearch').after(add,$('#resUndo'),$('#printBtn'),$('#battBtn'),more); $('body>header').after(top);
+menu.append($('#xlsxBtn'),$('#importIn').closest('label'),$('#resRedo'),$('#trashBtn'),$('#dedupeBtn'));
 const led=mk('button','nxLed','btn','배치 수정'), cxl=mk('button','nxCxl','btn','취소·노쇼 보기'); menu.append(cxl,led,$('.buildv'));
 $('#nxA').after($('#wlBtn')); $('#nxSt').append($('#sync'));
 $('#gq').placeholder='이름·번호로 찾기, 또는 새 예약 적기 (가온별 7시 6명 창가)'; $('#resUndo').textContent='되돌리기'; $('#todayBtn').textContent='오늘';

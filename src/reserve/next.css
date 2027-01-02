@@ -63,8 +63,10 @@ body:has(.nb.two) #mvBar [data-floor]{display:none}.nb .cell.hit{box-shadow:0 0 
 .nb{--rh:72px}.nf,.nc,.nbar{gap:5px}.nf h2{font-size:15px;line-height:1.2}.nb .cell{line-height:1.1}.nb .cell.h{padding-top:20px}.nb .cell .k,.nb .cell .p{top:3px}.nb .cell .cn{font-size:16px}.nb .cell :is(.ci,.mm,.lt){font-size:13px}.nb .o{height:20px;inset:auto 4px 3px;font-size:13px}.nb .cell.h:has(.o){padding-top:15px}.nb .cell.h:has(.o) .mm{display:none}.nb .n-dup:has(.o){padding-top:2px}.nb .n-dup :is(.ci,.dn){font-size:12px;line-height:1.15}}
 @media screen and (max-width:900px){
 .nx header .bar{flex-wrap:wrap;padding:8px 10px}.nx .datenav{flex:1}.nx .datelabel{flex:1;font-size:17px;padding:0}.nx .gsearch{order:5;flex:1 0 100%}#nxTop{padding:0 10px}#nxMenu{right:10px}
+.nx header .bar>:is(.btn,.battg):not(#todayBtn){padding-inline:10px}
 .nx main{padding:8px 10px}.nx body[data-p=open] main{grid-template-columns:minmax(0,1fr)!important}.nx body[data-p=open] #boardPanel{display:none}
 #nxBar{flex-wrap:nowrap;overflow-x:auto}#nxBar>*{flex:none!important}#nxA,#nxC{flex-wrap:nowrap}#nxFlow button:nth-of-type(even) span{color:transparent}#nxFlow i{margin:0 2px}#nxFlow em{font-size:12px;letter-spacing:-.05em}
 .nb{min-width:620px;--rh:90px}
 }
 @media (prefers-reduced-motion:no-preference){.nb .cell{transition:background-color .15s}}
+@media screen and (max-width:480px){.nx header .bar{gap:6px}.nx header .bar>:is(.btn,.battg):not(#todayBtn){padding-inline:6px;flex:1 1 auto;justify-content:center}.nx header .battg{gap:4px}}
