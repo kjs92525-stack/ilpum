@@ -9,11 +9,12 @@ IT=[R('가온별','18:30',['1'],phone='010-0000-1234'),R('나래솔','18:00',['2
  R('사랑찬','18:30',['7'],'5',req='예약금 5만원 확인필'),R('아라별','18:30',['8'],'5',req='예약금 5만원 (입완)'),R('자온솔','18:30',['11'],auto='new'),R('차오결','18:30',['12']),R('하람빛','19:00',['12'],'3'),R('누리미','17:30',['13'],done=True),R('도담한','20:30',['14']),
  R('로운찬','18:30',['20'],c=T),R('미르별','18:00',['23','22'],'8',done=True,inT='18:02'),R('보담솔','18:30',['29','30'],'8'),R('새별결','18:30',['R4-1','R4-2','R4-3','R4-4'],'14'),R('아람빛','18:00',['42'],'6',done=True,inT='17:58'),R('온새미','18:00',['43'],'5'),R('한별한','19:00',[],'4'),R('해솔찬','18:30',['50'],tnote='전화취소')]
 TM=[R('슬찬별','12:00',['1'],'2'),R('윤슬솔','18:00',['1'],'4'),R('시나결','18:30',['10'],'6')]
-DAYS={T:IT,T2:TM}; PUT=[]
+DAYS={T:IT,T2:TM}; PUT=[]; FR=['']
 async def h(r):
   u=r.request.url
   if 'localhost' in u: return await r.continue_()
   J=lambda o: r.fulfill(status=200,content_type='application/json',body=json.dumps(o))
+  if '/rpc/sch_my_stores' in u and FR[0]: return await J([{"id":"ad2ffdae-f76b-44cd-a6c6-58514c4e4638","name":"가맹점","is_hq":False,"role":FR[0],"can_pay":True}])
   if '/rpc/sch_my_stores' in u: return await J([{"id":F1,"name":"본점","is_hq":True,"role":"hq","can_pay":True}])
   if '/rest/v1/res_days' in u:
     if r.request.method!='GET': PUT.append(json.loads(r.request.post_data)); return await J([{"rev":4}])
@@ -86,6 +87,9 @@ async def main():
      # 원래 화면은 그대로
      c,pg=await opn(1500,900,'reserve.html'); chk('원래 예약 관리엔 안 섞임', await pg.evaluate("!window.__NX&&!document.getElementById('nxTop')&&!!document.getElementById('tRange')") and not pg.errs,pg.errs); await c.close()
     await asyncio.gather(part1(),part2())
+    for role in ('owner','manager'):      # 가맹점 계정(2027-01-02 사용자: 가맹점에는 안 보이게)
+      FR[0]=role; c,pg=await opn(1300,800,'index.html#resn'); L=await pg.evaluate("[...document.querySelectorAll('#menu .mi')].filter(b=>b.offsetParent).map(b=>b.textContent.trim())")
+      chk(f'가맹점({role}): NEW 안 보이고 예약 관리는 그대로, 주소로도 안 열림', 'NEW 예약 관리' not in L and '예약 관리' in L and not any('reserve-next' in f.url for f in pg.frames),(L,[f.url for f in pg.frames])); await c.close()
     await b.close()
   print('모두 통과' if ok else '실패 있음')
 asyncio.run(main())
