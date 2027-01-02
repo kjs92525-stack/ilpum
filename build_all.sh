@@ -41,7 +41,7 @@ def one(a,b):
     assert s.count(a)==1,(s.count(a),a[:60]); s=s.replace(a,b)
 for a in ('<script defer src="winter.js"></script>\n','<link rel="stylesheet" href="seol.css">\n','<script src="seol.js"></script>\n'): one(a,'')
 s,n=re.subn(r'<script>/\* 남색 테마.*?</script>\n','',s,count=1,flags=re.S); assert n==1
-one('<html lang="ko">','<html lang="ko" class="nx">'); one('<title>일품집 예약</title>','<title>일품집 NEW 예약</title>')
+one('<html lang="ko" class="rv">','<html lang="ko" class="nx">'); one('<title>일품집 예약</title>','<title>일품집 NEW 예약</title>')
 one('</head>\n<body>\n<header>','<style>\n'+R('next.css')+'</style>\n</head>\n<body>\n<header>')
 i=s.rindex('</body>'); s=s[:i]+'<script>\n'+R('next.js')+'</script>\n'+s[i:]
 open('dist/reserve-next.html','w',encoding='utf-8').write(s); print('reserve-next.html',len(s))

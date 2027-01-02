@@ -501,7 +501,7 @@ function ensureFrame(key,view){
 }
 function go(id,opts){
   opts=opts||{}; if(!ROUTES[id]||!allowed(id)||ROUTES[id].ext) id=ME.orderOnly?'ord':'home'; const R=ROUTES[id]; cur=id;     // 발주 같은 외부 사이트는 새 창으로 열어요 (작은 창 안에서는 연결 정보가 안 읽혀 비어 보임)
-  $('#main').classList.toggle('slim',R.frame==='resn');      // NEW 예약 관리: 현황판이 크게 보이게 맨 윗줄을 얇게(2027-01-02 사용자)
+  $('#main').classList.toggle('slim',R.frame==='resn'||(R.frame==='res'&&matchMedia('(max-width:1199px),(max-width:1400px) and (max-height:800px)').matches));      // NEW 예약 관리: 현황판이 크게 보이게 맨 윗줄을 얇게(2027-01-02 사용자)
   $('#ttl').textContent=R.t; document.title='일품집 · '+R.t;
   // 메뉴 표시
   $$('#menu [aria-current]').forEach(b=>b.removeAttribute('aria-current'));

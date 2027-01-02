@@ -77,7 +77,7 @@ function build(){
   const tile=el('span','seol-art seol-ram',sheepArt()); tile.setAttribute('aria-hidden','true'); header.prepend(tile);
   const band=el('span','seol-art seol-band'); band.setAttribute('aria-hidden','true'); header.append(band); bandEl=band; if(window.ResizeObserver) new ResizeObserver(eaves).observe(band);
   const hi=el('span','seol-art seol-hi'); hi.textContent='새해 복 많이 받으세요'; wl.before(hi);
-  btn=el('button','btn seol-btn'); btn.type='button'; btn.id='seolBtn'; wl.before(btn);
+  btn=el('button','btn seol-btn'); btn.type='button'; btn.id='seolBtn'; const mn=!document.documentElement.classList.contains('nx')&&document.getElementById('tbMenu'); mn?mn.insertBefore(btn,mn.querySelector('.buildv')):wl.before(btn);
   btn.onclick=()=>{ try{ localStorage.setItem(KEY,isOff()?'on':'off'); }catch(e){} apply(); };
   apply();
 }

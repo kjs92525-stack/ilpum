@@ -72,20 +72,21 @@ body:has(.nb.two) #mvBar [data-floor]{display:none}.nb .cell.hit{box-shadow:0 0 
 }
 @media (prefers-reduced-motion:no-preference){.nb .cell{transition:background-color .15s}}
 @media screen and (max-width:480px){.nx header .bar{gap:6px}.nx header .bar>:is(.btn,.battg):not(#todayBtn){padding-inline:6px;flex:1 1 auto;justify-content:center}.nx header .battg{gap:4px}}
-/* (container 높이는 칸 안쪽 여백을 뺀 값) 칸 크기에 맞춰: 낮은 칸은 줄을 당기고, 넓은 칸(한 층씩 볼 때)은 글씨를 키우고 '뒤 손님'을 위로 */
+/* 칸 크기에 맞춰(container 높이는 안쪽 여백을 뺀 값): 좁고 낮은 칸('같이' 보기)은 줄을 당김 */
 @media screen{
-.nb :is(.nc,.nbar) .cell{container-type:size}.nb .cell.empty:has(.nx,.o){padding-bottom:20px}
-@container (max-height:71px) and (max-width:129px){.nb .cell.h:has(.nx,.o) .cn{margin-top:-6px}}
-@container (max-height:71px){.nb .cell.h:has(.o) .mm{display:none}}
-@container (max-height:71px) and (max-width:129px){.nb .cell.h .nx{inset:auto 4px 3px;padding:1px}.nb .cell.h:has(.nx) .mm:not(:has(i)){display:none}.nb .cell.h:has(.lt,.mm i) .nx{inset:1px 24px auto 24px;padding:0;background:none;font-size:11.5px;text-overflow:clip}.nb .cell.h.rk:has(.lt,.mm i) .nx{display:none}}
-.nb .me{display:none}
-@container (min-width:130px){.nb .me{display:inline}.nb .cell.h .nx{inset:3px 30px auto 42px;background:none;font-size:14px;font-weight:700;padding:1px;text-align:center}.nb .cell .k{font-size:16px}.nb .cell .no{font-size:20px}.nb .cell .cn{font-size:20px}.nb .cell :is(.ci,.mm,.lt){font-size:15.5px}.nb .cell.empty .nx{font-size:14px}.nb .cell.n-dup :is(.ci,.dn){font-size:14.5px}}
-@container (min-width:130px) and (max-height:71px){.nb .cell.h .cn{margin-top:-9px}.nb .cell.h:has(.nx,.p) .cn{margin-top:-2px;font-size:18px}.nb .cell.h:has(.nx,.p) :is(.ci,.mm,.lt){font-size:15px}}
-@container (min-width:130px) and (max-height:57px){.nb .cell.h:has(.o) .cn{margin-top:-15px}.nb .cell.h:has(.nx,.p) .cn{margin-top:-4px;font-size:17px}.nb .cell.h:has(.nx) :is(.ci,.mm,.lt){font-size:14px}.nb .cell.rk .k{font-size:13px}}
-@container (min-width:130px){.nb .cell.h.rk .nx{left:52px;text-align:right}}
-@container (min-width:130px) and (max-height:57px){.nb .cell.h:has(.o):has(.nx,.p) .cn{margin-top:-7px}}
-@container (min-width:130px) and (max-height:77px){.nb .cell.n-dup :is(.ci,.dn){font-size:13px}}
-@container (min-width:130px) and (min-height:84px){.nb .cell .cn{font-size:24px}.nb .cell :is(.ci,.mm,.lt){font-size:18px}.nb .cell .k{font-size:18px}.nb .cell .no{font-size:24px}.nb .o{font-size:17px}.nb .cell .nx{font-size:16px!important}}
+.nb :is(.nc,.nbar) .cell{container-type:size}.nb .cell.empty:not(.wd):has(.nx,.o){padding-bottom:20px}
+@container (max-height:71px){.nb .cell.h:not(.wd):has(.nx,.o) .cn{margin-top:-6px}.nb .cell.h:not(.wd):has(.o) .mm{display:none}
+.nb .cell.h .nx{inset:auto 4px 3px;padding:1px}.nb .cell.h:has(.nx) .mm:not(:has(i)){display:none}.nb .cell.h:has(.lt,.mm i) .nx{inset:1px 24px auto 24px;padding:0;background:none;font-size:11.5px;text-overflow:clip}.nb .cell.h:has(.lt,.mm i) .nn{display:none}.nb .cell.h.rk:has(.lt,.mm i) .nx{display:none}}
+/* 넓은 칸(한 층씩): 왼쪽 맞춤 — 첫 줄 번호·이름·인원, 둘째 줄 시간·표시·요청, 그 아래 오늘 뒤 손님들 */
+.nb .cell.wd:not(.n-dup){align-items:stretch;justify-content:flex-start;text-align:left;padding:5px 9px;gap:1px;line-height:1.2}
+.wd .r1{display:flex;align-items:baseline;gap:6px;min-width:0;flex:none;white-space:nowrap}.nb .wd.w .r1{padding-right:20px}.nb .wd .k{position:static;font-size:14px;min-width:17px;flex:none}.nb .wd .cn{font-size:19px;flex:0 1 auto;text-align:left}.wd .pp{font-size:16px;font-weight:800;flex:none}.nb .wd.empty .k{font-size:17px}
+.wd .r2{font-size:14.5px;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}.wd .r2 i{font-style:normal;font-weight:800;font-size:12.5px;border-radius:6px;padding:0 5px;background:var(--pick2);color:#4a31c4}.wd .r2 i.bad{background:var(--warn);color:#fff}.wd .r2 i.dp{background:#ffe0c4;color:#7a3a08}.wd .r2 i.pc{background:#ffd9e0;color:#a81b40}
+.wd .r2 .e{color:var(--use)}.nb .wd .r2 .lt{font-size:inherit}.wd .ls{display:flex;flex-direction:column;gap:1px;margin-top:2px;min-width:0;color:#524b70}.wd .l{font-size:14px;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wd.h .l::before{content:"뒤 ";color:var(--sub)}.wd .l i{font-style:normal;font-weight:800;color:#4a31c4;margin-left:4px}.wd .m1,.wd .m2{display:none}
+.nb .wd .o{left:auto;right:5px;bottom:4px;height:23px;padding:0 12px;font-size:14px}.nb .wd .o.n{padding:0 8px}.nb .wd .o.u{left:5px}.nb .wd:has(.o) .ls{margin-right:66px}.nb .wd:has(.o.n) .ls{margin-right:78px}
+.nb .n-dup.wd .dn{font-size:15px}.nb .n-dup.wd .o{left:5px}
+@container (max-height:71px){.wd .l:nth-child(n+2){display:none}.wd .m1{display:inline}.nb .n-dup.wd .dn{font-size:13.5px}}
+@container (max-height:71px){.wd.empty .l:nth-child(2){display:block}.wd.empty .m1{display:none}.wd.empty .l:nth-child(3){display:none}.wd.empty .m2{display:inline}}
+@container (min-height:104px){.nb .wd .cn{font-size:25px}.wd .pp{font-size:20px}.nb .wd .k{font-size:17px}.nb .wd.empty .k{font-size:21px}.wd .r2{font-size:18px;margin-top:2px}.wd .r2 i{font-size:15px}.wd .l{font-size:17px}.nb .wd .o{height:30px;font-size:16px}.nb .n-dup.wd .dn{font-size:18px}.nb .n-dup.wd .ci{font-size:17px}}
 }
 @media screen{#rtDot{font-size:0!important;margin:0!important;display:inline-block}#rtDot::first-letter{font-size:14px}}
 @media screen and (min-width:901px){#nxBar{flex-wrap:nowrap}#nxBar>*{flex:none}#nxBar .spacer{flex:1 1 0}#nxA,#nxC{flex-wrap:nowrap}#nxC{flex:0 1 auto!important;min-width:0;overflow-x:auto;scrollbar-width:none}}
@@ -93,3 +94,26 @@ body:has(.nb.two) #mvBar [data-floor]{display:none}.nb .cell.hit{box-shadow:0 0 
 @media screen and (min-width:600px) and (max-width:900px) and (max-height:720px){.nx header .bar{padding:4px 10px;gap:5px 7px}.nx .btn,.nx header .battg{min-height:36px}.nx .gsearch{flex:1 1 300px}.nx .gsearch input{min-height:34px}.nx .nwait{flex:0 1 auto;max-width:45%;min-height:32px}
 #nxFlow button{min-height:38px}#nxBar{padding-top:4px}.nxc,.nx #nxBar .wlbtn{min-height:32px}.nxf .nxc{min-height:26px}.nx main{padding:4px 10px}.nb{--rh:64px}.nc,.nbar,.nf{gap:5px}.ng{gap:10px}.nb .cell{line-height:1.1}.nb .cell.h{padding-top:20px}.nb .cell .k,.nb .cell .p{top:3px}.nb .cell .cn{font-size:16px}.nb .cell :is(.ci,.mm,.lt){font-size:13px}.nb .o{height:20px;inset:auto 4px 3px;font-size:13px}.nb .n-dup:has(.o){padding-top:1px}.nb .n-dup :is(.ci,.dn){font-size:12px;line-height:1.12}}
 @container (max-width:129px) and (max-height:47px){.nb .cell.h .cn{margin-top:-9px!important}.nb .cell.h:has(.o) .cn{margin-top:-13px!important}.nb .cell.h:has(.p) .cn{margin-top:-5px!important;font-size:15px}.nb .cell.h.rk .cn{margin-top:-4px!important;font-size:15px}.nb .cell.rk .k{font-size:12px}.nb .cell.h:has(.o):has(.p) .cn{margin-top:-6px!important;font-size:14px}.nb .cell.h:has(.o):has(.p) .ci{font-size:12px}.nb .cell.h:has(.o) .p{top:1px;font-size:11.5px}}
+@media screen and (max-height:640px) and (min-width:901px){.nb{--rh:66px}}
+/* 네모난 포스기(1024): 윗줄 단추가 밖으로 안 밀리게 */
+@media screen and (min-width:901px) and (max-width:1180px){.nx header .bar{gap:6px;padding-inline:12px}.nx header .btn,.nx header .battg{padding-inline:10px}.nx .datelabel{padding-inline:3px}.nx .gsearch{flex-basis:200px;min-width:110px}.nx .gsearch input{padding-left:38px;padding-right:8px}.nx .gsearch::before{left:13px}.nx .nwait{min-width:96px;padding-inline:9px}#nxTop{padding-inline:12px}.nx main{padding-inline:12px}#nxBar,#nxA,#nxC{gap:5px}.nxc,.nx #nxBar .wlbtn{padding-inline:10px}.nxf .nxc:not([aria-pressed=true]) small{display:none}}
+/* 다른 층 작게 */
+@media screen{.nb:has(.nxmf){gap:12px}.nb:has(.nxmf) .nf{flex:7!important}.nb:has(.nxmf) .ng{gap:12px}
+.nxmf{flex:3;min-width:0;display:flex;gap:4px;border:0;border-radius:16px;background:#e9e5fb;padding:5px 5px 5px 2px;text-align:center;color:var(--ink);font-family:inherit}.nxmf:hover{background:#dfd9fa}.nmt{writing-mode:vertical-rl;text-align:center;font-size:13px;font-weight:800;color:#4a31c4;letter-spacing:.02em;width:20px;flex:none}
+.nmb{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.nmg{display:flex;gap:3px;min-height:0}.nmc{flex:1;min-width:0;display:grid;gap:3px}.nmr{flex:1;display:flex;gap:3px;min-height:0}.nmr .nxq{flex:1}
+.nxq{min-width:0;min-height:0;overflow:hidden;border-radius:8px;background:rgba(255,255,255,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}.nxq small{font-size:11.5px;color:var(--sub);font-weight:700}.nxq b{font-size:12.5px;letter-spacing:-.07em;white-space:nowrap;max-width:100%;overflow:hidden}.nxq em{font-style:normal;font-size:11.5px;letter-spacing:-.04em;color:var(--sub)}
+.nxq:not([class*=q-]) b{font-weight:500;color:var(--sub)}.q-r{background:#fff}.q-soon{background:#ffefc9}.q-late{background:#ffc9d4}.q-late em{color:#a81b40;font-weight:800}.q-in{background:#bfecd8}.q-dup{background:#d92f55}.q-dup *{color:#fff!important}
+@media (min-width:1300px){.nxq small,.nxq em{font-size:13px}.nxq b{font-size:15px}.nmt{font-size:14px}}
+@container (min-width:98px) and (max-width:150px) and (min-height:58px){.nb .cell.h:not(.wd) .cn{font-size:18px}.nb .cell.h:not(.wd) :is(.ci,.mm,.lt){font-size:15px}.nb .cell:not(.wd) .nx{font-size:13px}}
+}
+@media screen{.nb .wd.h:not(:has(.ls)) .cn{font-size:22px}.nb .wd.h:not(:has(.ls)) .pp{font-size:18px}.nb .wd.h:not(:has(.ls)) .r2{font-size:16.5px}}
+/* 29~34번 줄은 떨어진 자리라 띄움(2027-01-02 사용자 "붙은 자리 같아서 보기 불편해") */
+@media screen{.nb .nbar{margin-top:14px}.nmr{margin-top:12px}}
+@media screen{@container (max-width:129px) and (min-height:48px) and (max-height:71px){.nb .cell.h:not(.wd):has(.o):has(.p) .cn{margin-top:-8px;font-size:15px;line-height:1}.nb .cell.h:not(.wd):has(.o) .p{top:1px;font-size:11.5px}.nb .cell.h:not(.wd):has(.o):has(.p) .ci{font-size:12.5px;line-height:1}}}
+/* 명단을 켜 두면 예전처럼 왼쪽 목록 + 현황판(2027-01-02 사용자) — 좁은 포스기에서도 나란히, 목록 위쪽은 얇게 */
+@media screen and (min-width:700px) and (max-width:1400px){.nx body[data-p=open] main{grid-template-columns:clamp(270px,29vw,360px) minmax(0,1fr)!important;gap:9px}.nx body[data-p=open] #boardPanel{display:flex!important}
+#listPanel{padding:8px 9px;border-radius:16px}.nx #listPanel .nxx{width:34px;height:28px;margin:-4px -5px 0 0;font-size:22px}.nx #listPanel .quick{padding:7px;gap:5px;border-radius:12px;clear:none;margin-right:30px}.nx #listPanel .quick input{padding:5px 8px;font-size:14px;border-radius:9px;min-height:0}.nx #listPanel .quick .btn{min-height:32px;padding:3px 10px}#qTime{flex:0 0 62px}#qPP{flex:0 0 60px}#qPhone{flex:0 0 96px}#listPanel .qprev,#listPanel .qpaste{font-size:12.5px;margin:0;min-height:0}
+#listPanel .stats{gap:4px;margin:6px 0;flex-wrap:nowrap}#listPanel .stat{padding:3px 8px;border-radius:9px;flex:1 1 auto;white-space:nowrap}#listPanel .stat .k{font-size:11.5px}#listPanel .stat .v{font-size:15px}#listPanel .seg button{padding:5px 7px;font-size:13px}#listPanel .res .btn{min-height:30px;padding:2px 8px;font-size:13px}#listPanel>h2,#listPanel .lh h2{font-size:14px;margin:6px 0 0}}
+@media screen{@container (min-width:130px) and (max-height:74px){.nb .cell.n-dup.wd:has(.o){padding-top:1px;gap:0}.nb .cell.n-dup.wd:has(.o) .dn{font-size:13px;line-height:1.05}.nb .cell.n-dup.wd:has(.o) .ci{font-size:11px;line-height:1}}}
+@media screen and (min-width:600px) and (max-width:900px) and (max-height:720px){.nb .cell.h:not(.wd):has(.o):has(.p) :is(.cn,.ci){line-height:1}.nb .cell.h:not(.wd):has(.o):has(.p) .cn{margin-top:-9px!important;font-size:14px}.nb .cell.h:not(.wd):has(.o):has(.p) .ci{font-size:12px}}
+@media screen{@container (min-height:72px) and (max-height:104px){.nb .cell.h:not(.wd):has(.nx):has(.mm,.lt) .cn{margin-top:-20px}}}

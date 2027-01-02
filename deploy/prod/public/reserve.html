@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" class="rv">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -58,6 +58,8 @@ header{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1p
 .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
 .btn.today{background:var(--ink);color:var(--panel);border-color:var(--ink);font-weight:700}
 .btn.sm{padding:3px 9px;font-size:13px}
+#tbMenu{position:absolute;right:12px;top:calc(100% + 4px);z-index:50;display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(330px,92vw);padding:12px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 34px rgba(0,0,0,.28)}#tbMenu[hidden],.nx #tbMore,.nx #tbMenu{display:none}
+#tbMenu .btn{display:flex!important;align-items:center;justify-content:center;min-height:46px!important;font-size:15px!important;margin:0;border:1px solid var(--line)!important}#tbMenu .btn[hidden]{display:none!important}#tbMenu .buildv{display:block!important;grid-column:1/-1;text-align:center;margin:0!important;color:var(--sub)!important}
 .btn.danger{color:var(--warn)}
 .spacer{flex:1}
 .sync{font-size:12px;color:var(--sub);padding:2px 8px;border-radius:99px}
@@ -288,7 +290,7 @@ body.mving .cell.mv-over{opacity:1;outline:4px solid var(--accent);outline-offse
 #mvGhost{position:fixed;z-index:61;pointer-events:none;transform:translate(-50%,-130%);background:var(--accent);color:#fff;font-weight:700;font-size:15px;border-radius:9px;padding:6px 12px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 .cell .more{position:absolute;top:3px;right:4px;font-size:10.5px;font-weight:700;background:var(--ink);color:var(--panel);border-radius:4px;padding:0 4px}
 .cell .clash{position:absolute;bottom:3px;right:4px;font-size:10.5px;font-weight:700;background:var(--warn);color:#fff;border-radius:4px;padding:0 4px}
-.bar29{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.bar29{margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
 .barrow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;max-width:66%}
 
 @media screen{
@@ -634,14 +636,18 @@ html.th-navy:where(:not(.winter,.seol)) .grp{border-left-color:#3f4675}
       <button type="button" class="nwait" id="nWait" hidden title="확정했으면 누르세요 — 이 손님은 다시 안 떠요"><i></i><span id="nWaitTxt">새 예약이 있어요 · 스마트플레이스에서 확정 대기 중</span> <b style="margin-left:2px;opacity:.7">✕</b></button></div>
     <span class="spacer"></span>
     <button class="btn" id="printBtn">인쇄</button>
+    <button class="btn" id="resUndo" disabled title="Ctrl+Z">↶ 실행 취소</button>
+    <button class="btn" id="tbMore" type="button" aria-haspopup="true" aria-expanded="false">더보기 ▾</button>
+    <span class="sync" id="sync">연결 중…</span>
+    <button class="btn wlbtn" id="wlBtn" type="button" aria-pressed="false" title="웨이팅 관리표 (번호·테이블·인원) · 단축키 Alt+W">웨이팅</button><button class="battg" id="battBtn" type="button"><span class="bbody"><span class="bfill"></span></span><span class="blbl">배터리</span></button>
+    <div id="tbMenu" hidden><!-- 윗줄 한 줄(2027-01-02 사용자): 가끔 쓰는 단추 -->
     <button class="btn" id="xlsxBtn">엑셀 내보내기</button>
     <label class="btn" style="cursor:pointer" title="구글 시트를 엑셀(.xlsx)로 받아서 불러오기">시트 가져오기<input type="file" id="importIn" accept=".xlsx" hidden></label>
     <button class="btn" id="dedupeBtn" title="저장된 모든 날짜에서 같은 예약이 중복돼 있으면 정리해요">중복 정리</button>
-    <button class="btn" id="resUndo" disabled title="Ctrl+Z">↶ 실행 취소</button>
     <button class="btn" id="resRedo" disabled title="Ctrl+Y / Ctrl+Shift+Z">↷ 다시 실행</button>
     <button class="btn" id="trashBtn" title="지운 예약을 다시 볼 수 있어요">휴지통</button>
-    <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 0102-0927</small>
-    <button class="btn wlbtn" id="wlBtn" type="button" aria-pressed="false" title="웨이팅 관리표 (번호·테이블·인원) · 단축키 Alt+W">웨이팅</button><button class="battg" id="battBtn" type="button"><span class="bbody"><span class="bfill"></span></span><span class="blbl">배터리</span></button>
+    <small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 0102-0953</small>
+    </div>
   </div>
 
 </header>
@@ -2315,6 +2321,9 @@ async function resolveStore(){
     SID=st.id; REST='1'; showStore(st); await loadLayout();
   }catch(e){ if(e.auth) needLogin('로그인이 필요해요'); else setSync(`연결 실패(${e.message})`,'err'); }
 }
+/* 윗줄 '더보기' */
+{ const mo=document.getElementById('tbMore'), me=document.getElementById('tbMenu'), set=v=>{ me.hidden=!v; mo.setAttribute('aria-expanded',v); };
+  mo.onclick=()=>set(me.hidden); document.addEventListener('click',e=>{ if(!me.hidden&&!e.target.closest('#tbMore')) setTimeout(()=>set(false),0); }); document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!me.hidden) set(false); }); }
 function showStore(st){
   const sync=document.getElementById('sync'); if(!sync) return;
   const box=document.createElement('span'); box.id='storeBox'; box.style.cssText='font-weight:600;margin-right:8px';

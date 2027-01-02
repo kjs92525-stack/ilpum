@@ -40,7 +40,7 @@ async def main():
      c,pg=await opn(1268,836); cell=lambda t: pg.locator(f'#boardPanel .cell[data-cell="{t}"]'); it=lambda nm: pg.evaluate("n=>items(ui.date).find(x=>x.name===n)||null",nm); W=pg.wait_for_timeout
      async def shot(k):
        if D: await pg.screenshot(path=f'{D}/t111-{k}.png')
-     chk('처음엔 한 층씩(1층)', await cell('1').is_visible() and await cell('R4-4').count()==0); await pg.click('[data-floor="2"]'); await W(100); chk('2층 누르면 2층만', await cell('R4-4').is_visible() and await cell('1').count()==0); await shot('f2'); await pg.click('[data-nxall]'); await W(100)
+     chk('처음엔 1층 크게 + 2층 옆에 작게', await cell('1').is_visible() and await cell('R4-4').count()==0 and await pg.locator('.nxmf').count()==1); await pg.click('[data-floor="2"]'); await W(100); chk('2층 누르면 2층만', await cell('R4-4').is_visible() and await cell('1').count()==0); await shot('f2'); await pg.set_viewport_size({'width':1700,'height':836}); await W(150); await pg.click('[data-nxall]'); await W(100)
      await shot('a'); chk('1·2층이 한 화면에, 명단은 닫힘', await cell('1').is_visible() and await cell('R4-4').is_visible() and not await pg.locator('#listPanel').is_visible())
      # 도착 → 저장·도착 시각, 두 번 눌러도 창 안 뜸
      q=await cell('1').locator('[data-arrck]').bounding_box(); await pg.mouse.dblclick(q['x']+30,q['y']+14); await W(900); x=await it('가온별')
@@ -86,14 +86,27 @@ async def main():
      h1=await pg.evaluate("document.querySelector('#main>.bar').offsetHeight"); chk('새 예약 관리에서만 맨 윗줄 얇게', h1==40,h1)
      await fr.evaluate("storeBox.innerHTML='<select style=\"font:inherit;padding:4px 6px\"><option>일품집 본점</option></select>'")
      await fr.evaluate("items(ui.date).find(x=>x.name==='사랑찬').req+=' 유아의자 2개'; dayDoc(ui.date).items.push({id:'zz1',time:'20:30',name:'나중별',pp:'4',tables:['2','8','3','13','6'],c:'2027-01-02',u:1},{id:'zz2',time:'20:30',name:'나중별',pp:'4',tables:['R4-1','43'],c:'2027-01-02',u:1})")
-     for w,hh in ((1520,700),(1366,768),(1366,650),(1180,620),(1024,650)):
+     nm=''
+     for w,hh in ((1920,940),(1520,700),(1366,768),(1366,650),(1180,620),(1024,650),(1024,640),(1024,768)):
+       if (w,hh)==(1024,640): await pg.click('#tog'); nm=' 메뉴 숨김'      # 오케이포스(1024×768, 사용자): 인터넷 창 높이를 뺀 것 / F11 전체화면
+       elif w!=1024: nm=''
        await pg.set_viewport_size({'width':w,'height':hh}); await fr.evaluate("nWait.hidden=false; nWaitTxt.textContent='새 예약이 있어요 · 가온별님 외 3건 확정 대기 중 (확정했으면 누르세요)'"); await pg.wait_for_timeout(300)
-       for k in ('1','2','all')[:3 if w>1400 else 2]:
+       for k in ('1','2','all'):
+         if k=='all' and not await fr.locator('[data-nxall]').count(): continue
          await fr.click('[data-nxall]' if k=='all' else f'[data-floor="{k}"]'); await pg.wait_for_timeout(150)
-         bad=await fr.evaluate('''()=>{ const out=[]; for(const c of document.querySelectorAll('.nb .cell')){ const q=[...c.children].filter(e=>!e.matches('.a')&&e.getClientRects().length).map(e=>{ if(e.matches('.o')||!e.textContent) return [e.className,e.getBoundingClientRect()]; const r=document.createRange(); r.selectNodeContents(e); return [e.className,r.getBoundingClientRect()]; }), b=c.getBoundingClientRect(); for(let i=0;i<q.length;i++){ if(q[i][1].bottom>b.bottom+1) out.push(c.dataset.cell+' 잘림 '+q[i][0]); for(let j=i+1;j<q.length;j++){ const x=q[i][1],y=q[j][1]; if(Math.min(x.right,y.right)-Math.max(x.left,y.left)>2&&Math.min(x.bottom,y.bottom)-Math.max(x.top,y.top)>3) out.push(c.dataset.cell+' '+q[i][0]+'×'+q[j][0]); } } } const B=boardPanel; if(B.scrollHeight>B.clientHeight+2) out.push('스크롤 '+(B.scrollHeight-B.clientHeight)); return out; }''')
-         chk(f'{w}×{hh} {k}층 글자 안 겹침', not [x for x in bad if '스크롤' not in x],bad); print('   ',bad if bad else '') if [x for x in bad if '스크롤' in x] else None
+         bad=await fr.evaluate('''()=>{ const out=[]; for(const c of document.querySelectorAll('.nb .cell')){ const q=[...c.children].filter(e=>!e.matches('.a')&&e.getClientRects().length).map(e=>{ if(e.matches('.o')||!e.textContent) return [e.className,e.getBoundingClientRect()]; const r=document.createRange(); r.selectNodeContents(e); const g=r.getBoundingClientRect(),z=e.getBoundingClientRect(); return [e.className,e.matches('.ls')?{left:g.left,top:g.top,bottom:g.bottom,right:Math.min(g.right,z.right)}:g]; }), b=c.getBoundingClientRect(); for(let i=0;i<q.length;i++){ if(q[i][1].bottom>b.bottom+1) out.push(c.dataset.cell+' 잘림 '+q[i][0]); for(let j=i+1;j<q.length;j++){ const x=q[i][1],y=q[j][1]; if(Math.min(x.right,y.right)-Math.max(x.left,y.left)>2&&Math.min(x.bottom,y.bottom)-Math.max(x.top,y.top)>3) out.push(c.dataset.cell+' '+q[i][0]+'×'+q[j][0]); } } } const B=boardPanel; if(B.scrollHeight>B.clientHeight+2) out.push('스크롤 '+(B.scrollHeight-B.clientHeight)); return out; }''')
+         chk(f'{w}×{hh}{nm} {k}층 글자 안 겹침', not [x for x in bad if '스크롤' not in x],bad); print('   ',bad if bad else '') if [x for x in bad if '스크롤' in x] else None
          if D: await pg.screenshot(path=f'{D}/t111-m{w}-{k}.png')
-     await pg.set_viewport_size({'width':1500,'height':900})
+     # 1층만·2층만·같이(옆에 작게), 명단을 켜면 왼쪽 목록 + 현황판(2027-01-02 사용자)
+     G=lambda: fr.evaluate("({list:listPanel.offsetWidth,board:boardPanel.offsetWidth,x:boardPanel.getBoundingClientRect().left-listPanel.getBoundingClientRect().right,mini:document.querySelectorAll('.nxmf').length,fl:document.querySelectorAll('.nf').length,sc:boardPanel.scrollHeight-boardPanel.clientHeight,w:document.documentElement.scrollWidth-innerWidth,c:document.querySelectorAll('.nf .cell[data-cell]').length})")
+     await fr.click('[data-nxall]'); await pg.wait_for_timeout(150); g=await G(); chk('같이: 1층 크게 + 2층 옆에 작게', g['mini']==1 and g['fl']==1 and g['sc']<=2,g)
+     k0=await fr.evaluate('ui.floor'); await fr.click('.nxmf'); await pg.wait_for_timeout(150); chk('작은 층을 누르면 그 층이 커짐', await fr.evaluate('ui.floor')!=k0 and (await G())['mini']==1)
+     await fr.click('[data-floor="1"]'); await pg.wait_for_timeout(150); g=await G(); await fr.click('[data-nxall]'); await pg.wait_for_timeout(100); await fr.click('.nxmf'); chk('1층만', g['mini']==0 and g['fl']==1 and g['c']>=34,g)
+     await fr.click('[data-nxp=list]'); await pg.wait_for_timeout(250); g=await G(); chk('명단: 왼쪽 목록 + 현황판 나란히', 250<g['list']<380 and g['mini']==0 and g['fl']==1 and await fr.evaluate('ui.floor===FLOORS[0].key') and g['board']>600 and g['x']>=0 and g['sc']<=2 and g['w']<=0,g)
+     await pg.keyboard.press('Escape'); await fr.evaluate("document.querySelector('#nxC [data-care]').click()"); await pg.wait_for_timeout(150); await fr.evaluate("document.querySelector('[data-nxclose]').click()"); await pg.wait_for_timeout(150); chk('명단은 계속 켜져 있음(추려 보기 닫으면 다시 명단)', (await G())['list']>200 and await fr.evaluate("!__NX.care&&localStorage.getItem('nx-list')==='1'"))
+     await pg.set_viewport_size({'width':800,'height':640}); await pg.wait_for_timeout(250); g=await G(); chk('좁아도(800) 나란히', g['list']>200 and g['board']>400 and g['w']<=0,g)
+     await fr.click('[data-nxclose]'); await pg.wait_for_timeout(150); chk('× 로 닫기', (await G())['list']==0)
+     await pg.set_viewport_size({'width':1500,'height':900}); await pg.wait_for_timeout(200); await pg.evaluate('setNav(true)'); await pg.wait_for_timeout(300)
      await fr.click('[data-floor="1"]'); q=await fr.locator('.cell[data-cell="1"]').bounding_box(); await pg.mouse.move(q['x']+40,q['y']+40); await pg.mouse.down(); await pg.wait_for_timeout(1000); await pg.mouse.up(); await fr.click('#mvBar [data-floor="2"]'); await pg.wait_for_timeout(150); await fr.click('.cell[data-cell="41"]'); await pg.wait_for_timeout(300); x=await fr.evaluate("items(ui.date).find(x=>x.name==='가온별').tables"); chk('한 층씩 볼 때도 1층 → 2층 자리 이동', x==['41'],x)
      await pg.focus('#menu [data-m=resn]'); await pg.keyboard.press('Alt+w'); await pg.wait_for_timeout(300); chk('바깥에서 Alt+W 도 새 화면 웨이팅표', await fr.locator('#wlPad').is_visible())
      await pg.click('#menu [data-m=res]'); await pg.wait_for_timeout(1500); chk('예약 관리로 돌아가기', any(f.url.endswith('/reserve.html') for f in pg.frames) and not pg.errs,pg.errs); await c.close()

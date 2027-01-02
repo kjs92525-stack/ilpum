@@ -32,7 +32,7 @@ html.seol body>header>.bar{width:100%;min-width:0;padding:9px 14px 7px 10px;gap:
 html.seol .seol-band{grid-column:1/-1}
 html.seol .seol-ram{display:block;width:171px;height:116px;margin:3px -6px 0 8px;align-self:end;pointer-events:none}.seol-ram svg{display:block;width:100%;height:100%}
 }
-@media screen and (min-width:1480px){
+@media screen and (min-width:1700px){
 html.seol .seol-hi{display:block;margin-left:auto;padding:0 10px;font-size:21px;font-weight:900;color:var(--s-pt);white-space:nowrap}html.seol .seol-hi+.seol-btn{margin-left:0}
 }
 @media screen and (min-width:701px) and (max-width:1240px){
@@ -73,3 +73,36 @@ html.seol-nav #nav .seol-navart{display:block;width:100%;padding:0 4px 10px}html
 @container (max-height:175px){html.seol-nav .seol-navart svg{display:none}}
 @container (max-height:44px){html.seol-nav #nav .seol-navart{display:none}}
 html.seol-nav #nav .nfoot{position:relative}html.seol-nav #nav .seol-pouch{display:block;position:absolute;right:4px;top:5px;width:42px;height:55px;pointer-events:none}.seol-pouch svg{display:block;width:100%;height:100%}
+/* 윗줄 한 줄로(2027-01-02 사용자 "상단바 버튼들 줄여서 1줄로 만들어 현황판 더 보이게") — 가끔 쓰는 단추는 더보기 */
+@media screen and (min-width:760px){
+html.rv body>header>.bar{flex-wrap:nowrap;padding-top:5px;padding-bottom:4px}html.rv .bar>*{flex:none}html.rv .bar .gsearch{flex:0 1 300px;min-width:110px}html.rv .bar .gsearch input{width:100%}html.rv .bar>.spacer{flex:1 1 0}
+html.rv .bar .battg{margin-left:0}html.rv .bar :is(.sync,#rtDot,#storeBox){white-space:nowrap}
+html.seol.rv .seol-ram{width:98px;height:66px;margin:2px -2px -9px 6px}
+}
+/* 포스기(1024×768)에서 현황판이 한눈에(2027-01-02 사용자 "상단줄 좀 줄여서 테이블 한눈에 다 나오게"). 포스기 크기(1024·1280·1366)만 — 넓은 모니터는 그대로. 기능·단추는 다 그대로 */
+@media screen and (min-width:760px) and (max-width:1199px),screen and (min-width:1200px) and (max-width:1400px) and (max-height:760px){
+html.rv body{min-width:0}
+html.rv body>header>.bar{padding:4px 8px 3px;gap:4px;min-width:0;width:100%}
+html.rv .bar .btn,html.rv .battg{padding:2px 7px;font-size:13px;min-height:29px;line-height:1.3;display:inline-flex;align-items:center}html.rv .bar .wlbtn{padding:2px 9px}
+html.rv #reserveBrand,html.rv .bar>.spacer,html.rv .bar .seol-hi{display:none!important}html.rv #rtDot{font-size:0!important;margin:0!important}html.rv #rtDot::first-letter{font-size:14px}html.rv .bar .sync:not([data-kind=err]){display:none}html.rv #storeSel{max-width:104px;font-size:13px!important;padding:2px 3px!important}html.rv #storeBox{margin-right:0!important;font-size:13px}
+html.rv .datelabel{font-size:16px;min-width:112px;padding:1px 3px}html.rv .bar .gsearch{flex:1 1 130px;min-width:90px}html.rv .bar .gsearch input{width:100%;padding-top:3px;padding-bottom:3px;font-size:13.5px}
+html.seol.rv body>header{border-top-width:2px}html.seol.rv .seol-ram{width:62px;height:42px;margin:1px -3px -5px 4px}
+html.seol.rv .seol-band{zoom:.42}html.seol.rv body>#main{padding-top:25px}
+html.rv main{padding:6px 8px 6px;grid-template-columns:min(var(--lw,400px),29vw) 9px minmax(0,1fr)}
+html.rv .panel{padding:7px;border-width:3px!important}
+html.rv #listPanel{font-size:13.5px}html.rv #listPanel .stat{padding:3px 7px}html.rv #listPanel .stat .v{font-size:15px}html.rv #listPanel .stats{gap:4px;margin:5px 0}html.rv #listPanel .seg button{padding:4px 7px;font-size:13px}html.rv #quick{padding:7px!important;gap:4px}html.rv #quick input{padding:4px 6px;font-size:13.5px}html.rv :is(#qTime){flex-basis:66px}html.rv #qPP{flex-basis:62px}html.rv #qPhone{flex-basis:100px}
+html.rv :is(.dupbar,.tightbar){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 7px;margin-bottom:5px;white-space:nowrap;flex:none}html.rv :is(.dupbar,.tightbar)>*{flex:none;font-size:12.5px;padding-top:1px;padding-bottom:1px}html.rv :is(.dupbar .dh,.tightbar .th) small{display:none}
+html.rv .btop{margin-bottom:5px;gap:4px 8px;flex:none}html.rv .btop h2,html.rv .btop .spacer{display:none}html.rv .ftabs button{padding:3px 11px;font-size:15px}html.rv .legend{gap:3px 7px;font-size:11.5px;margin-left:auto}html.rv .btop .btn{padding:2px 6px;font-size:12px}
+html.rv .timebox{padding:2px 7px;margin-bottom:5px;flex:none;flex-wrap:nowrap}html.rv .timebox input[type=range]{height:26px;min-width:80px}html.rv .timebox input[type=range]::-webkit-slider-thumb{width:24px;height:24px;margin-top:-6px}html.rv .tnow{font-size:17px;min-width:48px}html.rv .twin{display:none}
+html.rv #boardPanel .floor{flex:5 1 0;min-height:284px}html.rv #boardPanel .grp{display:flex;flex-direction:column;padding:0 6px;min-height:0}html.rv .floor .grp:first-child{padding-left:0}html.rv .floor .grp:last-child{padding-right:0}html.seol.rv .grp h3,html.rv .grp h3{padding:1px 6px;margin:0 0 4px;font-size:12px;flex:none}
+html.rv #boardPanel :is(.cols){flex:1;gap:5px;min-height:0}html.rv #boardPanel .floor{--r:4}html.rv #boardPanel .floor:has(.cell:nth-child(5)){--r:5}html.rv #boardPanel .floor:has(.cell:nth-child(6)){--r:6}html.rv #boardPanel .floor:has(.cell:nth-child(7)){--r:7}html.rv #boardPanel .floor:has(.cell:nth-child(8)){--r:8}html.rv #boardPanel .floor:has(.cell:nth-child(9)){--r:9}html.rv #boardPanel .col{gap:5px;min-height:0;display:grid;grid-template-rows:repeat(var(--r),minmax(48px,1fr))}
+html.rv #boardPanel .bar29{flex:1 1 0;min-height:66px;margin-top:10px;padding:10px 0 0}html.rv .bar29 h3{display:none}html.rv #boardPanel .barrow{flex:1;max-width:none;gap:5px}
+html.rv #boardPanel :is(.cols,.barrow) .cell{flex:1 1 0;min-height:48px;padding:2px;gap:0;overflow:hidden;line-height:1.2}
+html.rv #boardPanel :is(.cols,.barrow) .cell .cn{font-size:15.5px;line-height:1.15}html.rv #boardPanel :is(.cols,.barrow) .cell .ci{font-size:12.5px;white-space:nowrap}html.rv #boardPanel :is(.cols,.barrow) .cell:not(.empty) .no{font-size:11.5px;line-height:1.1}
+html.rv #boardPanel .cell :is(.memo,.depb,.ckok,.tightb){margin-top:0;font-size:10.5px;line-height:1.3;padding:0 5px}html.rv #boardPanel .cell .ckb:not(.on){width:17px;height:17px;top:3px;right:3px}
+html.rv #boardPanel .cell.st-dup{padding-top:15px;border-width:2px}html.rv #boardPanel .cell.st-dup .no{color:#fff!important;z-index:1;top:1px!important}html.rv #boardPanel :is(.cols,.barrow) .cell:not(.empty) .no{position:absolute;left:5px;top:2px;font-size:13px}html.rv #boardPanel :is(.cols,.barrow) .cell:not(.empty):not(.st-dup){padding-top:11px}html.rv #boardPanel .cell .pctb{top:auto;bottom:2px;left:3px}html.rv #boardPanel .cell.st-dup .dn{font-size:12px;line-height:1.2;white-space:nowrap;letter-spacing:-.05em}html.rv #boardPanel .cell.st-dup .dn small{font-size:10.5px}html.rv #boardPanel .cell .dupb{top:1px;left:2px;right:2px;font-size:10.5px;line-height:1.25}
+html.rv #boardPanel .cell .ckb.on{width:20px;height:18px;overflow:hidden;white-space:nowrap;text-align:left;text-indent:0;padding:0 5px;line-height:18px}
+}
+@media screen and (min-width:760px) and (max-width:1400px) and (max-height:700px){
+html.rv #boardPanel :is(.cols,.barrow) .cell:not(.empty):not(.st-dup){padding-top:3px;line-height:1.1}html.rv #boardPanel :is(.cols,.barrow) .cell .cn{font-size:14.5px;line-height:1.1}html.rv #boardPanel :is(.cols,.barrow) .cell .ci{font-size:12px;line-height:1.1}html.rv #boardPanel .cell :is(.memo,.depb,.ckok,.tightb){line-height:1.1;font-size:10px}html.rv #boardPanel .cell.st-dup{padding-top:15px}html.rv #boardPanel .cell.st-dup .dn{line-height:1.1}
+}
