@@ -32,6 +32,20 @@ for src,dst in [('src/reserve/reserve.html','dist/reserve.html'),('src/order/ord
     open(dst,'w',encoding='utf-8').write(s)
 PY
 python3 src/payroll/build.py
+python3 - <<'PY'
+# NEW 예약 관리: 완성된 reserve.html 에 새 겉모습(next.css·next.js)만 얹음. 철 테마·남색 테마는 이 화면에서 뺌
+import re
+s=open('dist/reserve.html',encoding='utf-8').read(); R=lambda p:open('src/reserve/'+p,encoding='utf-8').read()
+def one(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a[:60]); s=s.replace(a,b)
+for a in ('<script defer src="winter.js"></script>\n','<link rel="stylesheet" href="seol.css">\n','<script src="seol.js"></script>\n'): one(a,'')
+s,n=re.subn(r'<script>/\* 남색 테마.*?</script>\n','',s,count=1,flags=re.S); assert n==1
+one('<html lang="ko">','<html lang="ko" class="nx">'); one('<title>일품집 예약</title>','<title>일품집 NEW 예약</title>')
+one('</head>\n<body>\n<header>','<style>\n'+R('next.css')+'</style>\n</head>\n<body>\n<header>')
+i=s.rindex('</body>'); s=s[:i]+'<script>\n'+R('next.js')+'</script>\n'+s[i:]
+open('dist/reserve-next.html','w',encoding='utf-8').write(s); print('reserve-next.html',len(s))
+PY
 cp src/reserve/seol.css src/reserve/seol.js dist/   # 예약관리 설날 테마
 cp src/callin/callin.webmanifest src/callin/callin-sw.js src/callin/callin-192.png src/callin/callin-512.png dist/   # 전화 예약 앱 설치·공유받기용
 cp src/deposit/deposit.webmanifest src/deposit/deposit-192.png src/deposit/deposit-512.png dist/

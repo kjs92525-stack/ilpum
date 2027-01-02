@@ -1,0 +1,91 @@
+# NEW 예약 관리(2027-01-02 사용자: 예약 관리 밑에 하나 더, 기능은 똑같이) — reserve.html 에 next.css/js 만 얹은 화면. 지어낸 이름만. SHOT=폴더 면 사진
+import asyncio, json, os, datetime
+from playwright.async_api import async_playwright
+NEW='bdqcrbnbuoujozlpttbe.supabase.co'; F1='0134d989-757a-4b60-9cb3-93245de2cac8'
+KST=datetime.timezone(datetime.timedelta(hours=9)); D0=datetime.datetime(2027,1,9,18,12,tzinfo=KST); T='2027-01-09'; T2='2027-01-10'
+n=[0]
+def R(name,tm,tb,pp='4',**k): n[0]+=1; return {"id":f"r{n[0]}","c":"2027-01-02","u":1,"pp":pp,"req":"","done":False,"name":name,"time":tm,"phone":"","tnote":"","tables":tb,**k}
+IT=[R('가온별','18:30',['1'],phone='010-0000-1234'),R('나래솔','18:00',['2'],'2'),R('다온결','18:30',['3','4'],'7',req='창가 부탁'),R('라온빛','18:00',['5'],done=True,inT='17:30'),R('마루미','19:30',['5']),R('바론한','18:00',['6'],'6',done=True,inT='18:05',req='10%'),
+ R('사랑찬','18:30',['7'],'5',req='예약금 5만원 확인필'),R('아라별','18:30',['8'],'5',req='예약금 5만원 (입완)'),R('자온솔','18:30',['11'],auto='new'),R('차오결','18:30',['12']),R('하람빛','19:00',['12'],'3'),R('누리미','17:30',['13'],done=True),R('도담한','20:30',['14']),
+ R('로운찬','18:30',['20'],c=T),R('미르별','18:00',['23','22'],'8',done=True,inT='18:02'),R('보담솔','18:30',['29','30'],'8'),R('새별결','18:30',['R4-1','R4-2','R4-3','R4-4'],'14'),R('아람빛','18:00',['42'],'6',done=True,inT='17:58'),R('온새미','18:00',['43'],'5'),R('한별한','19:00',[],'4'),R('해솔찬','18:30',['50'],tnote='전화취소')]
+TM=[R('슬찬별','12:00',['1'],'2'),R('윤슬솔','18:00',['1'],'4'),R('시나결','18:30',['10'],'6')]
+DAYS={T:IT,T2:TM}; PUT=[]
+async def h(r):
+  u=r.request.url
+  if 'localhost' in u: return await r.continue_()
+  J=lambda o: r.fulfill(status=200,content_type='application/json',body=json.dumps(o))
+  if '/rpc/sch_my_stores' in u: return await J([{"id":F1,"name":"본점","is_hq":True,"role":"hq","can_pay":True}])
+  if '/rest/v1/res_days' in u:
+    if r.request.method!='GET': PUT.append(json.loads(r.request.post_data)); return await J([{"rev":4}])
+    if 'id=eq.2' not in u: return await J([{"id":k,"data":{"items":v}} for k,v in DAYS.items()])
+    k=u.split('id=eq.2')[1][:9]; v=DAYS.get('2'+k); 
+    return await J([] if v is None else [{"id":'2'+k,"rev":3,"data":{"items":v}}])
+  fp=os.environ.get('FONTS')
+  if fp and 'nanum-square-round' in u: return await r.fulfill(path=fp+'/'+u.split('/')[-1],headers={'access-control-allow-origin':'*'})
+  if r.request.method!='GET' and '/rest/v1/' in u: return await J([{}])
+  return await J([])
+S={"ses":{"access_token":"t","refresh_token":"r","expires_at":1900000000,"user":{"email":"x@ilpum.invalid"}}}
+async def main():
+  ok=True
+  def chk(n,c,x=''):
+    nonlocal ok; ok&=bool(c); print('OK  ' if c else 'FAIL',n,'' if c else x)
+  async with async_playwright() as p:
+    b=await p.chromium.launch(executable_path='/opt/pw-browsers/chromium'); D=os.environ.get('SHOT')
+    async def opn(w,hh,page='reserve-next.html',**k):
+      c=await b.new_context(timezone_id='Asia/Seoul',viewport={'width':w,'height':hh},**k); pg=await c.new_page(); pg.set_default_timeout(4000); pg.errs=[]; pg.on('pageerror',lambda e:pg.errs.append(str(e)))
+      await pg.clock.install(time=D0); await pg.route('**/*',h); await pg.route_web_socket(f'wss://{NEW}/**',lambda ws: asyncio.ensure_future(ws.close()))
+      await pg.add_init_script(f"localStorage.setItem('ilpum-fr-conf',{json.dumps(json.dumps(S))})"); await pg.goto('http://localhost:8765/'+page); await pg.wait_for_timeout(1500); return c,pg
+    async def part1():
+     c,pg=await opn(1268,836); cell=lambda t: pg.locator(f'#boardPanel .cell[data-cell="{t}"]'); it=lambda nm: pg.evaluate("n=>items(ui.date).find(x=>x.name===n)||null",nm); W=pg.wait_for_timeout
+     async def shot(k):
+       if D: await pg.screenshot(path=f'{D}/t111-{k}.png')
+     await shot('a'); chk('1·2층이 한 화면에, 명단은 닫힘', await cell('1').is_visible() and await cell('R4-4').is_visible() and not await pg.locator('#listPanel').is_visible())
+     # 도착 → 저장·도착 시각, 두 번 눌러도 창 안 뜸
+     q=await cell('1').locator('[data-arrck]').bounding_box(); await pg.mouse.dblclick(q['x']+30,q['y']+14); await W(900); x=await it('가온별')
+     chk('도착 누르면 도착·도착 시각, 두 번 눌러도 그대로', x['done'] and x.get('inT')=='18:12' and not await pg.evaluate('dlg.open'),x); chk('서버에 저장', any(z.get('inT')=='18:12' for w in PUT for z in w.get('data',{}).get('items',[])))
+     chk('방금 도착한 칸엔 나감 없음, 20분 지난 칸엔 있음', await cell('1').locator('[data-nxout]').count()==0 and await cell('5').locator('[data-nxout]').count()==1)
+     await pg.click('#toastAct'); await W(200); x=await it('가온별'); chk('도착 되돌리기', not x['done'] and not x.get('inT'),x)
+     await cell('5').locator('[data-nxout]').click(); await W(900); x=await it('라온빛'); tx=await cell('5').inner_text(); chk('나감 → 흔적 남고 비워짐', x.get('outT')=='18:12' and '나감 라온빛' in tx or '마루미' in tx,(x,tx))
+     await shot('b'); await cell('5').locator('[data-nxback]').click(); await W(900); x=await it('라온빛'); chk('흔적 누르면 다시 식사 중', not x.get('outT') and x['done'])
+     # 챙길 것
+     async def rows(): return await pg.locator('#listPanel [data-row]:visible').count()
+     for k,e in (('late',2),('dup',4),('none',1),('new',1)):
+       await pg.click(f'[data-care={k}]'); await W(150); r=await rows(); chk(f'챙길 것 {k} → 그 손님만', r==e,r)
+     await pg.click('[data-nxclose]'); await pg.click('[data-nxp=list]'); await W(150); chk('명단 열면 전체 목록·입력칸', await rows()>=18 and await pg.locator('#qName').is_visible()); await shot('c')
+     await pg.click('#listPanel [data-f=dep]'); await W(100); chk('예약금 탭·입금확인 그대로', await pg.locator('#listPanel [data-depok]:visible').count()==1); await pg.click('#listPanel [data-depok]'); await W(150); chk('입금확인 → 입완','입완' in (await it('사랑찬'))['req']); await pg.click('#listPanel [data-f=all]'); await pg.click('[data-nxclose]'); await W(150)
+     await cell('11').locator('[data-ckok]').click(); await W(200); chk('네이버 확인', not (await it('자온솔')).get('auto'))
+     # 칸 누르면 원래 수정 창 · 저장해도 도착 시각 유지
+     await cell('6').click(position={'x':30,'y':50}); await W(200); chk('칸 → 원래 수정 창', await pg.evaluate('dlg.open') and await pg.input_value('#fName')=='바론한'); await shot('d'); fit=lambda: pg.evaluate("[...dlg.querySelectorAll('*')].filter(e=>e.getBoundingClientRect().right>dlg.getBoundingClientRect().right+1).length"); chk('수정 창 안 넘침', await fit()==0); await pg.fill('#fReq','10% 생일'); await pg.click('[data-d=save]'); await W(300); x=await it('바론한'); chk('수정 저장해도 도착 시각 유지', x['req']=='10% 생일' and x.get('inT')=='18:05',x)
+     # 한 줄로 새 예약
+     await pg.fill('#gq','푸른별 7시 4명 창가'); await W(500); chk('검색칸에 새 예약 줄', '19:00 푸른별 4명 창가' in await pg.locator('.nxnew').inner_text()); await shot('e'); await pg.keyboard.press('Enter'); await W(400)
+     v=await pg.evaluate("['qName','qTime','qPP','qTables','qReq'].map(i=>document.getElementById(i).value)"); chk('칸 채우고 자리 추천까지', v[0]=='푸른별' and v[2]=='4' and v[3] and v[4]=='창가',v); await shot('f')
+     await pg.click('[data-act=qadd]'); await W(300); x=await it('푸른별'); chk('추가 → 저장, 명단 닫히고 지금으로', x and x['time']=='19:00' and not await pg.locator('#listPanel').is_visible() and await pg.evaluate('followNow'),x)
+     await pg.fill('#gq','가온별 7시 3명'); await W(400); await pg.keyboard.press('Enter'); await W(300); await pg.click('[data-act=qadd]'); await W(300); chk('같은 이름이면 물어봄', await pg.evaluate('dlg.open')); await pg.click('[data-d=close]'); await pg.click('[data-nxclose]')
+     await pg.fill('#gq','1234'); await W(500); chk('전화번호로 찾기','가온별' in await pg.locator('#gres').inner_text()); await pg.fill('#gq','윤슬솔'); await W(500); await pg.keyboard.press('Enter'); await W(700); chk('다른 날 예약 찾아가기', await pg.evaluate('ui.date')==T2); await pg.fill('#gq','')
+     # 다른 날짜
+     await pg.click('#prevD'); await W(300); await pg.click('#nextD'); await W(500); tx=await cell('1').inner_text(); chk('내일은 자리마다 첫 손님 + 뒤 손님','슬찬별' in tx and '18:00' in tx,tx); await shot('g'); await pg.click('[data-nxt="1080"]'); await W(200); chk('시간 누르면 그 시간','윤슬솔' in await cell('1').inner_text()); await pg.click('[data-nxnow]'); await W(150); chk('하루 전체로','슬찬별' in await cell('1').inner_text())
+     await pg.click('#todayBtn'); await W(500)
+     # 꾹 눌러 이동(원래 기능)
+     await pg.evaluate('mvMs=300'); q=await cell('1').bounding_box(); await pg.mouse.move(q['x']+35,q['y']+55); await pg.mouse.down(); await W(450); q2=await cell('41').bounding_box(); await pg.mouse.move(q2['x']+30,q2['y']+30,steps=6); await shot('h'); await pg.mouse.up(); await W(300); x=await it('가온별'); chk('꾹 눌러 1층 → 2층 이동', x['tables']==['41'],x)
+     await pg.keyboard.press('Control+z'); await W(300); chk('Ctrl+Z 되돌리기',(await it('가온별'))['tables']==['1'])
+     # 더보기: 원래 단추
+     await pg.click('#nxMore'); await W(150); await shot('i'); vis=await pg.evaluate("['printBtn','xlsxBtn','resRedo','trashBtn','dedupeBtn','nxLed','nxCxl'].filter(i=>document.getElementById(i).offsetParent)"); chk('더보기에 인쇄·엑셀·다시 실행·휴지통·중복 정리·배치 수정·취소', len(vis)==7,vis)
+     await pg.click('#trashBtn'); await W(150); chk('휴지통', '휴지통' in await pg.locator('#dlgBody').inner_text() and await fit()==0); await pg.click('[data-d=close]'); await pg.click('#nxMore'); await pg.click('#printBtn'); await W(200); chk('인쇄 창', await pg.evaluate('dlg.open') and await fit()==0); await shot('l'); await pg.keyboard.press('Escape'); await cell('12').click(position={'x':30,'y':30}); await pg.wait_for_timeout(200); chk('겹친 칸 → 테이블 창', '차오결' in await pg.locator('#dlgBody').inner_text() and await fit()==0); await shot('m'); await pg.keyboard.press('Escape')
+     pg.on('dialog',lambda d: asyncio.ensure_future(d.accept())); await pg.click('#nxMore'); await pg.click('#nxLed'); await W(250); chk('배치 수정 화면', await pg.evaluate('!!layoutEdit') and await pg.locator('.cell.ed').count()>20); await shot('j'); await pg.evaluate("layoutEdit=null;render()"); await W(100)
+     await pg.keyboard.press('Alt+w'); await W(300); chk('웨이팅표 Alt+W', await pg.locator('#wlPad').is_visible()); await shot('k'); await pg.keyboard.press('Alt+w')
+     chk('오류 없음', not pg.errs, pg.errs); await c.close()
+    async def part2():
+     for w,hh,nm in ((1068,836,'메뉴 열린 PC'),(1136,640,'낮은 노트북'),(1920,1000,'큰 모니터'),(820,1100,'태블릿'),(390,800,'폰')):
+       c,pg=await opn(w,hh); o=await pg.evaluate("[document.documentElement.scrollWidth-innerWidth,document.documentElement.scrollHeight-innerHeight]"); chk(f'{nm} 밖으로 안 넘침', o[0]<=0 and o[1]<=0 and not pg.errs,(o,pg.errs)); (await pg.screenshot(path=f'{D}/t111-{w}.png')) if D else None; await c.close()
+     # 통합관리 왼쪽 메뉴: 예약 관리 바로 밑, 단축키도 새 화면으로
+     c,pg=await opn(1500,900,'index.html'); L=await pg.evaluate("[...document.querySelectorAll('#menu .mi')].filter(b=>!b.hidden).map(b=>b.textContent.trim())"); chk('메뉴: 예약 관리 바로 밑 NEW 예약 관리', 'NEW 예약 관리' in L and L.index('NEW 예약 관리')==L.index('예약 관리')+1,L)
+     await pg.click('#menu [data-m=resn]'); await pg.wait_for_timeout(1800); fr=next((f for f in pg.frames if 'reserve-next.html' in f.url),None); chk('누르면 새 화면', fr and await fr.locator('.nb .cell').count()>50)
+     if D: await pg.screenshot(path=f'{D}/t111-menu.png')
+     await pg.focus('#menu [data-m=resn]'); await pg.keyboard.press('Alt+w'); await pg.wait_for_timeout(300); chk('바깥에서 Alt+W 도 새 화면 웨이팅표', await fr.locator('#wlPad').is_visible())
+     await pg.click('#menu [data-m=res]'); await pg.wait_for_timeout(1500); chk('예약 관리로 돌아가기', any(f.url.endswith('/reserve.html') for f in pg.frames) and not pg.errs,pg.errs); await c.close()
+     # 원래 화면은 그대로
+     c,pg=await opn(1500,900,'reserve.html'); chk('원래 예약 관리엔 안 섞임', await pg.evaluate("!window.__NX&&!document.getElementById('nxTop')&&!!document.getElementById('tRange')") and not pg.errs,pg.errs); await c.close()
+    await asyncio.gather(part1(),part2())
+    await b.close()
+  print('모두 통과' if ok else '실패 있음')
+asyncio.run(main())

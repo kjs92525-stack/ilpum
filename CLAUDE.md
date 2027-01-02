@@ -19,7 +19,7 @@
 - **Supabase 두 개 — 섞지 말 것.** 예전 `fmzpmekypmjuydgxpnlu`(예전 예약·근무표, Claude 도구로 접근 불가) / **새 `bdqcrbnbuoujozlpttbe`**(서울, `ilpum-franchise`, 지금 쓰는 것). 화면을 고칠 때 **어느 서버를 읽는지** 먼저 확인.
 - **`service_role`·`sb_secret_` 키는 절대 HTML·저장소에 넣지 말 것.** 공개(anon) 키는 소스에 `/*OLDKEY*/`·`/*NEWKEY*/` 자리 표시, 빌드가 `keys.json`(gitignore)에서 채움. 키는 손으로 옮겨 적지 말고 JWT 를 디코드해 `ref`·`role` 확인.
 - 새 서버의 `stores`/`profiles` 등 프랜차이즈 기본 구조는 다른 채팅에서 만든 것 → **참조만**. 근무표 모듈은 `sch_` 표·함수만 씀.
-- 화면(src → dist): 통합 틀 `src/portal`→`index.html` · 근무표 `src/schedule`(core/app/img/events.js)→`ilpum-schedule.html` · 예약 `src/reserve/reserve.html` · 급여 `src/payroll/pay.html` · 발주 `src/order/order.html` · 공지 `src/notice` · 게시판 `src/board` · 손님용 현황판 `src/display/display.html` · 상권분석(별도 프로그램, 서버 없음) `src/sangkwon/sangkwon.html`.
+- 화면(src → dist): 통합 틀 `src/portal`→`index.html` · 근무표 `src/schedule`(core/app/img/events.js)→`ilpum-schedule.html` · 예약 `src/reserve/reserve.html`(+ 메뉴 'NEW 예약 관리' = 같은 파일에 `next.css`·`next.js` 를 빌드가 얹은 `reserve-next.html`, decisions 75) · 급여 `src/payroll/pay.html` · 발주 `src/order/order.html` · 공지 `src/notice` · 게시판 `src/board` · 손님용 현황판 `src/display/display.html` · 상권분석(별도 프로그램, 서버 없음) `src/sangkwon/sangkwon.html`.
 - 서버 함수: `supabase/functions/`(create-account, manage-accounts, manage-stores, naver-notify, sync-old …). 마이그레이션 `supabase/migrations/`, 아직 안 적용된 건 `pending_*.sql`.
 - 근무표 데이터는 `sch_items (store_id, kind, id) → data`, 삭제는 `deleted` 표시. **요일 번호: `off`·`days`·`wk` 는 일요일=0, `aw` 는 월요일=0.**
 

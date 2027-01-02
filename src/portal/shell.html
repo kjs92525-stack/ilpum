@@ -205,7 +205,7 @@ html.th-navy body{font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothi
 /*ENGINE*/
 
 /* ================= 설정 (파일 이름이 다르면 여기만 고치세요) ================= */
-const FILES={ home:'home.html', res:'reserve.html', sch:'ilpum-schedule.html', pay:'pay.html',
+const FILES={ home:'home.html', res:'reserve.html', resn:'reserve-next.html', sch:'ilpum-schedule.html', pay:'pay.html',
               ord:'order.html', notice:'notice.html', board:'board.html' };
 const NEW={url:'https://bdqcrbnbuoujozlpttbe.supabase.co',key:'/*NEWKEY*/'};   // 근무표 · 예약 (둘 다 새 서버, 매장별로 나뉨)
 
@@ -228,7 +228,7 @@ const ic=n=>`<svg class="i" viewBox="0 0 24 24">${ICON[n]}</svg>`;
 // 화면 하나하나: frame = 어떤 창에 띄울지, view = 근무표 안의 어느 화면인지
 const ROUTES={
   home:{t:'홈',frame:'home'},
-  dash:{t:'오늘 현황'}, res:{t:'예약 관리',frame:'res'},
+  dash:{t:'오늘 현황'}, res:{t:'예약 관리',frame:'res'}, resn:{t:'NEW 예약 관리',frame:'resn'},
   staff:{t:'직원 관리',frame:'sch',view:'staff'},
   daily:{t:'근무 스케줄 · 일용직근무자',frame:'sch',view:'daily'},
   cards:{t:'근무 스케줄',frame:'sch',view:'cards'}, week:{t:'근무 스케줄 · 주간표',frame:'sch',view:'week'}, cal:{t:'근무 스케줄 · 휴무 달력',frame:'sch',view:'cal'}, day:{t:'근무 스케줄 · 하루',frame:'sch',view:'day'},
@@ -242,6 +242,7 @@ const MENU=[
   {id:'notice',label:'공지사항',icon:'bell'},
   {id:'dash',label:'오늘 현황',icon:'grid'},
   {id:'res',label:'예약 관리',icon:'cal'},
+  {id:'resn',label:'NEW 예약 관리',icon:'cal'},      // 2027-01-02 사용자: 예약 관리 밑에 하나 더, 기능은 똑같이(reserve.html + next.css/js)
   {id:'sch',label:'근무 스케줄',icon:'clock',sub:[['cards','스케줄'],['cal','휴무 달력'],['week','주간표'],['daily','일용직근무자'],['rules','기간 설정'],['me','내 스케줄']]},
   {id:'staff',label:'직원 관리',icon:'user',needEdit:true},
   {id:'pay',label:'급여 관리',icon:'card',payOnly:true},
@@ -358,7 +359,7 @@ function navOpen(){ return !document.body.classList.contains('nav-hidden'); }
 $('#tog').onclick=()=>{ if(navOpen()) setNav(false); else setNav(true,true); }; /* 햄버거로 연 메뉴는 빈 화면을 누르면 닫혀요 */ $('#hideBtn').onclick=()=>setNav(false); $('#scrim').onclick=()=>setNav(false);
 // 웨이팅표 단축키를 통합관리 화면(바깥)에서 눌러도 예약관리로 전달(2026-12-20 사용자: '안열려' — 왼쪽 메뉴를 누른 뒤엔 키가 예약 화면까지 안 감)
 document.addEventListener('keydown',e=>{ if(!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.repeat||!['KeyW','KeyQ','KeyZ'].includes(e.code)) return;
-  const R=ROUTES[cur]; const w=R&&R.frame==='res'&&frames.res&&frames.res.contentWindow; if(!w||!w.wlToggle) return;
+  const R=ROUTES[cur]; const w=R&&['res','resn'].includes(R.frame)&&frames[R.frame]&&frames[R.frame].contentWindow; if(!w||!w.wlToggle) return;
   e.preventDefault(); try{ if(e.code==='KeyW') w.wlToggle(); else if(e.code==='KeyQ') w.wlEnter(); else w.wlUndo(); }catch(x){} });
 document.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&e.key==='b'){ e.preventDefault(); setNav(!navOpen()); } if(e.key==='Escape'&&mobile()&&navOpen()) setNav(false); });
 $('#menu').addEventListener('click',e=>{
