@@ -6,7 +6,7 @@
 const $=s=>document.querySelector(s), OUTMIN=20, OUTSHOW=90;      // 나감 단추가 생기기까지(분, 도착과 헷갈려 누르지 않게) / 나간 손님 흔적을 남겨 두는 시간(분)
 const today=()=>ui.date===todayStr(), live=()=>today()&&followNow, whole=()=>!today()&&followNow;      // whole: 다른 날짜는 시간을 고르기 전엔 자리마다 첫 손님을 보여 줌
 const has=(x,t)=>(x.tables||[]).map(String).includes(t), M=x=>toMin(x.time);
-const NX=window.__NX={care:'',open:false,eat:0};
+const NX=window.__NX={care:'',open:false,eat:0,fl:'one'}; try{ NX.fl=localStorage.getItem('nx-floor')||'one'; }catch(e){}      // 층 보기: one=한 층씩(기본, 2027-01-02 사용자 "따로 볼 일이 더 많아서") / all=같이
 
 /* ---- 머리 ---- */
 const bar=$('body>header .bar'), mk=(tag,id,cls,html)=>{ const e=document.createElement(tag); if(id) e.id=id; if(cls) e.className=cls; if(html!=null) e.innerHTML=html; if(tag==='button') e.type='button'; return e; };
@@ -15,6 +15,7 @@ const top=mk('div','nxTop','','<div id="nxFlow"></div><div id="nxBar"><div id="n
 bar.append(menu); $('.gsearch').after(add,$('#resUndo'),$('#printBtn'),$('#battBtn'),more); $('body>header').after(top);
 menu.append($('#xlsxBtn'),$('#importIn').closest('label'),$('#resRedo'),$('#trashBtn'),$('#dedupeBtn'));
 const led=mk('button','nxLed','btn','배치 수정'), cxl=mk('button','nxCxl','btn','취소·노쇼 보기'); menu.append(cxl,led,$('.buildv'));
+$('.gsearch').after($('#nWait'));      // 새 예약 알림: 타임라인을 가리지 않게 검색칸 옆으로
 $('#nxA').after($('#wlBtn')); $('#nxSt').append($('#sync'));
 $('#gq').placeholder='이름·번호로 찾기, 또는 새 예약 적기 (가온별 7시 6명 창가)'; $('#resUndo').textContent='되돌리기'; $('#todayBtn').textContent='오늘';
 more.onclick=e=>{ e.stopPropagation(); led.hidden=!canEditLayout()||!!layoutEdit; menu.hidden=!menu.hidden; };
@@ -39,15 +40,15 @@ function cares(){ const l=active(ui.date), w=l.filter(x=>!x.done); return [['new
 function paintTop(){
   const l=active(ui.date).filter(x=>M(x)!=null), ms=l.map(M), a=Math.max(600,Math.floor(Math.min(660,...ms)/30)*30), z=Math.min(1320,Math.floor(Math.max(1230,...ms)/30)*30), s=[];
   for(let m=a;m<=z;m+=30) s.push({m,l:l.filter(x=>M(x)>=m&&M(x)<m+30)}); const sum=q=>q.reduce((n,x)=>n+people(x.pp),0), mx=Math.max(20,...s.map(x=>sum(x.l)));
-  $('#nxFlow').innerHTML=s.map(x=>{ const n=sum(x.l), c=sum(x.l.filter(y=>y.done)), on=!followNow&&ui.t>=x.m&&ui.t<x.m+30; return `<button type="button" data-nxt="${x.m}" aria-pressed="${on}" title="${fromMin(x.m)} ${x.l.length}팀 ${n}명"><em>${n||''}</em><i style="height:${n?Math.max(3,n/mx*24):0}px"><u style="height:${n?c/n*100:0}%"></u></i><span>${x.m%60?':30':x.m/60+'시'}</span></button>`; }).join('')+(today()&&nowMin()>=a&&nowMin()<z+30?`<div id="nxNow" style="left:${(nowMin()-a)/(z+30-a)*100}%"></div>`:'');
+  $('#nxFlow').innerHTML=s.map(x=>{ const n=sum(x.l), c=sum(x.l.filter(y=>y.done)), on=!followNow&&ui.t>=x.m&&ui.t<x.m+30; return `<button type="button" data-nxt="${x.m}" aria-pressed="${on}" title="${fromMin(x.m)} ${x.l.length}팀 ${n}명"><em>${n||''}</em><i style="height:${n?Math.max(3,n/mx*16):0}px"><u style="height:${n?c/n*100:0}%"></u></i><span>${x.m%60?':30':x.m/60+'시'}</span></button>`; }).join('')+(today()&&nowMin()>=a&&nowMin()<z+30?`<div id="nxNow" style="left:${(nowMin()-a)/(z+30-a)*100}%"></div>`:'');
   const left=active(ui.date).filter(x=>!x.done).length, C=cares(), nc=items(ui.date).filter(isCxlAny).length, b=(d,p,t,c='')=>`<button type="button" class="nxc ${c}" ${d} aria-pressed="${!!p}">${t}</button>`;
-  $('#nxA').innerHTML=(both()||layoutEdit?'':FLOORS.map(f=>b(`data-floor="${esc(f.key)}"`,f.key===ui.floor,esc(f.name))).join(''))+b('data-nxp="list"',NX.open&&!NX.care,`명단 <small>올 손님 ${left}</small>`);
+  $('#nxA').innerHTML=(layoutEdit||FLOORS.length<2?'':`<span class="nxf">${FLOORS.map(f=>b(`data-floor="${esc(f.key)}"`,!both()&&f.key===ui.floor,`${esc(f.name)}${both()?'':` <small>빈자리 ${freeN(f)}</small>`}`)).join('')}${canBoth()?b('data-nxall="1"',both(),'같이'):''}</span>`)+b('data-nxp="list"',NX.open&&!NX.care,`명단 <small>${left}</small>`);
   $('#nxC').innerHTML=C.map(c=>b(`data-care="${c[0]}"`,NX.open&&NX.care===c[0],`${c[1]} ${c[2].length}`,c[3]||'r')).join('')+(nc?b('data-nxcxl="1"',false,`취소 ${nc}`,'g'):'')+(followNow?'':b('data-nxnow="1"',false,today()?`${fromMin(ui.t)} 보는 중 · 지금으로`:`${fromMin(ui.t)} 보는 중 · 하루 전체`,'v'));
   updateUndo();
 }
 top.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; const d=b.dataset;
   if(d.nxt){ followNow=false; ui.t=Math.max(600,Math.min(1320,+d.nxt)); return renderBoard(); }
-  if(d.floor){ ui.floor=d.floor; return renderBoard(); }
+  if(d.floor||d.nxall){ NX.fl=d.floor?'one':'all'; try{ localStorage.setItem('nx-floor',NX.fl); }catch(e){} if(d.floor) ui.floor=d.floor; return renderBoard(); }
   if(d.nxp) return drawer(!(NX.open&&!NX.care));
   if(d.care) return drawer(!(NX.open&&NX.care===d.care),d.care);
   if(d.nxcxl) return cxlDialog();
@@ -77,21 +78,22 @@ cellHtml=(t,map)=>{
   const use=!!it.done, late=live()?lateBy(it):0, e=use&&today()?nowMin()-toMin(it.inT||it.time):-1, st=use?'in':late?'late':today()&&M(it)-(live()?nowMin():ui.t)<=35?'soon':'r';
   const need=depNeed(it), tag=(need?'<i class="bad">예약금 확인</i>':hasDep(it)?'<i class="dp">예약금</i>':'')+(hasPct(it)?'<i class="pc">10%</i>':'')+(it.c&&it.c===ui.date?'<i class="sd">당일</i>':''), memo=String(it.req||'').replace(/(^|[^0-9])10\s*[%％]/g,'$1').trim();
   const foot=live()&&use&&e>=OUTMIN?`<button type="button" class="o" data-nxout="${it.id}">나감</button>`:unck(it)?`<button type="button" class="o n" data-ckok="${it.id}" title="네이버 ${autoL(it)} 예약이에요. 내용을 봤으면 누르세요">네이버 확인</button>`:gb;
-  const line=tag||(foot?'':memo?esc(memo):''), arr=!use&&ui.date<=todayStr()?`<button type="button" class="a" data-arrck="${it.id}" aria-label="${esc(it.name)} 도착" title="도착"></button>`:'';
-  return `<div class="cell h n-${st}${late?' late':''}${arr?' w':''}" data-cell="${t}" data-pick="${t}" title="${esc([it.time,it.name,it.pp&&it.pp+'명',it.req].filter(Boolean).join(' '))}"${e>=0?` style="--p:${Math.min(100,e/WIN*100)}%"`:''}>
-    <span class="k">${lab}</span>${nx&&!arr?`<span class="p${TIGHT.table[t]?' tt':''}">뒤 ${esc(nx.time)}</span>`:''}<span class="cn">${esc(it.name)}</span><span class="ci">${use?`${esc(it.pp)}명 ${it.inT&&e>=0?e+'분째':esc(it.time)}`:`${esc(it.time)} ${esc(it.pp)}명`}</span>${late?`<span class="lt">${late}분 늦음</span>`:line?`<span class="mm">${line}</span>`:''}${foot||(nx&&arr?`<span class="nx">뒤 ${esc(nx.time)}</span>`:'')}${arr}</div>`;
+  const nn=nx?`뒤 ${esc(nx.time)}<span class="me"> ${esc(nx.name)}</span>`:'', mm=memo.replace(/예약금\s*[\d,.]+\s*만?\s*원?\s*(\([^)]*\))?|확인\s*필요?|입완/g,'').trim(), line=tag?tag+(mm?`<span class="me"> ${esc(mm)}</span>`:''):(foot?'':memo?esc(memo):''), arr=!use&&ui.date<=todayStr()?`<button type="button" class="a" data-arrck="${it.id}" aria-label="${esc(it.name)} 도착" title="도착"></button>`:'';
+  return `<div class="cell h n-${st}${late?' late':''}${arr?' w':''}${lab.length>2?' rk':''}" data-cell="${t}" data-pick="${t}" title="${esc([it.time,it.name,it.pp&&it.pp+'명',it.req].filter(Boolean).join(' '))}"${e>=0?` style="--p:${Math.min(100,e/WIN*100)}%"`:''}>
+    <span class="k">${lab}</span>${nx&&!arr?`<span class="p${TIGHT.table[t]?' tt':''}">${nn}</span>`:''}<span class="cn">${esc(it.name)}</span><span class="ci">${use?`${esc(it.pp)}명 ${it.inT&&e>=0?e+'분째':esc(it.time)}`:`${esc(it.time)} ${esc(it.pp)}명`}</span>${late?`<span class="lt">${late}분 늦음</span>`:line?`<span class="mm">${line}</span>`:''}${foot||(nx&&arr?`<span class="nx">${nn}</span>`:'')}${arr}</div>`;
 };
 
 /* ---- 현황판: 넓으면 1·2층을 한 화면에 ---- */
 const nCols=f=>f.groups.reduce((n,g)=>n+g.cols.length,0);
-function both(){ return FLOORS.length>1&&FLOORS.length<4&&!FLOORS.some(f=>f.mode==='free')&&$('#boardPanel').clientWidth>=FLOORS.reduce((n,f)=>n+nCols(f),0)*80; }
+function canBoth(){ return FLOORS.length>1&&FLOORS.length<4&&!FLOORS.some(f=>f.mode==='free')&&$('#boardPanel').clientWidth>=FLOORS.reduce((n,f)=>n+nCols(f),0)*80; }
+const both=()=>NX.fl==='all'&&canBoth();
+let map1={}; const busyOf=m=>new Set(Object.keys(m).filter(t=>m[t].some(x=>x.st==='use'||x.st==='res'))), freeN=f=>{ const b=busyOf(map1); return floorTables(f).filter(t=>!b.has(t)).length; };
 const board0=renderBoard;
 renderBoard=()=>{
-  paintTop(); document.body.classList.toggle('nxed',!!layoutEdit); if(layoutEdit) return board0();
-  const map=boardMap(ui.t), two=both(), sc=$('#boardPanel').scrollTop, busy=new Set(Object.keys(map).filter(t=>map[t].some(x=>x.st==='use'||x.st==='res')));
+  const map=map1=boardMap(ui.t), two=both(), sc=$('#boardPanel').scrollTop; paintTop(); document.body.classList.toggle('nxed',!!layoutEdit); if(layoutEdit) return board0();
   $('#boardPanel').innerHTML=`<div class="nb${two?' two':''}">${FLOORS.filter(f=>two||f.key===ui.floor).map(f=>{ if(f.mode==='free') return `<section class="nf">${freeFloorHtml(f,map,false)}</section>`;
     const R=Math.max(1,...f.groups.flatMap(g=>g.cols.map(c=>c.length))), bar=f.bar&&f.bar.row.length?f.bar.row:null;
-    return `<section class="nf" style="flex:${nCols(f)}"><h2>${esc(f.name)}<small>빈자리 ${floorTables(f).filter(t=>!busy.has(t)).length}</small></h2><div class="ng" style="flex:${R}">${f.groups.map(g=>`<div class="ngr" style="flex:${g.cols.length}">${g.cols.map(c=>`<div class="nc" style="grid-template-rows:repeat(${R},minmax(var(--rh),1fr))">${c.map(t=>cellHtml(t,map)).join('')}</div>`).join('')}</div>`).join('')}</div>${bar?`<div class="nbar" style="grid-template-columns:repeat(${bar.length},minmax(0,1fr))">${bar.map(t=>cellHtml(t,map)).join('')}</div>`:''}</section>`; }).join('')}</div>${canEditLayout()?'<button type="button" data-led="start" hidden></button>':''}`;
+    return `<section class="nf" style="flex:${nCols(f)}">${two?`<h2>${esc(f.name)}<small>빈자리 ${freeN(f)}</small></h2>`:''}<div class="ng" style="flex:${R}">${f.groups.map(g=>`<div class="ngr" style="flex:${g.cols.length}">${g.cols.map(c=>`<div class="nc" style="grid-template-rows:repeat(${R},minmax(var(--rh),1fr))">${c.map(t=>cellHtml(t,map)).join('')}</div>`).join('')}</div>`).join('')}</div>${bar?`<div class="nbar" style="grid-template-columns:repeat(${bar.length},minmax(0,1fr))">${bar.map(t=>cellHtml(t,map)).join('')}</div>`:''}</section>`; }).join('')}</div>${canEditLayout()?'<button type="button" data-led="start" hidden></button>':''}`;
   $('#boardPanel').scrollTop=sc; paintSeatStat(); mvPaint();
 };
 $('#boardPanel').addEventListener('click',e=>{ if(layoutEdit) return; const stop=()=>{ e.preventDefault(); e.stopPropagation(); };

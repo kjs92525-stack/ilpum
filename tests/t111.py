@@ -40,6 +40,7 @@ async def main():
      c,pg=await opn(1268,836); cell=lambda t: pg.locator(f'#boardPanel .cell[data-cell="{t}"]'); it=lambda nm: pg.evaluate("n=>items(ui.date).find(x=>x.name===n)||null",nm); W=pg.wait_for_timeout
      async def shot(k):
        if D: await pg.screenshot(path=f'{D}/t111-{k}.png')
+     chk('처음엔 한 층씩(1층)', await cell('1').is_visible() and await cell('R4-4').count()==0); await pg.click('[data-floor="2"]'); await W(100); chk('2층 누르면 2층만', await cell('R4-4').is_visible() and await cell('1').count()==0); await shot('f2'); await pg.click('[data-nxall]'); await W(100)
      await shot('a'); chk('1·2층이 한 화면에, 명단은 닫힘', await cell('1').is_visible() and await cell('R4-4').is_visible() and not await pg.locator('#listPanel').is_visible())
      # 도착 → 저장·도착 시각, 두 번 눌러도 창 안 뜸
      q=await cell('1').locator('[data-arrck]').bounding_box(); await pg.mouse.dblclick(q['x']+30,q['y']+14); await W(900); x=await it('가온별')
@@ -80,8 +81,20 @@ async def main():
        c,pg=await opn(w,hh); o=await pg.evaluate("[document.documentElement.scrollWidth-innerWidth,document.documentElement.scrollHeight-innerHeight]"); chk(f'{nm} 밖으로 안 넘침', o[0]<=0 and o[1]<=0 and not pg.errs,(o,pg.errs)); ys=await pg.evaluate("['nxAdd','resUndo','printBtn','battBtn','nxMore'].map(i=>Math.round(document.getElementById(i).getBoundingClientRect().top))"); chk(f'{nm} 위쪽 단추 한 줄(폰은 날짜 줄까지 두 줄)', max(ys)-min(ys)<(60 if w<500 else 6),ys); (await pg.screenshot(path=f'{D}/t111-{w}.png')) if D else None; await c.close()
      # 통합관리 왼쪽 메뉴: 예약 관리 바로 밑, 단축키도 새 화면으로
      c,pg=await opn(1500,900,'index.html'); L=await pg.evaluate("[...document.querySelectorAll('#menu .mi')].filter(b=>!b.hidden).map(b=>b.textContent.trim())"); chk('메뉴: 예약 관리 바로 밑 NEW 예약 관리', 'NEW 예약 관리' in L and L.index('NEW 예약 관리')==L.index('예약 관리')+1,L)
-     await pg.click('#menu [data-m=resn]'); await pg.wait_for_timeout(1800); fr=next((f for f in pg.frames if 'reserve-next.html' in f.url),None); chk('누르면 새 화면', fr and await fr.locator('.nb .cell').count()>50)
+     await pg.click('#menu [data-m=resn]'); await pg.wait_for_timeout(1800); fr=next((f for f in pg.frames if 'reserve-next.html' in f.url),None); chk('누르면 새 화면', fr and await fr.locator('.nb .cell').count()>25)
      if D: await pg.screenshot(path=f'{D}/t111-menu.png')
+     h1=await pg.evaluate("document.querySelector('#main>.bar').offsetHeight"); chk('새 예약 관리에서만 맨 윗줄 얇게', h1==40,h1)
+     await fr.evaluate("storeBox.innerHTML='<select style=\"font:inherit;padding:4px 6px\"><option>일품집 본점</option></select>'")
+     await fr.evaluate("items(ui.date).find(x=>x.name==='사랑찬').req+=' 유아의자 2개'; dayDoc(ui.date).items.push({id:'zz1',time:'20:30',name:'나중별',pp:'4',tables:['2','8','3','13','6'],c:'2027-01-02',u:1},{id:'zz2',time:'20:30',name:'나중별',pp:'4',tables:['R4-1','43'],c:'2027-01-02',u:1})")
+     for w,hh in ((1520,700),(1366,768),(1366,650),(1180,620),(1024,650)):
+       await pg.set_viewport_size({'width':w,'height':hh}); await fr.evaluate("nWait.hidden=false; nWaitTxt.textContent='새 예약이 있어요 · 가온별님 외 3건 확정 대기 중 (확정했으면 누르세요)'"); await pg.wait_for_timeout(300)
+       for k in ('1','2','all')[:3 if w>1400 else 2]:
+         await fr.click('[data-nxall]' if k=='all' else f'[data-floor="{k}"]'); await pg.wait_for_timeout(150)
+         bad=await fr.evaluate('''()=>{ const out=[]; for(const c of document.querySelectorAll('.nb .cell')){ const q=[...c.children].filter(e=>!e.matches('.a')&&e.getClientRects().length).map(e=>{ if(e.matches('.o')||!e.textContent) return [e.className,e.getBoundingClientRect()]; const r=document.createRange(); r.selectNodeContents(e); return [e.className,r.getBoundingClientRect()]; }), b=c.getBoundingClientRect(); for(let i=0;i<q.length;i++){ if(q[i][1].bottom>b.bottom+1) out.push(c.dataset.cell+' 잘림 '+q[i][0]); for(let j=i+1;j<q.length;j++){ const x=q[i][1],y=q[j][1]; if(Math.min(x.right,y.right)-Math.max(x.left,y.left)>2&&Math.min(x.bottom,y.bottom)-Math.max(x.top,y.top)>3) out.push(c.dataset.cell+' '+q[i][0]+'×'+q[j][0]); } } } const B=boardPanel; if(B.scrollHeight>B.clientHeight+2) out.push('스크롤 '+(B.scrollHeight-B.clientHeight)); return out; }''')
+         chk(f'{w}×{hh} {k}층 글자 안 겹침', not [x for x in bad if '스크롤' not in x],bad); print('   ',bad if bad else '') if [x for x in bad if '스크롤' in x] else None
+         if D: await pg.screenshot(path=f'{D}/t111-m{w}-{k}.png')
+     await pg.set_viewport_size({'width':1500,'height':900})
+     await fr.click('[data-floor="1"]'); q=await fr.locator('.cell[data-cell="1"]').bounding_box(); await pg.mouse.move(q['x']+40,q['y']+40); await pg.mouse.down(); await pg.wait_for_timeout(1000); await pg.mouse.up(); await fr.click('#mvBar [data-floor="2"]'); await pg.wait_for_timeout(150); await fr.click('.cell[data-cell="41"]'); await pg.wait_for_timeout(300); x=await fr.evaluate("items(ui.date).find(x=>x.name==='가온별').tables"); chk('한 층씩 볼 때도 1층 → 2층 자리 이동', x==['41'],x)
      await pg.focus('#menu [data-m=resn]'); await pg.keyboard.press('Alt+w'); await pg.wait_for_timeout(300); chk('바깥에서 Alt+W 도 새 화면 웨이팅표', await fr.locator('#wlPad').is_visible())
      await pg.click('#menu [data-m=res]'); await pg.wait_for_timeout(1500); chk('예약 관리로 돌아가기', any(f.url.endswith('/reserve.html') for f in pg.frames) and not pg.errs,pg.errs); await c.close()
      # 원래 화면은 그대로

@@ -622,31 +622,33 @@ html.nx{color-scheme:light;--bg:#f3f1fb;--panel:#fff;--ink:#2b2544;--sub:#6b6584
  --res:#c4234c;--res-bg:#ffe7ec;--soon:#8a5a00;--soon-bg:#fff4de;--use:#0f6b4c;--use-bg:#d9f4e8;--past:#7a7494;--field:#fff;--field-line:#dcd6f0;--dep:#d9742b;--dep-bg:#fff0e2;--dep-ink:#7a3a08;--pick2:#ece8ff;--sh:0 1px 2px rgba(70,50,150,.06),0 6px 18px rgba(70,50,150,.08)}
 @media screen{
 html.nx body{min-width:0;background:linear-gradient(160deg,#f6f3ff,#eef3ff 60%,#f3f1fb);font-family:NSR,Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;word-break:keep-all}
-.nx .btn{border-radius:14px;border-color:transparent;box-shadow:var(--sh);min-height:42px;padding-inline:15px;font-weight:700}.nx .btn.sm{min-height:34px;border-radius:10px;padding-inline:10px;box-shadow:none;border-color:var(--line)}.nx .btn:disabled{opacity:.45}
+.nx .btn{border-radius:14px;border-color:transparent;box-shadow:var(--sh);min-height:38px;padding-inline:15px;font-weight:700}.nx .btn.sm{min-height:34px;border-radius:10px;padding-inline:10px;box-shadow:none;border-color:var(--line)}.nx .btn:disabled{opacity:.45}
 .nx .btn:is(.primary,.pri){background:var(--accent);color:#fff}
 .nx :is(input[type=text],input[type=tel],input[type=date],input[type=search],select,textarea,.quick input){border-radius:12px;font-family:inherit}
 /* 머리 */
-.nx body>header{background:none;border:0}.nx header .bar{padding:12px 18px 8px;gap:9px;flex-wrap:nowrap}.nx .brand,.nx header .spacer{display:none}
+.nx body>header{background:none;border:0}.nx header .bar{padding:7px 18px 6px;gap:9px;flex-wrap:nowrap}.nx .brand,.nx header .spacer{display:none}
 .nx #prevD,.nx #nextD{width:42px;padding:0;font-size:20px}.nx .datelabel{min-width:0;padding:4px 8px;white-space:nowrap;font-weight:800;letter-spacing:-.02em}.nx .datelabel .badge{vertical-align:2px}
-.nx .gsearch{flex:1;min-width:140px}.nx .gsearch input{width:100%;min-height:46px;border-radius:999px;border-color:var(--line);box-shadow:var(--sh);padding-left:46px;font-size:16px;text-overflow:ellipsis}.nx .gsearch::before{left:18px;color:var(--accent);font-size:21px}
+.nx .gsearch{flex:1 1 340px;min-width:140px}.nx .gsearch input{width:100%;min-height:40px;border-radius:999px;border-color:var(--line);box-shadow:var(--sh);padding-left:46px;font-size:16px;text-overflow:ellipsis}.nx .gsearch::before{left:18px;color:var(--accent);font-size:21px}
 .nx .gres{width:min(620px,calc(100vw - 24px));border-radius:18px;padding:8px;box-shadow:0 18px 50px rgba(60,40,140,.22)}.nx .gres button{border-radius:12px;min-height:44px}
 .nx .gres .nxnew{display:flex;gap:12px;align-items:center;background:var(--pick2);color:#4a31c4;margin-block:2px}.nx .gres .nxnew span{color:var(--ink);font-weight:700}
-.nx header .battg{margin:0;border-radius:14px;border-color:transparent;box-shadow:var(--sh);min-height:42px}.nx header .btn,.nx header .battg{white-space:nowrap;flex:none}
-#nxMenu{position:absolute;right:18px;top:62px;z-index:50;background:#fff;border-radius:20px;padding:12px;box-shadow:0 18px 50px rgba(60,40,140,.26);display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(330px,calc(100vw - 24px))}#nxMenu[hidden]{display:none}
+.nx header .battg{margin:0;border-radius:14px;border-color:transparent;box-shadow:var(--sh);min-height:38px}.nx header .btn,.nx header .battg{white-space:nowrap;flex:none}
+#nxMenu{position:absolute;right:18px;top:50px;z-index:50;background:#fff;border-radius:20px;padding:12px;box-shadow:0 18px 50px rgba(60,40,140,.26);display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(330px,calc(100vw - 24px))}#nxMenu[hidden]{display:none}
 .nx #nxMenu .btn{box-shadow:none;background:var(--soft);display:flex;align-items:center;justify-content:center;min-height:48px;margin:0}.nx #nxMenu .btn[hidden]{display:none}.nx #nxMenu .buildv{grid-column:1/-1;text-align:center}
 /* 하루 흐름 */
-#nxTop{flex:none;padding:0 18px}#nxFlow{display:flex;position:relative;background:#fff;border-radius:18px;box-shadow:var(--sh);padding:3px 0 0;overflow:hidden}
-#nxFlow button{flex:1;min-width:0;border:0;background:none;padding:0 0 3px;min-height:60px;display:flex;flex-direction:column;justify-content:flex-end;font-size:13px;color:var(--sub);border-radius:12px}
-#nxFlow em{font-style:normal;font-weight:700;color:var(--ink);line-height:15px}#nxFlow i{display:block;margin:0 22%;border-radius:6px 6px 2px 2px;background:#cfc5fb;position:relative;overflow:hidden}#nxFlow u{position:absolute;inset:auto 0 0;background:#56c79b}
-#nxFlow span{line-height:18px}#nxFlow [aria-pressed=true]{background:var(--pick2)}#nxFlow [aria-pressed=true] span{color:#4a31c4;font-weight:800}#nxNow{position:absolute;top:4px;bottom:20px;width:3px;border-radius:2px;background:var(--accent);opacity:.75;pointer-events:none}
-#nxBar{display:flex;align-items:center;gap:7px;padding:9px 0 0;flex-wrap:wrap}#nxA,#nxC{display:flex;gap:7px;flex-wrap:wrap}#nxBar .spacer{flex:1}
-.nxc,.nx #nxBar .wlbtn{border:0;border-radius:999px;background:#fff;box-shadow:var(--sh);min-height:42px;padding:0 15px;font-weight:700;white-space:nowrap;margin:0}.nxc small{font-weight:500;color:var(--sub);font-size:14px}
+#nxTop{flex:none;padding:0 18px}#nxFlow{display:flex;position:relative;background:#fff;border-radius:18px;box-shadow:var(--sh);padding:2px 0 0;overflow:hidden}
+#nxFlow button{flex:1;min-width:0;border:0;background:none;padding:0 0 1px;min-height:47px;display:flex;flex-direction:column;justify-content:flex-end;font-size:13px;color:var(--sub);border-radius:12px}
+#nxFlow em{font-style:normal;font-weight:700;color:var(--ink);line-height:13px}#nxFlow i{display:block;margin:0 22%;border-radius:6px 6px 2px 2px;background:#cfc5fb;position:relative;overflow:hidden}#nxFlow u{position:absolute;inset:auto 0 0;background:#56c79b}
+#nxFlow span{line-height:15px}#nxFlow [aria-pressed=true]{background:var(--pick2)}#nxFlow [aria-pressed=true] span{color:#4a31c4;font-weight:800}#nxNow{position:absolute;top:4px;bottom:16px;width:3px;border-radius:2px;background:var(--accent);opacity:.75;pointer-events:none}
+#nxBar{display:flex;align-items:center;gap:7px;padding:7px 0 0;flex-wrap:wrap}#nxA,#nxC{display:flex;gap:7px;flex-wrap:wrap}#nxBar .spacer{flex:1}
+.nxc,.nx #nxBar .wlbtn{border:0;border-radius:999px;background:#fff;box-shadow:var(--sh);min-height:36px;padding:0 14px;font-weight:700;white-space:nowrap;margin:0}.nxc small{font-weight:500;color:var(--sub);font-size:14px}
 .nxc[aria-pressed=true]{background:var(--accent);color:#fff}.nxc[aria-pressed=true] small{color:#e6e0ff}.nxc.r{background:var(--warn-bg);color:#a81b40;box-shadow:none}.nxc.r[aria-pressed=true]{background:var(--warn);color:#fff}.nxc.b{background:var(--pick2);color:#4a31c4;box-shadow:none}.nxc.b[aria-pressed=true]{background:var(--accent);color:#fff}.nxc.g{background:none;box-shadow:none;color:var(--sub);padding-inline:8px}.nxc.v{background:var(--accent);color:#fff}
 .nx #nxBar .wlbtn[aria-pressed=true]{background:#ffe07a;color:#4b3900}
 #nxSeat{margin:0;flex-wrap:nowrap;white-space:nowrap}#nxSeat .sl-t{display:none}.nx .seatline .sl{background:none;color:var(--sub);padding:0 4px}.nx .seatline .sl.zero{color:var(--warn)}#listPanel .seatline{display:none}
 #nxSt{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--sub);white-space:nowrap}#nxSt>*{margin:0!important}#nxSt .sync[data-kind=ok]{max-width:0;overflow:hidden;padding:0}#nxSt .sync[data-kind=err]{white-space:normal;max-width:300px}#storeBox{font-size:14px}
+.nxf{display:flex;gap:3px;background:#e7e2fb;border-radius:999px;padding:3px}.nxf .nxc{box-shadow:none;background:none;min-height:30px;color:#4a31c4}.nxf .nxc[aria-pressed=true]{background:var(--accent);color:#fff}
+.nx .nwait{position:static;flex:0 3 auto;min-width:120px;max-width:420px;min-height:36px;border-radius:999px;overflow:hidden}.nx .nwait i{flex:none}.nx #nWaitTxt{overflow:hidden;text-overflow:ellipsis}.nx .nwait b{flex:none}
 /* 몸통 */
-.nx main{padding:8px 18px 14px;grid-template-columns:minmax(0,1fr)!important;height:auto}.nx body[data-p=open] main{grid-template-columns:clamp(340px,29vw,410px) minmax(0,1fr)!important;gap:16px}
+.nx main{padding:6px 18px 10px;grid-template-columns:minmax(0,1fr)!important;height:auto}.nx body[data-p=open] main{grid-template-columns:clamp(340px,29vw,410px) minmax(0,1fr)!important;gap:16px}
 .nx .split{display:none}.nx #listPanel{display:none}.nx body[data-p=open] #listPanel{display:block;position:relative}
 .nx .panel{border:0;border-radius:20px;box-shadow:var(--sh)}.nx body:not(.nxed) #boardPanel{background:none;box-shadow:none;padding:2px;border-radius:0}
 .nxx{float:right;border:0;background:none;font-size:25px;width:44px;height:36px;line-height:1;margin:-8px -8px 0 0}.nx #listPanel.care :is(.quick,.filters,.stats){display:none}.nx .quick input,.nx .quick textarea{border:1px solid var(--field-line)}.nx #listPanel .quick{clear:both;background:var(--soft);border:0;border-radius:16px}.nx [hidden]{display:none!important}
@@ -675,10 +677,10 @@ body:has(.nb.two) #mvBar [data-floor]{display:none}.nb .cell.hit{box-shadow:0 0 
 .nx .toast{border-radius:999px;padding:10px 12px 10px 20px;font-size:15px}.nx .toast .tbtn{border-radius:999px;min-height:36px;padding-inline:14px}
 }
 @media screen and (min-width:1600px){.nb .cell .cn{font-size:23px}.nb .cell :is(.ci,.mm,.lt),.nb .cell .p{font-size:17px}.nb .cell.h{padding-top:29px}.nb .cell .k{font-size:17px}.nb .cell .no{font-size:22px}.nb .cell.empty .ci{font-size:15px}.nb .o{font-size:17px}.nb .o.u{font-size:15px}.nb .nx{font-size:15px}.nb .mm i{font-size:14px}.nb .n-dup .dn{font-size:16px}}
-@media screen and (max-height:780px) and (min-width:901px){.nx header .bar{padding-block:8px 6px}#nxFlow button{min-height:50px}#nxBar{padding-top:6px}.nxc,.nx #nxBar .wlbtn{min-height:36px}.nx main{padding-block:5px 8px}
-.nb{--rh:72px}.nf,.nc,.nbar{gap:5px}.nf h2{font-size:15px;line-height:1.2}.nb .cell{line-height:1.1}.nb .cell.h{padding-top:20px}.nb .cell .k,.nb .cell .p{top:3px}.nb .cell .cn{font-size:16px}.nb .cell :is(.ci,.mm,.lt){font-size:13px}.nb .o{height:20px;inset:auto 4px 3px;font-size:13px}.nb .cell.h:has(.o){padding-top:15px}.nb .cell.h:has(.o) .mm{display:none}.nb .n-dup:has(.o){padding-top:2px}.nb .n-dup :is(.ci,.dn){font-size:12px;line-height:1.15}}
+@media screen and (max-height:780px) and (min-width:901px){.nx header .bar{padding-block:5px}#nxFlow button{min-height:42px}#nxBar{padding-top:5px}.nxc,.nx #nxBar .wlbtn{min-height:34px}.nxf .nxc{min-height:28px}.nx main{padding-block:4px 6px}
+.nb{--rh:72px}.nf,.nc,.nbar{gap:5px}.nf h2{font-size:15px;line-height:1.2}.nb .cell{line-height:1.1}.nb .cell.h{padding-top:20px}.nb .cell .k,.nb .cell .p{top:3px}.nb .cell .cn{font-size:16px}.nb .cell :is(.ci,.mm,.lt){font-size:13px}.nb .o{height:20px;inset:auto 4px 3px;font-size:13px}.nb .n-dup:has(.o){padding-top:2px}.nb .n-dup :is(.ci,.dn){font-size:12px;line-height:1.15}}
 @media screen and (max-width:900px){
-.nx header .bar{flex-wrap:wrap;padding:8px 10px}.nx .datenav{flex:1}.nx .datelabel{flex:1;font-size:17px;padding:0}.nx .gsearch{order:5;flex:1 0 100%}#nxTop{padding:0 10px}#nxMenu{right:10px}
+.nx header .bar{flex-wrap:wrap;padding:8px 10px}.nx .datenav{flex:1}.nx .datelabel{flex:1;font-size:17px;padding:0}.nx .gsearch{order:5;flex:1 0 100%}#nxTop{padding:0 10px}#nxMenu{right:10px;top:54px}.nx .nwait{order:6;flex:1 0 100%;justify-content:center}.nx .btn,.nxc,.nx #nxBar .wlbtn{min-height:40px}.nxf .nxc{min-height:36px}
 .nx header .bar>:is(.btn,.battg):not(#todayBtn){padding-inline:10px}
 .nx main{padding:8px 10px}.nx body[data-p=open] main{grid-template-columns:minmax(0,1fr)!important}.nx body[data-p=open] #boardPanel{display:none}
 #nxBar{flex-wrap:nowrap;overflow-x:auto}#nxBar>*{flex:none!important}#nxA,#nxC{flex-wrap:nowrap}#nxFlow button:nth-of-type(even) span{color:transparent}#nxFlow i{margin:0 2px}#nxFlow em{font-size:12px;letter-spacing:-.05em}
@@ -686,6 +688,27 @@ body:has(.nb.two) #mvBar [data-floor]{display:none}.nb .cell.hit{box-shadow:0 0 
 }
 @media (prefers-reduced-motion:no-preference){.nb .cell{transition:background-color .15s}}
 @media screen and (max-width:480px){.nx header .bar{gap:6px}.nx header .bar>:is(.btn,.battg):not(#todayBtn){padding-inline:6px;flex:1 1 auto;justify-content:center}.nx header .battg{gap:4px}}
+/* (container 높이는 칸 안쪽 여백을 뺀 값) 칸 크기에 맞춰: 낮은 칸은 줄을 당기고, 넓은 칸(한 층씩 볼 때)은 글씨를 키우고 '뒤 손님'을 위로 */
+@media screen{
+.nb :is(.nc,.nbar) .cell{container-type:size}.nb .cell.empty:has(.nx,.o){padding-bottom:20px}
+@container (max-height:71px) and (max-width:129px){.nb .cell.h:has(.nx,.o) .cn{margin-top:-6px}}
+@container (max-height:71px){.nb .cell.h:has(.o) .mm{display:none}}
+@container (max-height:71px) and (max-width:129px){.nb .cell.h .nx{inset:auto 4px 3px;padding:1px}.nb .cell.h:has(.nx) .mm:not(:has(i)){display:none}.nb .cell.h:has(.lt,.mm i) .nx{inset:1px 24px auto 24px;padding:0;background:none;font-size:11.5px;text-overflow:clip}.nb .cell.h.rk:has(.lt,.mm i) .nx{display:none}}
+.nb .me{display:none}
+@container (min-width:130px){.nb .me{display:inline}.nb .cell.h .nx{inset:3px 30px auto 42px;background:none;font-size:14px;font-weight:700;padding:1px;text-align:center}.nb .cell .k{font-size:16px}.nb .cell .no{font-size:20px}.nb .cell .cn{font-size:20px}.nb .cell :is(.ci,.mm,.lt){font-size:15.5px}.nb .cell.empty .nx{font-size:14px}.nb .cell.n-dup :is(.ci,.dn){font-size:14.5px}}
+@container (min-width:130px) and (max-height:71px){.nb .cell.h .cn{margin-top:-9px}.nb .cell.h:has(.nx,.p) .cn{margin-top:-2px;font-size:18px}.nb .cell.h:has(.nx,.p) :is(.ci,.mm,.lt){font-size:15px}}
+@container (min-width:130px) and (max-height:57px){.nb .cell.h:has(.o) .cn{margin-top:-15px}.nb .cell.h:has(.nx,.p) .cn{margin-top:-4px;font-size:17px}.nb .cell.h:has(.nx) :is(.ci,.mm,.lt){font-size:14px}.nb .cell.rk .k{font-size:13px}}
+@container (min-width:130px){.nb .cell.h.rk .nx{left:52px;text-align:right}}
+@container (min-width:130px) and (max-height:57px){.nb .cell.h:has(.o):has(.nx,.p) .cn{margin-top:-7px}}
+@container (min-width:130px) and (max-height:77px){.nb .cell.n-dup :is(.ci,.dn){font-size:13px}}
+@container (min-width:130px) and (min-height:84px){.nb .cell .cn{font-size:24px}.nb .cell :is(.ci,.mm,.lt){font-size:18px}.nb .cell .k{font-size:18px}.nb .cell .no{font-size:24px}.nb .o{font-size:17px}.nb .cell .nx{font-size:16px!important}}
+}
+@media screen{#rtDot{font-size:0!important;margin:0!important;display:inline-block}#rtDot::first-letter{font-size:14px}}
+@media screen and (min-width:901px){#nxBar{flex-wrap:nowrap}#nxBar>*{flex:none}#nxBar .spacer{flex:1 1 0}#nxA,#nxC{flex-wrap:nowrap}#nxC{flex:0 1 auto!important;min-width:0;overflow-x:auto;scrollbar-width:none}}
+/* 작은 포스기(1024 너비, 왼쪽 메뉴를 연 채로): 여섯 줄이 스크롤 없이 한 화면에 */
+@media screen and (min-width:600px) and (max-width:900px) and (max-height:720px){.nx header .bar{padding:4px 10px;gap:5px 7px}.nx .btn,.nx header .battg{min-height:36px}.nx .gsearch{flex:1 1 300px}.nx .gsearch input{min-height:34px}.nx .nwait{flex:0 1 auto;max-width:45%;min-height:32px}
+#nxFlow button{min-height:38px}#nxBar{padding-top:4px}.nxc,.nx #nxBar .wlbtn{min-height:32px}.nxf .nxc{min-height:26px}.nx main{padding:4px 10px}.nb{--rh:64px}.nc,.nbar,.nf{gap:5px}.ng{gap:10px}.nb .cell{line-height:1.1}.nb .cell.h{padding-top:20px}.nb .cell .k,.nb .cell .p{top:3px}.nb .cell .cn{font-size:16px}.nb .cell :is(.ci,.mm,.lt){font-size:13px}.nb .o{height:20px;inset:auto 4px 3px;font-size:13px}.nb .n-dup:has(.o){padding-top:1px}.nb .n-dup :is(.ci,.dn){font-size:12px;line-height:1.12}}
+@container (max-width:129px) and (max-height:47px){.nb .cell.h .cn{margin-top:-9px!important}.nb .cell.h:has(.o) .cn{margin-top:-13px!important}.nb .cell.h:has(.p) .cn{margin-top:-5px!important;font-size:15px}.nb .cell.h.rk .cn{margin-top:-4px!important;font-size:15px}.nb .cell.rk .k{font-size:12px}.nb .cell.h:has(.o):has(.p) .cn{margin-top:-6px!important;font-size:14px}.nb .cell.h:has(.o):has(.p) .ci{font-size:12px}.nb .cell.h:has(.o) .p{top:1px;font-size:11.5px}}
 </style>
 </head>
 <body>
@@ -710,7 +733,7 @@ body:has(.nb.two) #mvBar [data-floor]{display:none}.nb .cell.hit{box-shadow:0 0 
     <button class="btn" id="resUndo" disabled title="Ctrl+Z">↶ 실행 취소</button>
     <button class="btn" id="resRedo" disabled title="Ctrl+Y / Ctrl+Shift+Z">↷ 다시 실행</button>
     <button class="btn" id="trashBtn" title="지운 예약을 다시 볼 수 있어요">휴지통</button>
-    <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 0102-0916</small>
+    <span class="sync" id="sync">연결 중…</span><small class="buildv" title="화면 버전 — 이 날짜·시각보다 예전이면 새로고침(Ctrl+Shift+R)" style="margin-left:6px;font-size:10px;color:var(--sub)">판 0102-0927</small>
     <button class="btn wlbtn" id="wlBtn" type="button" aria-pressed="false" title="웨이팅 관리표 (번호·테이블·인원) · 단축키 Alt+W">웨이팅</button><button class="battg" id="battBtn" type="button"><span class="bbody"><span class="bfill"></span></span><span class="blbl">배터리</span></button>
   </div>
 
@@ -2480,7 +2503,7 @@ setInterval(()=>{ if(followNow && ui.date===todayStr()){ ui.t=Math.max(600,Math.
 const $=s=>document.querySelector(s), OUTMIN=20, OUTSHOW=90;      // 나감 단추가 생기기까지(분, 도착과 헷갈려 누르지 않게) / 나간 손님 흔적을 남겨 두는 시간(분)
 const today=()=>ui.date===todayStr(), live=()=>today()&&followNow, whole=()=>!today()&&followNow;      // whole: 다른 날짜는 시간을 고르기 전엔 자리마다 첫 손님을 보여 줌
 const has=(x,t)=>(x.tables||[]).map(String).includes(t), M=x=>toMin(x.time);
-const NX=window.__NX={care:'',open:false,eat:0};
+const NX=window.__NX={care:'',open:false,eat:0,fl:'one'}; try{ NX.fl=localStorage.getItem('nx-floor')||'one'; }catch(e){}      // 층 보기: one=한 층씩(기본, 2027-01-02 사용자 "따로 볼 일이 더 많아서") / all=같이
 
 /* ---- 머리 ---- */
 const bar=$('body>header .bar'), mk=(tag,id,cls,html)=>{ const e=document.createElement(tag); if(id) e.id=id; if(cls) e.className=cls; if(html!=null) e.innerHTML=html; if(tag==='button') e.type='button'; return e; };
@@ -2489,6 +2512,7 @@ const top=mk('div','nxTop','','<div id="nxFlow"></div><div id="nxBar"><div id="n
 bar.append(menu); $('.gsearch').after(add,$('#resUndo'),$('#printBtn'),$('#battBtn'),more); $('body>header').after(top);
 menu.append($('#xlsxBtn'),$('#importIn').closest('label'),$('#resRedo'),$('#trashBtn'),$('#dedupeBtn'));
 const led=mk('button','nxLed','btn','배치 수정'), cxl=mk('button','nxCxl','btn','취소·노쇼 보기'); menu.append(cxl,led,$('.buildv'));
+$('.gsearch').after($('#nWait'));      // 새 예약 알림: 타임라인을 가리지 않게 검색칸 옆으로
 $('#nxA').after($('#wlBtn')); $('#nxSt').append($('#sync'));
 $('#gq').placeholder='이름·번호로 찾기, 또는 새 예약 적기 (가온별 7시 6명 창가)'; $('#resUndo').textContent='되돌리기'; $('#todayBtn').textContent='오늘';
 more.onclick=e=>{ e.stopPropagation(); led.hidden=!canEditLayout()||!!layoutEdit; menu.hidden=!menu.hidden; };
@@ -2513,15 +2537,15 @@ function cares(){ const l=active(ui.date), w=l.filter(x=>!x.done); return [['new
 function paintTop(){
   const l=active(ui.date).filter(x=>M(x)!=null), ms=l.map(M), a=Math.max(600,Math.floor(Math.min(660,...ms)/30)*30), z=Math.min(1320,Math.floor(Math.max(1230,...ms)/30)*30), s=[];
   for(let m=a;m<=z;m+=30) s.push({m,l:l.filter(x=>M(x)>=m&&M(x)<m+30)}); const sum=q=>q.reduce((n,x)=>n+people(x.pp),0), mx=Math.max(20,...s.map(x=>sum(x.l)));
-  $('#nxFlow').innerHTML=s.map(x=>{ const n=sum(x.l), c=sum(x.l.filter(y=>y.done)), on=!followNow&&ui.t>=x.m&&ui.t<x.m+30; return `<button type="button" data-nxt="${x.m}" aria-pressed="${on}" title="${fromMin(x.m)} ${x.l.length}팀 ${n}명"><em>${n||''}</em><i style="height:${n?Math.max(3,n/mx*24):0}px"><u style="height:${n?c/n*100:0}%"></u></i><span>${x.m%60?':30':x.m/60+'시'}</span></button>`; }).join('')+(today()&&nowMin()>=a&&nowMin()<z+30?`<div id="nxNow" style="left:${(nowMin()-a)/(z+30-a)*100}%"></div>`:'');
+  $('#nxFlow').innerHTML=s.map(x=>{ const n=sum(x.l), c=sum(x.l.filter(y=>y.done)), on=!followNow&&ui.t>=x.m&&ui.t<x.m+30; return `<button type="button" data-nxt="${x.m}" aria-pressed="${on}" title="${fromMin(x.m)} ${x.l.length}팀 ${n}명"><em>${n||''}</em><i style="height:${n?Math.max(3,n/mx*16):0}px"><u style="height:${n?c/n*100:0}%"></u></i><span>${x.m%60?':30':x.m/60+'시'}</span></button>`; }).join('')+(today()&&nowMin()>=a&&nowMin()<z+30?`<div id="nxNow" style="left:${(nowMin()-a)/(z+30-a)*100}%"></div>`:'');
   const left=active(ui.date).filter(x=>!x.done).length, C=cares(), nc=items(ui.date).filter(isCxlAny).length, b=(d,p,t,c='')=>`<button type="button" class="nxc ${c}" ${d} aria-pressed="${!!p}">${t}</button>`;
-  $('#nxA').innerHTML=(both()||layoutEdit?'':FLOORS.map(f=>b(`data-floor="${esc(f.key)}"`,f.key===ui.floor,esc(f.name))).join(''))+b('data-nxp="list"',NX.open&&!NX.care,`명단 <small>올 손님 ${left}</small>`);
+  $('#nxA').innerHTML=(layoutEdit||FLOORS.length<2?'':`<span class="nxf">${FLOORS.map(f=>b(`data-floor="${esc(f.key)}"`,!both()&&f.key===ui.floor,`${esc(f.name)}${both()?'':` <small>빈자리 ${freeN(f)}</small>`}`)).join('')}${canBoth()?b('data-nxall="1"',both(),'같이'):''}</span>`)+b('data-nxp="list"',NX.open&&!NX.care,`명단 <small>${left}</small>`);
   $('#nxC').innerHTML=C.map(c=>b(`data-care="${c[0]}"`,NX.open&&NX.care===c[0],`${c[1]} ${c[2].length}`,c[3]||'r')).join('')+(nc?b('data-nxcxl="1"',false,`취소 ${nc}`,'g'):'')+(followNow?'':b('data-nxnow="1"',false,today()?`${fromMin(ui.t)} 보는 중 · 지금으로`:`${fromMin(ui.t)} 보는 중 · 하루 전체`,'v'));
   updateUndo();
 }
 top.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; const d=b.dataset;
   if(d.nxt){ followNow=false; ui.t=Math.max(600,Math.min(1320,+d.nxt)); return renderBoard(); }
-  if(d.floor){ ui.floor=d.floor; return renderBoard(); }
+  if(d.floor||d.nxall){ NX.fl=d.floor?'one':'all'; try{ localStorage.setItem('nx-floor',NX.fl); }catch(e){} if(d.floor) ui.floor=d.floor; return renderBoard(); }
   if(d.nxp) return drawer(!(NX.open&&!NX.care));
   if(d.care) return drawer(!(NX.open&&NX.care===d.care),d.care);
   if(d.nxcxl) return cxlDialog();
@@ -2551,21 +2575,22 @@ cellHtml=(t,map)=>{
   const use=!!it.done, late=live()?lateBy(it):0, e=use&&today()?nowMin()-toMin(it.inT||it.time):-1, st=use?'in':late?'late':today()&&M(it)-(live()?nowMin():ui.t)<=35?'soon':'r';
   const need=depNeed(it), tag=(need?'<i class="bad">예약금 확인</i>':hasDep(it)?'<i class="dp">예약금</i>':'')+(hasPct(it)?'<i class="pc">10%</i>':'')+(it.c&&it.c===ui.date?'<i class="sd">당일</i>':''), memo=String(it.req||'').replace(/(^|[^0-9])10\s*[%％]/g,'$1').trim();
   const foot=live()&&use&&e>=OUTMIN?`<button type="button" class="o" data-nxout="${it.id}">나감</button>`:unck(it)?`<button type="button" class="o n" data-ckok="${it.id}" title="네이버 ${autoL(it)} 예약이에요. 내용을 봤으면 누르세요">네이버 확인</button>`:gb;
-  const line=tag||(foot?'':memo?esc(memo):''), arr=!use&&ui.date<=todayStr()?`<button type="button" class="a" data-arrck="${it.id}" aria-label="${esc(it.name)} 도착" title="도착"></button>`:'';
-  return `<div class="cell h n-${st}${late?' late':''}${arr?' w':''}" data-cell="${t}" data-pick="${t}" title="${esc([it.time,it.name,it.pp&&it.pp+'명',it.req].filter(Boolean).join(' '))}"${e>=0?` style="--p:${Math.min(100,e/WIN*100)}%"`:''}>
-    <span class="k">${lab}</span>${nx&&!arr?`<span class="p${TIGHT.table[t]?' tt':''}">뒤 ${esc(nx.time)}</span>`:''}<span class="cn">${esc(it.name)}</span><span class="ci">${use?`${esc(it.pp)}명 ${it.inT&&e>=0?e+'분째':esc(it.time)}`:`${esc(it.time)} ${esc(it.pp)}명`}</span>${late?`<span class="lt">${late}분 늦음</span>`:line?`<span class="mm">${line}</span>`:''}${foot||(nx&&arr?`<span class="nx">뒤 ${esc(nx.time)}</span>`:'')}${arr}</div>`;
+  const nn=nx?`뒤 ${esc(nx.time)}<span class="me"> ${esc(nx.name)}</span>`:'', mm=memo.replace(/예약금\s*[\d,.]+\s*만?\s*원?\s*(\([^)]*\))?|확인\s*필요?|입완/g,'').trim(), line=tag?tag+(mm?`<span class="me"> ${esc(mm)}</span>`:''):(foot?'':memo?esc(memo):''), arr=!use&&ui.date<=todayStr()?`<button type="button" class="a" data-arrck="${it.id}" aria-label="${esc(it.name)} 도착" title="도착"></button>`:'';
+  return `<div class="cell h n-${st}${late?' late':''}${arr?' w':''}${lab.length>2?' rk':''}" data-cell="${t}" data-pick="${t}" title="${esc([it.time,it.name,it.pp&&it.pp+'명',it.req].filter(Boolean).join(' '))}"${e>=0?` style="--p:${Math.min(100,e/WIN*100)}%"`:''}>
+    <span class="k">${lab}</span>${nx&&!arr?`<span class="p${TIGHT.table[t]?' tt':''}">${nn}</span>`:''}<span class="cn">${esc(it.name)}</span><span class="ci">${use?`${esc(it.pp)}명 ${it.inT&&e>=0?e+'분째':esc(it.time)}`:`${esc(it.time)} ${esc(it.pp)}명`}</span>${late?`<span class="lt">${late}분 늦음</span>`:line?`<span class="mm">${line}</span>`:''}${foot||(nx&&arr?`<span class="nx">${nn}</span>`:'')}${arr}</div>`;
 };
 
 /* ---- 현황판: 넓으면 1·2층을 한 화면에 ---- */
 const nCols=f=>f.groups.reduce((n,g)=>n+g.cols.length,0);
-function both(){ return FLOORS.length>1&&FLOORS.length<4&&!FLOORS.some(f=>f.mode==='free')&&$('#boardPanel').clientWidth>=FLOORS.reduce((n,f)=>n+nCols(f),0)*80; }
+function canBoth(){ return FLOORS.length>1&&FLOORS.length<4&&!FLOORS.some(f=>f.mode==='free')&&$('#boardPanel').clientWidth>=FLOORS.reduce((n,f)=>n+nCols(f),0)*80; }
+const both=()=>NX.fl==='all'&&canBoth();
+let map1={}; const busyOf=m=>new Set(Object.keys(m).filter(t=>m[t].some(x=>x.st==='use'||x.st==='res'))), freeN=f=>{ const b=busyOf(map1); return floorTables(f).filter(t=>!b.has(t)).length; };
 const board0=renderBoard;
 renderBoard=()=>{
-  paintTop(); document.body.classList.toggle('nxed',!!layoutEdit); if(layoutEdit) return board0();
-  const map=boardMap(ui.t), two=both(), sc=$('#boardPanel').scrollTop, busy=new Set(Object.keys(map).filter(t=>map[t].some(x=>x.st==='use'||x.st==='res')));
+  const map=map1=boardMap(ui.t), two=both(), sc=$('#boardPanel').scrollTop; paintTop(); document.body.classList.toggle('nxed',!!layoutEdit); if(layoutEdit) return board0();
   $('#boardPanel').innerHTML=`<div class="nb${two?' two':''}">${FLOORS.filter(f=>two||f.key===ui.floor).map(f=>{ if(f.mode==='free') return `<section class="nf">${freeFloorHtml(f,map,false)}</section>`;
     const R=Math.max(1,...f.groups.flatMap(g=>g.cols.map(c=>c.length))), bar=f.bar&&f.bar.row.length?f.bar.row:null;
-    return `<section class="nf" style="flex:${nCols(f)}"><h2>${esc(f.name)}<small>빈자리 ${floorTables(f).filter(t=>!busy.has(t)).length}</small></h2><div class="ng" style="flex:${R}">${f.groups.map(g=>`<div class="ngr" style="flex:${g.cols.length}">${g.cols.map(c=>`<div class="nc" style="grid-template-rows:repeat(${R},minmax(var(--rh),1fr))">${c.map(t=>cellHtml(t,map)).join('')}</div>`).join('')}</div>`).join('')}</div>${bar?`<div class="nbar" style="grid-template-columns:repeat(${bar.length},minmax(0,1fr))">${bar.map(t=>cellHtml(t,map)).join('')}</div>`:''}</section>`; }).join('')}</div>${canEditLayout()?'<button type="button" data-led="start" hidden></button>':''}`;
+    return `<section class="nf" style="flex:${nCols(f)}">${two?`<h2>${esc(f.name)}<small>빈자리 ${freeN(f)}</small></h2>`:''}<div class="ng" style="flex:${R}">${f.groups.map(g=>`<div class="ngr" style="flex:${g.cols.length}">${g.cols.map(c=>`<div class="nc" style="grid-template-rows:repeat(${R},minmax(var(--rh),1fr))">${c.map(t=>cellHtml(t,map)).join('')}</div>`).join('')}</div>`).join('')}</div>${bar?`<div class="nbar" style="grid-template-columns:repeat(${bar.length},minmax(0,1fr))">${bar.map(t=>cellHtml(t,map)).join('')}</div>`:''}</section>`; }).join('')}</div>${canEditLayout()?'<button type="button" data-led="start" hidden></button>':''}`;
   $('#boardPanel').scrollTop=sc; paintSeatStat(); mvPaint();
 };
 $('#boardPanel').addEventListener('click',e=>{ if(layoutEdit) return; const stop=()=>{ e.preventDefault(); e.stopPropagation(); };

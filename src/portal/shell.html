@@ -61,6 +61,7 @@ body.nav-hidden .main{inset:0}
 .npanel .ni.bad b{color:#C8333A} .npanel .none{padding:22px 14px;text-align:center;color:var(--sub);font-size:13px}
 .bar{height:54px;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 16px;flex:0 0 auto}
 .ib{display:inline-grid;place-items:center;width:36px;height:36px;border:1px solid var(--line);background:var(--card);border-radius:10px;color:var(--ink)}
+.main.slim>.bar{height:40px}.main.slim .crumb small{display:none}.main.slim>.bar :is(.ib,.lk){height:30px;min-height:0;padding-block:0}.main.slim>.bar .ib{width:32px}
 .ib:hover{border-color:var(--brand);color:var(--brand)}
 .crumb small{display:block;color:var(--sub);font-size:11.5px;line-height:1.2} .crumb b{font-size:16.5px;letter-spacing:-.01em}
 .sp{flex:1}
@@ -313,6 +314,7 @@ function ensureFrame(key,view){
 }
 function go(id,opts){
   opts=opts||{}; if(!ROUTES[id]||!allowed(id)||ROUTES[id].ext) id=ME.orderOnly?'ord':'home'; const R=ROUTES[id]; cur=id;     // 발주 같은 외부 사이트는 새 창으로 열어요 (작은 창 안에서는 연결 정보가 안 읽혀 비어 보임)
+  $('#main').classList.toggle('slim',R.frame==='resn');      // NEW 예약 관리: 현황판이 크게 보이게 맨 윗줄을 얇게(2027-01-02 사용자)
   $('#ttl').textContent=R.t; document.title='일품집 · '+R.t;
   // 메뉴 표시
   $$('#menu [aria-current]').forEach(b=>b.removeAttribute('aria-current'));
